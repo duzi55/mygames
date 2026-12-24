@@ -2,7 +2,7 @@ import * as T from 'three'
 import {audioAsset} from './music.js'
 import {byId,recipe} from './catalog.js'
 import {treeRow} from './scenes.js'
-import {capture,V,r,resetSeed,solids} from '../presets/风格化的树/common.js'
+import {capture,V,r,resetSeed,solids,litSolids} from '../presets/风格化的树/common.js'
 import {forestTrees} from '../presets/风格化的树/forest.js'
 import {trees,paint} from '../presets/风格化的树/trees.js'
 import {understory} from '../src/understory.js'
@@ -37,7 +37,7 @@ function vegetation(id,p){
 }
 const builders={
  longleaf:(a,p)=>longleaf({...p,height:p.canopy}),
- shrine:a=>shrinePiece(a.id),
+ shrine:(a,p)=>shrinePiece(a.id,p.lightPower),
  tree:(a,p)=>{forestTrees(()=>0,[treeRow({id:a.id,...p})])},
  signature:(a,p)=>{trees(true,a.part,p.seed)},
  plant:(a,p)=>vegetation(a.id,p),
@@ -46,19 +46,19 @@ const builders={
   root.add(wolf.root)
   return t=>wolf.pose(t*p.pace,0,0,0,0,{scan:.18,sniff:0})
  },
- tent:()=>{sampleLand(paint(),()=>tent());solids()},
+ tent:(a,p)=>{sampleLand(paint(),()=>tent(p.lightPower));litSolids()},
  fire:(a,p)=>{
   let tick
   sampleLand(paint(),()=>{tick=camp(true,p.flame)})
-  solids()
+  litSolids()
   return (t,camera)=>tick(t*p.pace,camera)
  },
  cloud:(a,p)=>{cirrus(paint(),p.seed)},
  water:(a,p)=>{
-  const flow=water(false,paint(),[])
+  const flow=water(paint(),[])
   return t=>flow(t*p.speed)
  },
- rock:(a,p,root)=>{
+ rock:(a,p)=>{
   sampleLand(paint(),({rock:stone})=>{
    const rock=(x,y,z,w,h,d,cap)=>stone(x,y,z,w,h,d,cap,false,true)
    if(a.id==='nature.boulder'){
@@ -70,15 +70,7 @@ const builders={
     rock(x,w*.35,z,w,w*.54,w*.78,i%3===0)
    }
   })
-  solids()
-  const mesh=root.children.at(-1)
-  mesh.userData.solidOccluder=true
-  mesh.material.fragmentShader=mesh.material.fragmentShader.replace(
-   'gl_FragColor=vec4(illuminate(ink,world,0.,.68),1.);',`
-   vec3 axis=normalize(cross(dFdx(world),dFdy(world)));
-   float f=dot(axis,beam);
-   vec3 tone=mix(vec3(.62,.74,.85),vec3(1.58,1.49,1.25),smoothstep(-.3,.78,f));
-   gl_FragColor=vec4(illuminate(ink*tone,world+.025*axis,0.,f),1.);`)
+  litSolids()
  }
 }
 export function boundsOf(root){

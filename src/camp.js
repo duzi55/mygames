@@ -1,5 +1,7 @@
+import {emitter} from '../library/local-lights.js'
+import {byId} from '../library/catalog.js'
 import * as T from 'three'
-import {V,C,sin,cos,pow,sqrt,abs,floor,exp,min,max,TAU,r,choose,sat,sun,palette,scene,tri,texture} from '../presets/风格化的树/common.js'
+import {V,C,sin,cos,pow,sqrt,abs,floor,exp,min,max,TAU,r,choose,sat,sun,palette,scene,tri,texture,glowing} from '../presets/风格化的树/common.js'
 import {autumn} from '../presets/风格化的树/trees.js'
 import {entrance} from './canvas.js'
 import {stonesForFire,dab} from './land.js'
@@ -14,7 +16,7 @@ function bar(a,b,w,tint,n=6){
   tri(A,B,D,col);tri(B,E,D,col);tri(A,B,a,C(tint));tri(D,E,b,C(tint))
  }
 }
-export function tent(){
+export function tent(power=byId['camp.tent'].defaults.lightPower){
  const angle=-.66
  const local=(x,y,z)=>V(2.55+cos(angle)*x+sin(angle)*z,.255+y,.55+cos(angle)*z-sin(angle)*x)
  const back=(x,y)=>local(x,y,-1.08)
@@ -51,12 +53,15 @@ export function tent(){
  entrance(local,bar)
  // Ridge lantern.
  bar(local(0,1.88,1.23),local(0,1.52,1.23),.009,wood)
- bar(local(0,1.28,1.23),local(0,1.51,1.23),.091,0xfffaac)
+ glowing(power,()=>bar(local(0,1.28,1.23),local(0,1.51,1.23),.091,0xfffaac))
  for(let h of [1.27,1.5])bar(local(0,h,1.23),local(0,h+.038,1.23),.11,0x73351a)
- return local(0,1.4,1.27)
+ const center=local(0,1.395,1.23)
+ emitter(scene,center,0xffbf60,1.35,1.86,{power})
+ return center
 }
-export function camp(fireOnly=false,flame=1){
+export function camp(fireOnly=false,flame=byId['camp.fire'].defaults.flame){
  const fixed=fireOnly?[{p:V(.81,.65,2.11),size:2.12}]:[{p:tent(),size:1.04},{p:V(.81,.65,2.11),size:2.12}]
+ const hearth=emitter(scene,fixed[fireOnly?0:1].p,0xff8b32,2.55*flame,2.16)
  stonesForFire()
  for(let i=0;i<6;i++){
   const a=TAU*i/6,v=V(cos(a),0,sin(a))
@@ -67,7 +72,7 @@ export function camp(fireOnly=false,flame=1){
 
  if(!fireOnly)for(const end of [V(2.95,3.05,-1.76),V(4.42,1.94,-.85)]){
   const begin=end.x<3?pole:V(2.95,3.05,-1.76)
-  let prev=begin
+  let prev=begin,first
   for(let j=1;j<=22;j++){
    const p=begin.clone().lerp(end,j/22)
    p.y-=sin(Math.PI*j/22)*(end.x<3?.25:.25)
@@ -75,6 +80,8 @@ export function camp(fireOnly=false,flame=1){
    if(j%2===0&&j<22){
     const bulb=p.clone().sub(V(0,.081,0))
     bar(p,bulb,.015,0x462934)
+    first??=bulb
+    if(j===20)emitter(scene,first,0xffcc73,.78,1.34,{span:bulb.clone().sub(first)})
     fixed.push({p:bulb,size:.53,bulb:true})
    }
   }
@@ -107,6 +114,8 @@ export function camp(fireOnly=false,flame=1){
  glows.frustumCulled=false;glows.renderOrder=4;scene.add(glows)
  const obj=new T.Object3D()
  return (t,camera)=>{
+  hearth.intensity=2.55*flame*(1+.075*sin(7*t)+.045*sin(10.92*t))
+  hearth.position.y=.45+flame*(.19+.026*sin(7*t))
   fires.forEach((f,j)=>{
    const rate=t*7+j*11
    const h=flame*(.238+.085*sin(rate)+.07*sin(rate*1.56))

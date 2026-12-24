@@ -1,3 +1,4 @@
+import {localUniforms,localGLSL} from '../../library/local-lights.js'
 import * as T from 'three'
 
 // Material colours are stable. Only the lookup coordinate changes with the sun.
@@ -45,6 +46,7 @@ export const dyeGLSL=`
   return texture2D(swatches,vec2(clamp(t,0.,1.),(row+.5)/32.)).rgb;
  }`
 export const light={
+ ...localUniforms,
  enabledForest:{value:0},crownMap:{value:null},sunView:{value:new T.Matrix4()},shadowScale:{value:0},swatches:{value:swatches},beam:{value:new T.Vector3(-.85,.68,.25)},
  sky:{value:new T.Vector3(1,0,0)},pelt:{value:new T.Vector4(0,0,0,0)},
  paws:{value:Array.from({length:4},()=>new T.Vector3())},transmission:{value:new Float32Array(32)},wolfAxis:{value:new T.Vector2(1,0)}
@@ -67,6 +69,7 @@ export function setHour(hours){
 }
 setHour(9)
 export const lightGLSL=`
+ ${localGLSL}
  uniform float air;
  uniform float enabledForest;
  uniform vec3 beam,sky;
@@ -90,7 +93,7 @@ export const lightGLSL=`
   midnight+=vec3(.087,.139,.166)*sun*(.23+l);
   return mix(midnight,mix(noon,honey,dusk),sky.x);
  }
- vec3 illuminate(vec3 linear,vec3 p,float leaf,float facing){
+ vec3 illuminate(vec3 linear,vec3 p,float leaf,float facing,vec3 axis){
   if(enabledForest<.5)return linear;
 
   vec3 c=sRGBTransferOETF(vec4(linear,1.)).rgb;
@@ -117,7 +120,21 @@ export const lightGLSL=`
    s+=.28*sun*(1.-smoothstep(.08,.45,length(drop*vec2(.58,1.5))))*(1.-abs(p.y-pelt.y)*1.55);
    paint*=1.-min(.78,s);
   }
-  return sRGBTransferEOTF(vec4(paint,1.)).rgb;
+  vec3 shaded=sRGBTransferEOTF(vec4(paint,1.)).rgb;
+  if(lampCount>0){
+   vec3 flux=nearby(p,axis);
+   // A warm reflected wash preserves the underlying dry-brush pattern.
+   shaded+=flux*(.09+.85*sqrt(max(linear,vec3(0.))))*(1.-.56*sky.x);
+  }
+  return shaded;
+ }
+ vec3 illuminate(vec3 linear,vec3 p,float leaf,float facing){
+  // Constant-position dabs have no screen derivatives. Use a diffuse
+  // response there, and the visible face normal for two-sided solids.
+  vec3 n=cross(dFdx(p),dFdy(p));
+  float d=dot(n,n);
+  n=d>1.e-18?n*inversesqrt(d):vec3(0.,.68,0.);
+  return illuminate(linear,p,leaf,facing,n);
  }
 `
 

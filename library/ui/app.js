@@ -230,7 +230,7 @@ function details(a){
  const box=$('.preview'),hint=$('.loading')
  canvas.style.opacity=0
  box.querySelector('img').after(canvas)
- const solar=(['tree','shrine'].includes(a.category)||a.kind==='rock')?sunHandle(box,schedule,true):null
+ const solar=(['tree','shrine'].includes(a.category)||['rock','fire','tent'].includes(a.kind))?sunHandle(box,schedule,true):null
  inspect.showModal()
  let stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
  function display(){
@@ -260,7 +260,7 @@ function details(a){
   stage.draw(start?Math.min(.12,(t-start)/1000):0)
   solar?.sync(stage.yaw)
   start=t
-  if(spin||!['shrine','rock'].includes(a.kind))schedule()
+  if(spin||!['shrine','rock','tent'].includes(a.kind))schedule()
  }
  async function refresh(first=false){
   if(!stage||disposed)return
@@ -302,6 +302,7 @@ function details(a){
   const input=e.target,k=input.dataset.key
   if(!k||input.value==='')return
   params[k]=recipe(a.id,{[k]:+input.value}).params[k]
+  if(k==='lightPower'&&ready){stage.power(params[k]);display();schedule();return}
   if(k==='seed'){clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
  }
  $('#params').onchange=()=>display()

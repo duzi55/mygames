@@ -10,7 +10,7 @@ export const fields = {
  width:['横向比例',.6,1.45,.05], tall:['纵向比例',.6,1.4,.05], count:['簇数',1,45,1],
  tail:['尾巴长度',.72,1.22,.02], ears:['耳朵大小',.75,1.35,.05], pace:['动作速度',.25,1.8,.05],
  speed:['流速',0,2,.05], wind:['风力',0,1,.05], tone:['叶色明度',.3,.88,.02],
- depth:['纵深比例',.6,1.5,.05],flame:['火焰高度',.5,1.6,.05]
+ lightPower:['灯光强度',0,2,.05],depth:['纵深比例',.6,1.5,.05],flame:['火焰高度',.5,1.6,.05]
 }
 const all=[]
 function add(id,name,en,group,kind,defaults,extra={}){
@@ -44,7 +44,7 @@ add('animal.wolf','白狼','White Wolf','林地动物','wolf',{tail:1,ears:1,pac
 add('nature.boulder','覆苔岩','Mossy Boulder','山石','rock',{width:1,tall:1,seed:92})
 add('nature.shale','溪边碎石','River Stones','山石','rock',{width:1,tall:1,seed:687})
 add('nature.brook','浅溪','Brook','水体','water',{width:1,speed:1})
-add('camp.tent','暖光帐篷','Canvas Tent','营地装备','tent',{width:1,tall:1,seed:278})
+add('camp.tent','暖光帐篷','Canvas Tent','营地装备','tent',{width:1,tall:1,lightPower:1,seed:278})
 add('camp.fire','篝火','Campfire','营地装备','fire',{flame:1,pace:1,seed:462})
 for(const [id,name,en,file] of [
  ['barrow','独轮车','Wheelbarrow','wheelbarrow'],['barrel','橡木桶','Barrel','barrel'],
@@ -56,7 +56,7 @@ add('tree.longleaf','高干羽叶树','High Canopy', '阔叶树','longleaf',
 for(const [key,name,en,group] of [
  ['gate','唐破风山门','Gabled Gate','门楼'],['paving','苔青石地板','Mossy Flagstones','铺地'],['stairs','双层苔石阶','Mossy Steps','铺地'],
  ['lantern','木格石灯','Path Lantern','灯具'],['fox','石狐','Fox Guardian','石雕']
-]) add('shrine.'+key,name,en,group,'shrine',{width:1,tall:1,depth:1,...(['gate','stairs','paving'].includes(key)?{seed:219}:{})},{source:['stairs','paving'].includes(key)?'src/shrine-stone.js':'src/shrine-kit.js'})
+]) add('shrine.'+key,name,en,group,'shrine',{width:1,tall:1,depth:1,...(['gate','lantern'].includes(key)?{lightPower:1}:{}),...(['gate','stairs','paving'].includes(key)?{seed:219}:{})},{source:['stairs','paving'].includes(key)?'src/shrine-stone.js':'src/shrine-kit.js'})
 for(const [key,name,en,scenes,description] of [
  ['steps','山门小调','Temple Steps',['shrine'],'拨弦、竹笛与轻巧的木拍'],
  ['brook','溪畔晴日','Sunny Brook',['camp','meadow'],'指弹吉他、手鼓与清脆的钟琴'],

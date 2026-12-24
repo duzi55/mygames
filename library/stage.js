@@ -1,3 +1,4 @@
+import {localLights,setLightPower} from './local-lights.js'
 import * as T from 'three'
 import {createAsset} from './create.js'
 import {byId} from './catalog.js'
@@ -41,7 +42,7 @@ export function stage(canvas){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})
  const camera=new T.OrthographicCamera(-1,1,1,-1,.01,150)
  const scene=new T.Scene()
- const shadows=treeShadows(renderer)
+ const lamps=localLights(),shadows=treeShadows(renderer)
  let shadow,model,pad,scale=1,base,focus,az,tilt,zoom,spin=false,time=0
  let width=1,height=1,margin=1
  function resize(w,h){
@@ -55,6 +56,7 @@ export function stage(canvas){
   az=base.yaw;tilt=base.pitch;zoom=1
  }
  function clear(){
+  lamps.attach(null)
   shadows.attach(null)
   if(shadow){scene.remove(shadow);shadow.geometry.dispose();shadow.material.dispose();shadow=null}
   if(pad){scene.remove(pad);pad.geometry.dispose();pad.material.map.dispose();pad.material.dispose();pad=null}
@@ -83,7 +85,8 @@ export function stage(canvas){
   if(a.kind==='water')scale=11.4
   if(a.kind==='plant')scale*=1.06
   focus=bounds.getCenter(new T.Vector3())
-  const lit=tree||a.category==='shrine'||a.kind==='rock'
+  const lit=tree||a.category==='shrine'||['rock','fire','tent'].includes(a.kind)
+  lamps.attach(root)
   light.enabledForest.value=lit?1:0
   if(!keep)setHour(9)
   if(lit){
@@ -110,6 +113,7 @@ export function stage(canvas){
   camera.position.set(Math.sin(az)*Math.cos(tilt),Math.sin(tilt),Math.cos(az)*Math.cos(tilt)).multiplyScalar(22).add(focus)
   camera.lookAt(focus);camera.updateProjectionMatrix()
   model.update?.(time,camera)
+  lamps.update()
   shadows.update()
   renderer.render(scene,camera)
  }
@@ -121,5 +125,8 @@ export function stage(canvas){
   clear()
   renderer.renderLists.dispose()
  }
- return {show,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
+ function power(value){
+  if(model)setLightPower(model.root,value)
+ }
+ return {show,power,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
 }

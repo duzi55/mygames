@@ -1,7 +1,8 @@
+import {emitter} from '../library/local-lights.js'
 import {stonework,paintStone} from './shrine-stone.js'
 // Hand-built joinery, roof courses and stonework. +Z faces the approach.
 // All four specimens use the shared two-sided pigment batch.
-import {V,C,tri as face,r,sin,cos,TAU,solids,scene,choose,retain} from '../presets/风格化的树/common.js'
+import {V,C,tri as face,r,sin,cos,TAU,solids,scene,choose,retain,glowing} from '../presets/风格化的树/common.js'
 const dark=0x39242a,oak=0x73422f,red=0x9c4729,trim=0xc4894e,brass=0xe7ad50
 const indigo=0x2b4165,slate=0x456491,grey=0x969887,paper=0xffe5a6
 const shade=(c,k)=>C(c).multiplyScalar(k)
@@ -120,15 +121,18 @@ function roof(x,y,z,w,d,h,main=false){
   rod(p,p.clone().add(V(s*k*1.74,k*.77,0)),k,indigo,k*.8)
  }
 }
-function chochin(x,y,z,s){
+function chochin(x,y,z,s,power){
  const drum=(h,w,d,c)=>rod(V(x,y+h*s,z),V(x,y+(h+d)*s,z),w*s,c,w*s,16)
- drum(-.24,.135,.48,paper)
- for(let i=-5;i<=5;i++)drum(i*.042,.164,.036,i%2?0xffebba:0xfbe2ac)
+ emitter(scene,V(x,y,z),0xffad52,1.62*s,1.55*s,{power})
+ glowing(power,()=>{
+  drum(-.24,.135,.48,paper)
+  for(let i=-5;i<=5;i++)drum(i*.042,.164,.036,i%2?0xffebba:0xfbe2ac)
+ })
  for(const side of [-1,1])drum(side*.246-.022,.123,.044,dark)
  arc(t=>V(x+.092*s*cos(t*TAU),y+.092*s*sin(t*TAU),z+.166*s),16,.012*s,oak)
  for(let j=0;j<5;j++)oval(x+.032*s*sin(j*TAU/5),y+.032*s*cos(j*TAU/5),z+.168*s,.02*s,.022*s,.009*s,oak)
 }
-function gate(){
+function gate(power){
  for(const side of [-1,1]){
   const x=side*1.48
   // Side walls, plaster bays, dado planks and exposed rafters
@@ -173,7 +177,7 @@ function gate(){
    a.z+=.075;b.z+=.075
    rod(a,b,.064,0x4e302a,.064,4)
   }
-  chochin(side*1.61,2.29,.98,.94)
+  chochin(side*1.61,2.29,.98,.94,power)
   rod(V(x,2.72,.67),V(side*1.61,2.63,.98),.038,trim)
  }
  for(const h of [2.71,3.45,3.83]){
@@ -197,7 +201,7 @@ function gate(){
   }
  }
  rod(V(0,3.51,1.44),V(0,4.24,1.44),.017,oak)
- chochin(0,3.28,1.44,1.32)
+ chochin(0,3.28,1.44,1.32,power)
  // Short return wall on the visible left. The unseen compound stays open.
  box(-4.52,1.15,1.35,.32,2.3,2.83,0x958265)
  for(let i=0;i<19;i++)box(-4.33,.65,.07+i*.146,.11,1.3,.14,shade(dark,r(.8,1.57)))
@@ -221,12 +225,13 @@ function gate(){
  for(let j=0;j<5;j++)oval(-3.44+.065*sin(j*TAU/5),1.53+.065*cos(j*TAU/5),.716,.033,.032,.012,indigo)
  for(let j=0;j<4;j++)rod(V(-3.44,.58+.192*j,.71),V(-3.44,.58+.192*j,.72),.075,indigo,.075,4)
 }
-function lantern(){
+function lantern(power){
  box(0,.048,0,.73,.096,.73,0x504842,.88)
  box(0,.406,0,.527,.62,.527,oak,.77)
  for(let j=0;j<7;j++)box(0,.158+j*.074,0,.543-j*.017,.042,.543-j*.017,dark)
  box(0,.728,0,.574,.09,.574,dark)
- box(0,.987,0,.428,.476,.428,0xffdd92,1.11)
+ emitter(scene,V(0,.987,0),0xffb458,2.05,2.18,{power})
+ glowing(power,()=>box(0,.987,0,.428,.476,.428,0xffdd92,1.11))
  for(const a of [-1,1])for(const b of [-1,1]){
   rod(V(a*.216,.76,b*.216),V(a*.25,1.239,b*.25),.029,oak)
   box(0,.99,a*.231,.026,.46,.043,oak)
@@ -294,11 +299,11 @@ function fox(){
  oval(0,.507,.23,.024,.034,.018,brass)
 }
 const pieces={'shrine.gate':gate,'shrine.lantern':lantern,'shrine.fox':fox}
-export function shrinePiece(id){
+export function shrinePiece(id,power=1){
  smooth=id==='shrine.fox'?[]:null
  const stone=id==='shrine.stairs'||id==='shrine.paving'
  const uv=stone?stonework(id==='shrine.paving'):null
- if(!stone)pieces[id]()
+ if(!stone)pieces[id](power)
  solids()
  const mesh=scene.children.at(-1),mat=mesh.material
  mesh.userData.solidOccluder=true
@@ -352,8 +357,5 @@ export function shrinePiece(id){
  }
  vec3 tone=mix(vec3(.55,.66,.83),vec3(.96),smoothstep(-.42,.05,facing));
  tone=mix(tone,vec3(1.58,1.45,1.26),smoothstep(.25,.68,facing));
- vec3 lit=illuminate(pigment*tone,world+.032*axis,0.,facing);
- // Luminous paper retains its colour in shadow without lighting other objects.
- float paper=${stone?'0.':'smoothstep(.89,.98,ink.r)*smoothstep(.59,.72,ink.g)'};
- gl_FragColor=vec4(mix(lit,ink,paper*.82),1.);`)
+ gl_FragColor=vec4(illuminate(pigment*tone,world+.032*axis,0.,facing,axis),1.);`)
 }

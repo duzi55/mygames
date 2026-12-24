@@ -114,6 +114,12 @@
       "max": 0.88,
       "step": 0.02
     },
+    "lightPower": {
+      "label": "灯光强度",
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
     "depth": {
       "label": "纵深比例",
       "min": 0.6,
@@ -630,6 +636,7 @@
       "defaults": {
         "width": 1,
         "tall": 1,
+        "lightPower": 1,
         "seed": 278
       },
       "version": 1,
@@ -786,6 +793,7 @@
         "width": 1,
         "tall": 1,
         "depth": 1,
+        "lightPower": 1,
         "seed": 219
       },
       "version": 1,
@@ -845,7 +853,8 @@
       "defaults": {
         "width": 1,
         "tall": 1,
-        "depth": 1
+        "depth": 1,
+        "lightPower": 1
       },
       "version": 1,
       "source": "src/shrine-kit.js",

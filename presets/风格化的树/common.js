@@ -22,7 +22,7 @@ export function capture(target,draw){
  try{return draw()}
  finally{
   ;({scene,seed,base,treeIndex,keep,rock}=saved)
-  axes.length=draftIds.length=pos.length=colors.length=flex.length=0
+  luminous.length=axes.length=draftIds.length=pos.length=colors.length=flex.length=0
  }
 }
 // In a perspective view, layer distant pigments towards warm paper.
@@ -58,6 +58,13 @@ export function tri(a,b,c,col,colB=col,colC=col){
  pos.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z)
  if(col.axis)axes.push(...col.axis,...colB.axis,...colC.axis)
  colors.push(col.r,col.g,col.b,colB.r,colB.g,colB.b,colC.r,colC.g,colC.b)
+}
+// Mark only the wick or lantern paper, never similarly coloured joinery.
+const luminous=[]
+export function glowing(power,draw){
+ const start=pos.length/3
+ draw()
+ luminous.push([start,pos.length/3,power])
 }
 export function solids(branches=false){
  const g=new T.BufferGeometry()
@@ -115,11 +122,23 @@ export function solids(branches=false){
     }
    }`
  })
+ if(luminous.length){
+  const values=new Float32Array(pos.length/3)
+  mat.uniforms.lightPower={value:luminous[0][2]}
+  for(const [start,end] of luminous)values.fill(1,start,end)
+  luminous.length=0
+  g.setAttribute('emission',new T.BufferAttribute(values,1))
+  mat.vertexShader='attribute float emission; uniform float lightPower; varying float wick;\n'+mat.vertexShader.replace('void main(){','void main(){wick=emission*lightPower;')
+  mat.fragmentShader='varying float wick;\n'+mat.fragmentShader.replace('#include <colorspace_fragment>',`
+   if(wick>0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,ink*vec3(1.08,.92,.67)*(.68+.38*wick),min(1.,wick*1.6));
+   #include <colorspace_fragment>`)
+ }
  const mesh=new T.Mesh(g,mat)
  if(branches)mesh.userData.treePart='wood'
  mesh.layers.enable(1)
  const draft=new T.BufferGeometry()
  draft.setAttribute('position',g.attributes.position);draft.setAttribute('color',g.attributes.color)
+ if(g.attributes.emission)draft.setAttribute('emission',g.attributes.emission)
  if(branches)draft.setAttribute('normal',g.attributes.normal)
  draft.setAttribute('flex',g.attributes.flex)
  draft.setIndex(draftIds)
@@ -127,6 +146,19 @@ export function solids(branches=false){
  mesh.userData.fixed=true;scene.add(mesh)
  draftIds.length=0
  axes.length=pos.length=colors.length=flex.length=0
+}
+// Two-sided rigid props share one world-space solar response. The same
+// geometry is available to the sun's depth pass in previews and scenes.
+export function litSolids(){
+ solids()
+ const mesh=scene.children.at(-1)
+ mesh.userData.solidOccluder=true
+ mesh.material.fragmentShader=mesh.material.fragmentShader.replace(
+  'gl_FragColor=vec4(illuminate(ink,world,0.,.68),1.);',`
+  vec3 axis=normalize(cross(dFdx(world),dFdy(world)));
+  float f=dot(axis,beam);
+  vec3 tone=mix(vec3(.62,.74,.85),vec3(1.58,1.49,1.25),smoothstep(-.3,.78,f));
+  gl_FragColor=vec4(illuminate(ink*tone,world+.025*axis,0.,f,axis),1.);`)
 }
 export function texture(size,draw){
  const cvs=document.createElement('canvas')
