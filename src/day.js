@@ -1,3 +1,4 @@
+import {sunHandle} from './solar.js'
 import {clock} from '../presets/风格化的树/wind.js'
 import * as T from 'three'
 import {light,setHour} from '../presets/风格化的树/light.js'
@@ -7,7 +8,8 @@ const $=id=>document.getElementById(id)
 
 export function sundial(request){
  const slider=$('hour'),toggle=$('cycle')
- let hour=9,auto=false,forest=false
+ let hour=9,auto=false,active=false
+ const solar=sunHandle(document.querySelector('.interface'),request)
  function paint(){
   setHour(hour)
   const minutes=Math.floor(hour*60+1e-7)%1440
@@ -30,12 +32,16 @@ export function sundial(request){
  toggle.onclick=()=>play(!auto)
  paint()
  return {
-  attach(enabled){
-   forest=enabled;light.enabledForest.value=enabled?1:0
-   if(enabled){paint();fireflies()}else setHour(12)
+  attach(mode){
+   active=mode!=='meadow';light.enabledForest.value=active?1:0
+   $('day').hidden=!active
+   solar.field.hidden=!active
+   if(active)paint()
+   if(mode==='forest')fireflies()
   },
+  sync:solar.sync,
   tick(dt){
-   if(forest&&auto&&dt>0){hour=(hour+dt*24/180)%24;paint()}
+   if(active&&auto&&dt>0){hour=(hour+dt*24/180)%24;paint()}
   }
  }
 }

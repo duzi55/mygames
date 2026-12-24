@@ -1,6 +1,6 @@
-import {canopyLight} from './light.js'
-import {tri,resetSeed,branchOwner,V,TAU,cos,sin,sqrt,floor,exp,r,max,min,sat,sun,palette,texture,solids} from './common.js'
-import {wood,renderMarks,pigment,autumn,fir} from './trees.js'
+import {paletteRow} from './light.js'
+import {tri,resetSeed,branchOwner,V,TAU,cos,sin,sqrt,floor,exp,r,max,min,sat,woodTone,palette,texture,solids} from './common.js'
+import {wood,renderMarks,autumn,fir} from './trees.js'
 
 // The campsite is our colour key. Let species differ in the midtones
 // while keeping the same pine shadows and amber sunlit edges.
@@ -79,7 +79,7 @@ export function forestTrees(ground,rows=grove){
  function stamp(p,n,size,value,dir,kind){
   if(!modelOnly&&points.length%7===0)picks.push([p,id])
   owner.push(id)
-  side.push((p.x-grove[id][1])/grove[id][4])
+  side.push((p.x-grove[id][1])/grove[id][4],(p.z-grove[id][2])/grove[id][4])
   points.push(p);axes.push(n);scales.push(size);tones.push(value);dirs.push(dir);kinds.push(kind);species.push(ramp)
  }
  // Nested clusters, with independent tilt, taper, lobes and edge scale.
@@ -272,6 +272,7 @@ export function forestTrees(ground,rows=grove){
   limb([[root,.0054],[joint,.0039],[tip,.0021]],birch,3)
  }
  // Attach apples at the outer lower edge of distinct leaf clusters.
+ const apple=palette('631831 a92521 e7421b fe7630 ffdb7c')
  for(const [index,row] of grove.entries()){
   const amount=row[5].fruit
   if(!amount)continue
@@ -280,9 +281,8 @@ export function forestTrees(ground,rows=grove){
   for(let j=0;j<Math.min(amount,sites.length);j++){
    const [,center]=sites[(j*53)%sites.length]
    const size=.072+.027*(.5+.5*cos(5*j))
-   const apple=palette('631831 a92521 e7421b fe7630 ffdb7c')
    const point=(a,t)=>center.clone().add(V(cos(a)*cos(t),sin(t)*.93,sin(a)*cos(t)).multiplyScalar(size))
-   const color=p=>apple(.47+.44*p.clone().sub(center).normalize().dot(sun))
+   const color=p=>woodTone(apple,.47,p.clone().sub(center).normalize(),.44)
    for(let k=0;k<10;k++)for(let m=-3;m<3;m++){
     const a=k*TAU/10,t=m*TAU/12
     const A=point(a,t),B=point(a+.2*Math.PI,t),C=point(a,t+TAU/12),D=point(a+.2*Math.PI,t+TAU/12)
@@ -293,31 +293,15 @@ export function forestTrees(ground,rows=grove){
  }
  branchOwner(null)
  solids(true)
- // Bake the depth of the combined forest from the sun, including the
- // neighbouring crowns. Each brush stroke keeps its own species palette.
- const depths=new Float32Array(896*896).fill(-40)
- const U=V(sun.y,-sun.x,0).normalize(),D=V().crossVectors(U,sun)
- const slot=p=>floor(448+23*p.dot(U))+896*floor(448+23*p.dot(D))
- const shade=(p)=>max(0,depths[slot(p)]-p.dot(sun))
- for(let i=0;i<points.length;i++){
-  const p=points[i],height=p.dot(sun),ix=slot(p)
-  const rad=min(3,floor(scales[i]*9.5))
-  for(let j=-rad;j<=rad;j++)for(let k=-rad;k<=rad;k++){
-   const b=ix+j*896+k
-   depths[b]=max(depths[b],height)
-  }
- }
- if(!modelOnly)canopyLight(points)
+ // Keep only local pigment, normals and crown offsets. The shader samples
+ // the current light-space depth of this tree and all its neighbours.
  const offsets=[],ink=[],directions=[],shape=[],normals=[]
  for(let i=0;i<points.length;i++){
   const p=points[i],n=axes[i],k=kinds[i],s=scales[i]
-  const depth=shade(p),light=exp(-depth*2.58)
-  const v=.213+.351*light+.083*n.dot(sun)+.09*p.y/7+.038*n.y+.86*tones[i]-.026*min(depth,3)-.167*side[i]
   normals.push(...n,owner[i])
-  const c=pigment(species[i],v+.045*max(0,-n.y)*exp(-light*1.9))
-  offsets.push(...p);ink.push(...c);directions.push(...dirs[i],k)
+  ink.push(paletteRow(species[i]),.188+.09*p.y/7+.038*n.y+.86*tones[i],r(-.018,.018))
+  offsets.push(...p);directions.push(...dirs[i],k)
   shape.push(s*(k?1.61:1.27),s*r(.64,1.05),r(-.44,.44),floor(r(0,16)))
  }
- renderMarks(offsets,ink,directions,shape,canopyAtlas(),true,true,normals)
- return shade
+ renderMarks(offsets,ink,directions,shape,canopyAtlas(),true,true,normals,side)
 }

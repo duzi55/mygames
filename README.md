@@ -27,6 +27,28 @@ scene.add(apple.root)
 
 卡片复制素材编号。详情复制或下载 {id, version, params}，再调用 createAsset(ref.id, ref.params)。配方保留参数，模型实现随仓库更新。复现旧实现需同时保留 Git 提交号。森林中的树批量绘制，种植表与单株预览共用 forestTrees 和 treeRow。完整场景的风场和时间由 presets/风格化的树/wind.js 的 wind、clock 统一驱动。独立生成的植被使用自身的 wind 参数，时间仍共用 clock.value。
 
+## 独立打光
+
+树木预览、双树、森林和溪畔营地均可直接拖动太阳。以上方为后方、下方为前方，绕中心改变方向，向中心拖高、向外拖低。双击复位。时间滑杆独立控制昼夜。单株预览换种子保留当前光向。
+
+复用树木时，在场景装配完成后建立光照深度图。每次添加或删除树后重新调用 attach。下例的 32 表示以原点附近为中心、覆盖 32 米的投影范围。每个场景使用自己的页面或 iframe，共享光照状态在当前页面内生效。
+
+```js
+import { light, setHour, setSunDirection } from './presets/风格化的树/light.js'
+import { treeShadows } from './presets/风格化的树/shadows.js'
+const shadows = treeShadows(renderer)
+light.enabledForest.value = 1
+shadows.attach(scene, 32)
+setHour(9)
+setSunDirection({ x: 1, y: 0.8, z: -0.3 }) // 右后方来光
+// 每帧渲染场景前调用。光向和树木变换相同时复用深度图。
+shadows.update()
+renderer.render(scene, camera)
+// setSunDirection() 恢复跟随时间，销毁场景时调用 shadows.dispose()
+```
+
+构建后运行 `node scripts/check-light.mjs`，会锁定清晨九点和镜头，拖动太阳并检查左右两侧的树冠、树干、投影以及顺光和逆光的像素亮度。
+
 ## 构建
 
 使用 Node.js 22 或更高版本，安装锁定依赖后运行构建。

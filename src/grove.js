@@ -17,7 +17,8 @@ const reach=a=>1+.037*cos(7*a)+.024*sin(11*a)+.017*sin(15*a)+.008*cos(29*a)
 export const inBounds=(x,z,pad=0)=>Math.hypot(x/rx,z/rz)<reach(Math.atan2(z/rz,x/rx))-pad
 export function forest(){
  resetSeed(437216)
- const brush=paint(),shadow=forestTrees(floorY)
+ const brush=paint()
+ forestTrees(floorY)
  resetSeed(581177)
  const plants=understory(grass)
  const offsets=[],ink=[],angles=[],sizes=[]
@@ -33,16 +34,11 @@ export function forest(){
   sizes.push(w,h,a,floor(r(0,16)))
  }
  const ground=(x,z,up=0)=>V(x,floorY(x,z)+up,z)
- // Soft filtered canopy shadows, punctuated by a few bright patches.
+ // Only contact pigment belongs here. Directional shadows are evaluated on the GPU.
  const sample=(x,z)=>{
   const d=bank(x,z)
-  let shade=0
-  for(let j=0;j<6;j++){
-   const a=j*2.39996
-   shade+=sat(shadow(ground(x+.20*cos(a),z+.19*sin(a))))/6
-  }
   const wave=.062*sin(3*x+cos(2.8*z))+.061*cos(2.88*z-x)+.042*sin(8*x+z*5)
-  let base=.711-.302*shade+wave*.89
+  let base=.688+wave*.89
   for(const [,u,v,h,w] of grove){
    const l=(x-u)**2+(z-v)**2
    if(l<w*w*2)base-=.27*exp(-l*3/(w*w))

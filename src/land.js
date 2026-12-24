@@ -29,7 +29,8 @@ function floor(x,z){
  return (waterY(z)-.074)*(1-k)+level*k
 }
 function light(x,z){
- const shade=isolated?0:.41*exp(-.62*((x+2.49)**2+(z+.69)**2))+.42*exp(-.51*((x-3.47)**2+(z+1.4)**2))
+ // Static pigment is confined to the roots. Shadows come from the moving sun.
+ const shade=isolated?0:.33*exp(-1.64*((x+3.02)**2+(z+.61)**2))+.33*exp(-1.4*((x-2.95)**2+(z+1.76)**2))
  const t=.118*sin(1.76*x+sin(z*2.1))+.066*cos(2.54*z-.99*x)+.037*sin(5.23*x+4.1*z)
  return .636-shade+t-.016*x-.23*exp(-2.8*abs(bank(x,z)))
 }

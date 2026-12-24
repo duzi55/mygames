@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {light,lightGLSL} from '../presets/风格化的树/light.js'
 import {sin,cos,scene} from '../presets/风格化的树/common.js'
 import {mid,span,waterY,streamStones} from './land.js'
 // Paint in river coordinates so pigment follows the bends and drops.
@@ -42,12 +43,13 @@ export function water(camp,brush,stones=streamStones){
  g.setAttribute('stoneDist',new T.Float32BufferAttribute(bankDist,1))
  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2));g.setIndex(ids)
  const mat=new T.ShaderMaterial({
-  uniforms:{campGlow:{value:camp?1:0},t:time,paintAtlas:{value:brush}},side:T.DoubleSide,
+  uniforms:{...light,campGlow:{value:camp?1:0},t:time,paintAtlas:{value:brush}},side:T.DoubleSide,
   vertexShader:`
    varying float shore;varying vec2 q;varying vec3 p;
    attribute float stoneDist;
    void main(){shore=stoneDist;q=uv;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`
+  ${lightGLSL}
   uniform float t,campGlow;uniform sampler2D paintAtlas;
   varying float shore;varying vec2 q;varying vec3 p;
   float hash(vec2 cell){
@@ -114,7 +116,8 @@ export function water(camp,brush,stones=streamStones){
    if(veil>.181 || tail>.976)discard;
    col=mix(col,vec3(.965,.994,.959),smoothstep(.004,.84,tail)*.94);
 
-   gl_FragColor=sRGBTransferEOTF(vec4(col,1.));
+   vec3 ink=sRGBTransferEOTF(vec4(col,1.)).rgb;
+   gl_FragColor=vec4(mix(illuminate(ink,p,0.,beam.y),ink,fire*campGlow*.75),1.);
    #include <colorspace_fragment>
   }`
  })

@@ -1,6 +1,7 @@
 import {sceneById} from '../library/scenes.js'
 import {roam} from './roam.js'
 import {light} from '../presets/风格化的树/light.js'
+import {treeShadows,paperShadow} from '../presets/风格化的树/shadows.js'
 import {sundial} from './day.js'
 import * as T from 'three'
 import {scene,solids,sin,cos,min,max,resetSeed,TAU} from '../presets/风格化的树/common.js'
@@ -22,6 +23,7 @@ const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 if(!gl){$('message').hidden=false;throw Error('WebGL 2 unavailable')}
 const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
 const optics=miniature(renderer)
+const shadows=treeShadows(renderer)
 let macro=false,originalTilt=0,originalZoom=1
 const camera=new T.OrthographicCamera(-5,5,4,-4,.1,80)
 const surfaces=[],bounds=new Map()
@@ -75,7 +77,9 @@ function loadScene(value){
   }
  }
  cloud.attach(value,brush)
- day.attach(mode==='forest')
+ if(pair)scene.add(paperShadow(8))
+ shadows.attach(scene,mode==='forest'?32:16)
+ day.attach(mode)
  animal.attach(mode==='forest')
  const {name:title,en}=sceneById[mode],sub=en.toUpperCase()
  $('species').hidden=true
@@ -113,6 +117,7 @@ function render(now){
  if(!paused)elapsed+=min(.22,delta)
  clock.value=elapsed
  day.tick(paused?0:dt)
+ shadows.update()
  cloud.update(elapsed,dt,paused)
  const walker=walk.active&&walk.update(dt)
  const followCamera=mode==='forest'&&animal.update(paused?0:dt,elapsed,walker)
@@ -133,6 +138,7 @@ function render(now){
  offset.lerp(goalOffset,ease)
  const pending=offset.distanceTo(goalOffset)+Math.abs(targetYaw-yaw)+Math.abs(targetTilt-tilt)+Math.abs(targetZoom-zoom)>.00015
  if(!pending){offset.copy(goalOffset);yaw=targetYaw;tilt=targetTilt;zoom=targetZoom}
+ day.sync(yaw)
  const pitch=tilt+(mode==='trees'?0:.195)*max(0,-cos(yaw))**2*(1.34-tilt)
  const h=cos(pitch),d=sin(pitch),dx=sin(yaw)*d,dz=cos(yaw)*d
  let base=20,crown=-20

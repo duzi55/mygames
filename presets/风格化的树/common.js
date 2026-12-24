@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {light,lightGLSL,occlusionVertex,occlusionFragment} from './light.js'
+import {light,lightGLSL,dyeGLSL,paletteRow,occlusionVertex,occlusionFragment} from './light.js'
 import {clock,breeze,wind,gust} from './wind.js'
 export const V=(...a)=>new T.Vector3(...a), C=c=>new T.Color(c)
 export const {sin,cos,pow,sqrt,abs,floor,exp,min,max}=Math, TAU=2*Math.PI
@@ -22,7 +22,7 @@ export function capture(target,draw){
  try{return draw()}
  finally{
   ;({scene,seed,base,treeIndex,keep,rock}=saved)
-  draftIds.length=pos.length=colors.length=flex.length=0
+  axes.length=draftIds.length=pos.length=colors.length=flex.length=0
  }
 }
 // In a perspective view, layer distant pigments towards warm paper.
@@ -35,7 +35,7 @@ export const depthTint=`
   return mix(c,mix(vec3(.18,.28,.41),vec3(.99,.939,.79),sky.x),amount);
  }
 `
-const pos=[],colors=[],draftIds=[],flex=[]
+const axes=[],pos=[],colors=[],draftIds=[],flex=[]
 // Branch batches use the otherwise unused blade-flex slot as a tree index.
 let treeIndex=null
 export function branchOwner(index){treeIndex=index}
@@ -45,12 +45,18 @@ export function heightAt(p){return base===null?0:max(0,p.y-base)}
 let keep=true,rock=false
 export function mineral(on){rock=on}
 export function retain(v){keep=v}
+// Branch batches carry palette coordinates in the colour slot, plus a
+// real surface normal. Keep bark variation independent of light direction.
+export function woodTone(ramp,value,axis,strength=.47){
+ return {r:paletteRow(ramp),g:value,b:strength,axis}
+}
 export function tri(a,b,c,col,colB=col,colC=col){
  if(keep){const i=pos.length/3;draftIds.push(i,i+1,i+2)}
  if(treeIndex!==null)flex.push(treeIndex,treeIndex,treeIndex)
  else if(rock)flex.push(-1,-1,-1)
  else flex.push(heightAt(a),heightAt(b),heightAt(c))
  pos.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z)
+ if(col.axis)axes.push(...col.axis,...colB.axis,...colC.axis)
  colors.push(col.r,col.g,col.b,colB.r,colB.g,colB.b,colC.r,colC.g,colC.b)
 }
 export function solids(branches=false){
@@ -58,10 +64,11 @@ export function solids(branches=false){
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  g.setAttribute('flex',new T.Float32BufferAttribute(flex,1))
+ if(branches)g.setAttribute('normal',new T.Float32BufferAttribute(axes,3))
  const mat=new T.ShaderMaterial({
   side:T.DoubleSide,uniforms:{...light,air,seconds:clock,windPower:wind,gustPoint:gust},
   vertexShader:`
-   ${branches?occlusionVertex:''}
+   ${branches?occlusionVertex+dyeGLSL+'uniform vec3 beam;':''}
    attribute vec3 color;
    attribute float flex;
    varying vec3 ink;varying float stone;varying vec3 world;
@@ -69,7 +76,7 @@ export function solids(branches=false){
    void main(){
     vec3 p=(modelMatrix*vec4(position,1.)).xyz;
     ink=color;world=p;stone=flex<0.?1.:0.;
-    ${branches?'hideTree=transmission[int(flex)];p+=treeBend(p);':`if(flex>0.){
+    ${branches?'hideTree=transmission[int(flex)];p+=treeBend(p);vec3 axis=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);ink=dye(color.r,color.g+color.b*dot(axis,beam));':`if(flex>0.){
      p+=bladeBend(p,flex);
      ink*=1.+clamp(flex*2.,0.,1.)*.105*(windPower*currentAt(p)+puff(p));
     }`}
@@ -109,15 +116,17 @@ export function solids(branches=false){
    }`
  })
  const mesh=new T.Mesh(g,mat)
+ if(branches)mesh.userData.treePart='wood'
  mesh.layers.enable(1)
  const draft=new T.BufferGeometry()
  draft.setAttribute('position',g.attributes.position);draft.setAttribute('color',g.attributes.color)
+ if(branches)draft.setAttribute('normal',g.attributes.normal)
  draft.setAttribute('flex',g.attributes.flex)
  draft.setIndex(draftIds)
  mesh.userData.draft=draft
  mesh.userData.fixed=true;scene.add(mesh)
  draftIds.length=0
- pos.length=colors.length=flex.length=0
+ axes.length=pos.length=colors.length=flex.length=0
 }
 export function texture(size,draw){
  const cvs=document.createElement('canvas')

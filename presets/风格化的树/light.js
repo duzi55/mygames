@@ -1,29 +1,60 @@
 import * as T from 'three'
 
-// Four height slices of the actual crowns. Project each slice onto the
-// receiving point along the current sun vector, including on sloping ground.
-const N=448
-const field=new Uint8Array(N*N*4)
-const map=new T.DataTexture(field,N,N,T.RGBAFormat)
-map.magFilter=map.minFilter=T.LinearFilter
-map.needsUpdate=true
-export function canopyLight(points){
- field.fill(0)
- for(const p of points){
-  const x=Math.floor((p.x/32+.5)*N),z=Math.floor((p.z/32+.5)*N)
-  const k=Math.min(3,Math.max(0,Math.floor(p.y*.5)))
-  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-   const b=4*((z+j)*N+x+i)+k
-   field[b]=Math.min(239,field[b]+Math.max(0,52-9*(i*i+j*j)))
-  }
+// Material colours are stable. Only the lookup coordinate changes with the sun.
+const ramps=new Map(),data=new Uint8Array(256*32*4)
+const swatches=new T.DataTexture(data,256,32)
+swatches.colorSpace=T.SRGBColorSpace
+export function paletteRow(ramp){
+ if(ramps.has(ramp))return ramps.get(ramp)
+ const row=ramps.size
+ if(row>=32)throw Error('请扩大树木色板')
+ ramps.set(ramp,row)
+ for(let i=0;i<256;i++){
+  const c=ramp(i/255).convertLinearToSRGB()
+  data.set([Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255],(row*256+i)*4)
  }
- map.needsUpdate=true
+ swatches.needsUpdate=true
+ return row
 }
-
+export const shadowGLSL=`
+ uniform sampler2D crownMap;
+ uniform mat4 sunView;
+ uniform float shadowScale;
+ float lightDepth(vec3 q,vec2 offset){
+  vec2 uv=q.xy+offset*shadowScale;
+  if(any(greaterThan(abs(uv-.5),vec2(.5))))return 0.;
+  return max(0.,80.*(q.z-texture2D(crownMap,uv).r)-.018);
+ }
+ float leafLight(vec3 p,float radius){
+  if(shadowScale==0.)return .6;
+  vec3 q=(sunView*vec4(p,1.)).xyz*.5+.5;
+  vec2 d=vec2(radius,0.);
+  vec4 z=vec4(lightDepth(q,d),lightDepth(q,-d),lightDepth(q,d.yx),lightDepth(q,-d.yx));
+  return dot(exp(-z*3.2),vec4(.20))+.20*exp(-lightDepth(q,vec2(0.))*3.2);
+ }
+ float shadowAt(vec3 p){
+  if(shadowScale==0.)return 0.;
+  vec3 q=(sunView*vec4(p,1.)).xyz*.5+.5;
+  vec2 d=vec2(.12,.045);
+  vec4 z=vec4(lightDepth(q,d),lightDepth(q,-d),lightDepth(q,vec2(-d.y,d.x)),lightDepth(q,vec2(d.y,-d.x)));
+  return dot(smoothstep(vec4(.015),vec4(.4),z),vec4(.2))+.2*smoothstep(.015,.4,lightDepth(q,vec2(0.)));
+ }`
+export const dyeGLSL=`
+ uniform sampler2D swatches;
+ vec3 dye(float row,float t){
+  return texture2D(swatches,vec2(clamp(t,0.,1.),(row+.5)/32.)).rgb;
+ }`
 export const light={
- enabledForest:{value:0},crownMap:{value:map},beam:{value:new T.Vector3(-.85,.68,.25)},
+ enabledForest:{value:0},crownMap:{value:null},sunView:{value:new T.Matrix4()},shadowScale:{value:0},swatches:{value:swatches},beam:{value:new T.Vector3(-.85,.68,.25)},
  sky:{value:new T.Vector3(1,0,0)},pelt:{value:new T.Vector4(0,0,0,0)},
  paws:{value:Array.from({length:4},()=>new T.Vector3())},transmission:{value:new Float32Array(32)},wolfAxis:{value:new T.Vector2(1,0)}
+}
+// Time controls the sky. A manually placed key light overrides direction only.
+const solarDirection=new T.Vector3()
+let manual=false
+export function setSunDirection(direction=null){
+ manual=direction!==null
+ light.beam.value.copy(direction||solarDirection).normalize()
 }
 export function setHour(hours){
  const theta=(hours-6)*Math.PI/12, altitude=Math.sin(theta),east=-Math.cos(theta)
@@ -31,25 +62,18 @@ export function setHour(hours){
  const gold=1-T.MathUtils.smoothstep(Math.abs(altitude-.015),.03,.54)
  light.sky.value.set(day,gold,1-T.MathUtils.smoothstep(altitude,-.45,.04))
  const moon=1-T.MathUtils.smoothstep(altitude,-.45,-.12)
- light.beam.value.set(east*(1-2*moon),.27+.83*Math.abs(altitude),.31-.60*moon).normalize()
+ solarDirection.set(east*(1-2*moon),.19+.78*Math.abs(altitude),(.28-.53*moon)*(1.-.85*Math.abs(altitude))).normalize()
+ if(!manual)light.beam.value.copy(solarDirection)
 }
+setHour(9)
 export const lightGLSL=`
  uniform float air;
  uniform float enabledForest;
  uniform vec3 beam,sky;
- uniform sampler2D crownMap;
+ ${shadowGLSL}
  uniform vec4 pelt;
  uniform vec2 wolfAxis;
  uniform vec3 paws[4];
- float shadowAt(vec3 p){
-  vec2 uv=p.xz*(1./32.)+.5;
-  vec2 shift=beam.xz*(1./32.)/max(.36,beam.y);
-  float a=texture2D(crownMap,uv+(1.2-p.y)*shift).r*smoothstep(0.,.9,1.2-p.y);
-  float b=texture2D(crownMap,uv+(3.-p.y)*shift).g*smoothstep(0.,1.,3.-p.y);
-  float c=texture2D(crownMap,uv+(5.-p.y)*shift).b*smoothstep(0.,1.,5.-p.y);
-  float d=texture2D(crownMap,uv+(7.-p.y)*shift).a*smoothstep(0.,1.,7.-p.y);
-  return 1.-(1.-a)*(1.-b)*(1.-c)*(1.-d);
- }
  // Work in display pigments. Keep colour families distinguishable at dusk.
  vec3 wash(vec3 ink,float sun,float leaf){
   float l=dot(ink,vec3(.287,.59,.123));
@@ -59,9 +83,7 @@ export const lightGLSL=`
   float dusk=sky.y;
   vec3 cool=c*vec3(.77,.86,.92)+vec3(.015,.026,.051);
   vec3 warm=c*vec3(1.061,1.044,.982)+vec3(.025,.023,.014);
-  // The original pigments and baked light are the 09:00 reference.
-  float shift=smoothstep(0.,1.12,length(beam-vec3(-.614,.743,.269)));
-  vec3 noon=mix(ink,mix(cool,warm,sun),shift);
+  vec3 noon=mix(ink,mix(cool,warm,sun),.24);
   vec3 honey=mix(c*vec3(.64,.51,.58)+vec3(.099,.052,.101),
                  c*vec3(1.045,.845,.655)+vec3(.082,.064,.053),sun);
   vec3 midnight=c*vec3(.226,.341,.48)+vec3(.014,.042,.104);
@@ -72,10 +94,11 @@ export const lightGLSL=`
   if(enabledForest<.5)return linear;
 
   vec3 c=sRGBTransferOETF(vec4(linear,1.)).rgb;
-  float shade=shadowAt(p);
+  float shade=leaf>.5?0.:shadowAt(p);
   float sun=clamp((.93-.72*shade)*(.84+.2*facing),.05,1.);
   if(leaf>.5)sun=clamp(.55+.43*facing-.20*shade,.04,1.);
   vec3 paint=wash(c,sun,leaf);
+  paint*=1.-vec3(.32,.265,.16)*shade*(.35+.65*sky.x);
   if(pelt.w>.5&&abs(p.y-pelt.y)<.64){
    vec2 d=p.xz-pelt.xz;
    vec2 local=vec2(dot(d,wolfAxis),dot(d,vec2(-wolfAxis.y,wolfAxis.x)));

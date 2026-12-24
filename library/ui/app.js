@@ -1,3 +1,4 @@
+import {sunHandle} from '../../src/solar.js'
 import {assets,byId,categories,fields,recipe} from '../catalog.js'
 import {scenes,sceneById} from '../scenes.js'
 import {icon as I} from './icons.js'
@@ -200,6 +201,7 @@ function details(a){
  const box=$('.preview'),hint=$('.loading')
  canvas.style.opacity=0
  box.querySelector('img').after(canvas)
+ const solar=a.category==='tree'?sunHandle(box,()=>{},true):null
  inspect.showModal()
  let stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
  function display(){
@@ -223,6 +225,7 @@ function details(a){
  function draw(t){
   if(disposed)return
   stage.draw(start?Math.min(.12,(t-start)/1000):0)
+  solar?.sync(stage.yaw)
   start=t;frame=requestAnimationFrame(draw)
  }
  async function refresh(first=false){
@@ -259,7 +262,7 @@ function details(a){
  function change(){
   display();clearTimeout(timer);timer=setTimeout(()=>refresh(),95)
  }
- $('#restore').onclick=()=>{Object.assign(params,a.defaults);stage?.reset();change()}
+ $('#restore').onclick=()=>{Object.assign(params,a.defaults);solar?.reset();stage?.reset();change()}
  if($('#random'))$('#random').onclick=()=>{params.seed=(params.seed+Math.floor(Math.random()*999998))%999999+1;change()}
  $('#params').oninput=e=>{
   const input=e.target,k=input.dataset.key

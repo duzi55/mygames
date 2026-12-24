@@ -99,7 +99,7 @@ body.walking .stroll{position:fixed;display:flex;align-items:center;gap:13px;bot
 @media(max-height:550px) and (min-width:540px){body.woodland:not(.walking) #walk{bottom:8px}}
 
 #day{display:none;position:fixed;right:var(--pad);top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 38px);align-items:center;gap:9px;color:#546d60;font-size:12px;font-variant-numeric:tabular-nums}
-.woodland #day{display:flex}
+#day:not([hidden]){display:flex}
 #day svg{stroke:currentColor;stroke-width:1.7;width:20px;height:20px}
 #hour{width:106px;margin:0;height:25px}
 #hour::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,#5d7492,#c89384 24%,#f7ca83 32%,#ffe4a6 50%,#e5a165 70%,#826e86 82%,#475577)}
@@ -169,7 +169,7 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
 <div id="day">
 <svg id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
 <svg id="moon" viewBox="0 0 24 24"><path d="M20 16A10 10 0 0 1 9 3a9.6 9.6 0 1 0 11 13Z"/></svg>
-<input id="hour" type="range" min="0" max="1439" value="540" aria-label="森林时间">
+<input id="hour" type="range" min="0" max="1439" value="540" aria-label="场景时间">
 <output id="time" for="hour">09:00</output>
 <button id="cycle" aria-label="自动昼夜" title="自动昼夜 · 180 秒一天" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 7l8 5-8 5Z"/></svg></button>
 </div>

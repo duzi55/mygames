@@ -1,7 +1,7 @@
-import {light,occlusionVertex,occlusionFragment} from './light.js'
+import {light,shadowGLSL,dyeGLSL,paletteRow,occlusionVertex,occlusionFragment} from './light.js'
 import * as T from 'three'
 import {clock,breeze,wind,gust} from './wind.js'
-import {air,depthTint,V,C,sin,cos,pow,sqrt,abs,floor,exp,min,max,TAU,r,choose,sat,sun,palette,scene,tri,texture,resetSeed,solids} from './common.js'
+import {air,depthTint,V,C,sin,cos,pow,sqrt,abs,floor,exp,min,max,TAU,r,choose,sat,woodTone,palette,scene,tri,texture,resetSeed,solids} from './common.js'
 const birchWood=palette('493239 71535a 998184 bfa9a1 dfd0b9 f6e5c8 fff2d8')
 const pineWood=palette('311e23 442521 603227 80442a 9e5930 c08047')
 const scar=palette('291d26 483036 66423a')
@@ -23,8 +23,8 @@ export function wood(line,birch,n=7){
    const a=j*TAU/n
    const normal=axis.clone().multiplyScalar(cos(a)).addScaledVector(side,sin(a))
    ring.push(p.clone().addScaledVector(normal,w*r(.94,1.06)))
-   const light=.44+.47*normal.dot(sun)+stripes[j]+r(-.07,.07)-max(0,y-2)*.065
-   cols.push(bark(light))
+   const light=.44+stripes[j]+r(-.07,.07)-max(0,y-2)*.065
+   cols.push(woodTone(bark,light,normal))
   }
   if(last)for(let j=0;j<n;j++){
    const k=(j+1)%n,A=last[j],B=last[k],D=ring[j],E=ring[k]
@@ -36,7 +36,7 @@ export function wood(line,birch,n=7){
     if(r()<.37)continue
     const f=r(.02,.94),s=r(-.6,.65),h=min(.65,w*r(.15,.54)/max(.01,dy))
     const point=(u,v)=>A.clone().lerp(D,v).lerp(B.clone().lerp(E,v),u).sub(p).multiplyScalar(1.05).add(p)
-    let c=scar(r(.04,1))
+    let c=woodTone(scar,r(.04,1),t0.axis,.14)
     const left=point(max(0,s),f),right=point(min(1,s+r(.28,1.15)),f+h*.35)
     tri(left,right,point(r(.24,.74),min(1,f+h)),c)
     if(r()<.33)tri(left,right,point(.48,f-h*.35),c)
@@ -160,32 +160,6 @@ export function paint(){
   }
  })
 }
-// Orthographic light-space depth is baked only once, so rotation keeps the light on the foliage.
-function shade(){
- const layers=Array.from({length:2},()=>new Float32Array(320*320).fill(-20))
- const u=V(sun.y,-sun.x,0).normalize(),v=V().crossVectors(u,sun)
- for(let m of marks){
-  const p=m.point,depth=layers[m.kind]
-  m.z=p.dot(sun);m.id=floor((p.dot(u)+10)*16)+floor((p.dot(v)+10)*16)*320
-  const rad=m.scale*8.6
-  for(let x=-floor(rad);x<=rad;x++)for(let y=-floor(rad);y<=rad;y++){
-   if(x*x+y*y>rad*rad)continue
-   const i=m.id+x+y*320
-   if(m.z>depth[i])depth[i]=m.z
-  }
- }
- for(let m of marks){
-  let lit=0,depth=layers[m.kind]
-  for(let k of [0,1,-1,320,-320,321,-321,-319,319]){
-   lit+=exp(-max(0,depth[m.id+k]-m.z)*3.7)/9
-  }
-  const facing=m.normal.dot(sun)
-  const side=m.point.x-(m.kind?pineCenter.x:birchCenter.x)
-  const ramp=m.kind?fir:autumn
-  const value=.155+.375*lit+.076*facing-.145*side+.073*(m.point.y/6)+m.bias*.79
-  m.colour=pigment(ramp,value)
- }
-}
 export function pigment(ramp,value){
  return ramp(Math.round(value*9)*.11+r(-.018,.018))
 }
@@ -195,11 +169,16 @@ export function trees(pair=false,part=null,seed=369621){
  if(pair){solids(true);scene.children.at(-1).position.copy(birchCenter).negate().x-=2.28}
  pine()
  if(pair){solids(true);scene.children.at(-1).position.copy(pineCenter).negate().x+=2.28}
- shade()
- const offsets=[],ink=[],directions=[],shape=[]
- for(const {point,colour,dir,kind,scale} of marks){
+ // Preserve the original random sequence for brush shapes and positions.
+ for(const mark of marks)mark.jitter=r(-.018,.018)
+ const offsets=[],ink=[],directions=[],shape=[],normals=[],radials=[]
+ for(const {point,normal,dir,kind,scale,bias,jitter} of marks){
   if(part!==null&&Number(kind)!==part){r();r();r();continue}
-  offsets.push(...point);ink.push(colour.r,colour.g,colour.b)
+  const center=kind?pineCenter:birchCenter
+  offsets.push(...point)
+  ink.push(paletteRow(kind?fir:autumn),.155+.073*(point.y/6)+bias*.79,jitter)
+  normals.push(...normal,0)
+  radials.push(point.x-center.x,point.z-center.z)
   directions.push(...dir,kind)
   shape.push(scale*(kind?1.42:1.15),scale*r(.62,.94),r(-.5,.5),floor(r(0,16)))
  }
@@ -213,12 +192,15 @@ export function trees(pair=false,part=null,seed=369621){
    const p=V().fromArray(offsets,i*3).sub(pineCenter).applyAxisAngle(axis,a).multiplyScalar(k).add(base)
    const d=V().fromArray(directions,i*4).applyAxisAngle(axis,a)
    offsets.push(...p);directions.push(...d,1)
-   ink.push(ink[i*3]*.65,ink[i*3+1]*.75,ink[i*3+2]*.96)
+   ink.push(ink[i*3],ink[i*3+1]-.091,ink[i*3+2])
+   const n=V().fromArray(normals,i*4).applyAxisAngle(axis,a)
+   normals.push(...n,0)
+   radials.push((p.x-x)/k,(p.z-z)/k)
    shape.push(shape[i*4]*k*1.48,shape[i*4+1]*k*1.42,shape[i*4+2],shape[i*4+3])
   }
  }
  if(!pair)solids(true)
- const mesh=renderMarks(offsets,ink,directions,shape,paint(),true)
+ const mesh=renderMarks(offsets,ink,directions,shape,paint(),true,false,normals,radials)
  const g=mesh.geometry,draft=mesh.userData.draft
  marks.length=0
  if(pair){
@@ -227,7 +209,7 @@ export function trees(pair=false,part=null,seed=369621){
    scene.remove(omitted);omitted.material.dispose();omitted.geometry.dispose();omitted.userData.draft.dispose()
    scene.children[0].position.x+=part?-2.28:2.28
   }
-  // Reposition the two finished specimens without changing their generated lighting.
+  // Reposition the two finished specimens before collecting their world-space shadow casters.
   for(const geom of [g,draft]){
    const p=geom.attributes.anchor
    for(let i=0;i<p.count;i++){
@@ -240,7 +222,7 @@ export function trees(pair=false,part=null,seed=369621){
  return mesh.material.uniforms.brush.value
 }
 // Crowns, moss and grass use the very same stipple atlas and projection.
-export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,layered=false,normals=null){
+export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,layered=false,normals=null,radials=null){
  const g=new T.InstancedBufferGeometry()
  const quad=new T.PlaneGeometry(1,1)
  g.index=quad.index
@@ -248,6 +230,7 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
  g.setAttribute('uv',quad.attributes.uv)
  for(const [name,list,d] of [['anchor',offsets,3],['ink',ink,3],['direction',directions,4],['shape',shape,4]])
   g.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(list),d))
+ if(radials)g.setAttribute('radial',new T.InstancedBufferAttribute(new Float32Array(radials),2))
  if(normals)g.setAttribute('leafNormal',new T.InstancedBufferAttribute(new Float32Array(normals),4))
  g.instanceCount=offsets.length/3
  const mat=new T.ShaderMaterial({
@@ -256,13 +239,25 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
    ${breeze}
    attribute vec3 anchor, ink;
    attribute vec4 direction,shape;
-   ${layered?occlusionVertex+'attribute vec4 leafNormal;uniform vec3 beam;':''}
+   ${layered?occlusionVertex:''}
+   ${foliage?shadowGLSL+dyeGLSL+'attribute vec4 leafNormal;attribute vec2 radial;uniform vec3 beam;':''}
    varying vec3 col;
    varying vec2 coord;
    varying vec3 world;varying float facingLight;
    void main(){
     ${layered?'hideTree=transmission[int(leafNormal.w)];':''}
-    col=ink;
+    facingLight=.75;
+    ${foliage?`
+     vec3 axis=normalize((vec4(normalMatrix*leafNormal.xyz,0.)*viewMatrix).xyz);
+     facingLight=dot(axis,beam);
+     vec3 outward=mat3(modelMatrix)*vec3(radial.x,0.,radial.y);
+     float side=dot(outward.xz,beam.xz)/max(.01,length(modelMatrix[0].xyz));
+     float lit=leafLight((modelMatrix*vec4(anchor,1.)).xyz,shape.x*.19);
+     float level=ink.y+lit*${layered?'.36':'.375'}+.108*facingLight+side*${layered?'.228':'.197'};
+     float band=level*9.;
+     float paint=(floor(band)+smoothstep(.33,.67,fract(band)))*.11;
+     col=dye(ink.x,paint+ink.z);
+    `:'col=ink;'}
     coord=(vec2(mod(shape.w,4.),floor(shape.w*.25))+uv)*.25;
     vec3 place=anchor;
     float roll=0.;
@@ -283,7 +278,7 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
      }
     `}
     world=(modelMatrix*vec4(place,1.)).xyz;
-    facingLight=${layered?'dot(leafNormal.xyz,beam)':'.75'};
+
     vec4 p=modelViewMatrix*vec4(place,1.);
     vec2 d=(mat3(modelViewMatrix)*direction.xyz).xy;
     float a=shape.z+roll+(direction.w>.5?atan(d.y,d.x):0.);
@@ -316,19 +311,20 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
      c+=vec3(.031,.017,.006)*max(0.,value)*nearLeaf;
     `:''}
     ${layered?'revealWolf();':''}
-    gl_FragColor=vec4(illuminate(c,world,${layered?'1.':'0.'},facingLight),1.);
+    gl_FragColor=vec4(illuminate(c,world,${foliage?'1.':'0.'},facingLight),1.);
     #include <colorspace_fragment>
     gl_FragColor.rgb=aerial(gl_FragColor.rgb);
    }`
  })
  const mesh=new T.Mesh(g,mat)
+ if(foliage)mesh.userData.treePart='crown'
  mesh.layers.enable(1)
  // Secondary batch for devices that cannot turn the full canopy interactively.
  const draft=new T.InstancedBufferGeometry()
  draft.index=quad.index
  draft.setAttribute('position',quad.attributes.position)
  draft.setAttribute('uv',quad.attributes.uv)
- for(const name of ['anchor','ink','direction','shape',...(normals?['leafNormal']:[])]){
+ for(const name of ['anchor','ink','direction','shape',...(normals?['leafNormal','radial']:[])]){
   const {array,itemSize:n}=g.attributes[name]
   const stride=6,length=Math.floor(g.instanceCount/stride),picked=new Float32Array(n*length)
   for(let i=0;i<length;i++){
