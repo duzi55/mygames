@@ -1,3 +1,4 @@
+export {sunHandle} from '../src/solar.js'
 import {localLights,setLightPower} from './local-lights.js'
 import * as T from 'three'
 import {createAsset} from './create.js'

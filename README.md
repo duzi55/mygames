@@ -2,7 +2,9 @@
 
 ![溪畔营地](library/thumbs/camp.webp)
 
-下载 [index.html](index.html) 后直接用浏览器打开。图库、模型、贴图和场景已打包，无需启动服务。3D 预览需 WebGL 2。[demo.html](demo.html) 单独进入秋日森径。图库按分类和子类浏览，支持搜索、收藏、旋转预览、调整参数和下载 JSON 配方。收藏只存于当前浏览器。
+[打开场景集](https://duzi55.github.io/mygames/) 或进入[素材库](https://duzi55.github.io/mygames/#assets/tree)。线上首页只加载目录、字体、横幅和场景封面。点击场景或三维预览后加载对应模块，音频按需请求。GitHub Pages 部署 `npm run build:web` 生成的 `dist/` 目录。保留站点子路径下的相对资源地址，不能只上传其中的 HTML。
+
+离线使用时，下载仓库根目录的 [index.html](index.html) 后直接用浏览器打开。图库、模型、贴图和场景已打包，无需启动服务。3D 预览需 WebGL 2。[demo.html](demo.html) 单独进入秋日森径。图库按分类和子类浏览，支持搜索、收藏、旋转预览、调整参数和下载 JSON 配方。收藏只存于当前浏览器。
 
 ## 在另一个会话里复用
 

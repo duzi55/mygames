@@ -15,6 +15,8 @@ try{
  await p.addInitScript(()=>{if(top!==self){window.q=[];requestAnimationFrame=fn=>q.push(fn)}})
  await p.setContent(readFileSync('index.html','utf8').replace('<head>','<head><base href="https://example.invalid/">'))
  const click=async s=>p.locator(s).first().click()
+ assert.equal(await p.locator('h1').textContent(),'微缩场景集')
+ await click('nav a[href="#assets/tree"]')
  await click('a[href="#assets/music"]')
  assert.equal(await p.locator('#entries .hit').count(),3)
  await click('#entries .hit')

@@ -27,6 +27,8 @@ async function check(embedded){
   proto.bufferData=function(...args){window.uploads++;return upload.apply(this,args)}
  })
  const click=s=>p.locator(s).first().click()
+ assert.equal(await p.locator('h1').textContent(),'微缩场景集')
+ await click('nav a[href="#assets/tree"]')
  async function open(id){
   await click('#entries a[href="#asset/'+id+'"]')
   await p.waitForSelector('#inspect[open] .loading[hidden]',{state:'attached'})

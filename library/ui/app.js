@@ -1,4 +1,3 @@
-import {sunHandle} from '../../src/solar.js'
 import {assets,byId,categories,fields,recipe} from '../catalog.js'
 import {scenes,sceneById} from '../scenes.js'
 import {icon as I} from './icons.js'
@@ -16,8 +15,8 @@ const storage={
 const liked=new Set(storage.get('hearts',[]))
 // Consolidate favourites saved before the seasonal views were merged.
 if(liked.delete('shrine-green')){liked.add('shrine');storage.set('hearts',[...liked])}
-let mode='assets',cat='tree',group='',source='',layout=storage.get('view','grid'),sort='default',toastTimer,lastRoute='',cleanup
-const tabs={assets:['素材库','grid'],scenes:['场景集','scenes'],saved:['我的收藏','heart']}
+let mode='scenes',cat='tree',group='',source='',layout=storage.get('view','grid'),sort='default',toastTimer,lastRoute='',cleanup
+const tabs={scenes:['场景集','scenes'],assets:['素材库','grid'],saved:['我的收藏','heart']}
 const assetUrl=id=>'#asset/'+id,sceneUrl=id=>'#scene/'+id
 const key=(name,fallback)=>Object.hasOwn(categories,name)?name:fallback
 const btn=(cmd,label,ico,sel='',sz=18)=>`<button type="button" data-cmd="${cmd}" class="${sel}" title="${label}" aria-label="${label}">${I(ico,sz)}</button>`
@@ -65,7 +64,7 @@ function card(a){
  const isScene=!!a.refs
  return `<article class="card ${isScene?'landscape':''}">
   <a class="hit" href="${isScene?sceneUrl(a.id):assetUrl(a.id)}">
-   <span class="picture"><img alt="${a.name}" src="${images[a.id]||images.placeholder}" draggable="false">${a.license?'<span class="mark">CC0</span>':''}</span>
+   <span class="picture"><img loading="lazy" decoding="async" alt="${a.name}" src="${images[a.id]||images.placeholder}" draggable="false">${a.license?'<span class="mark">CC0</span>':''}</span>
    <span class="caption" data-group="${isScene?'':categories[a.category]+'  /  '+a.group}"><strong>${a.name}</strong><small>${a.en}</small>${isScene?'<p>'+a.note+'</p>':''}</span>
   </a>
   ${heart(a.id)}
@@ -110,7 +109,7 @@ function closeDialogs(){
 // nor a fragment navigation is safe there. Keep the dialog stack in memory.
 let localNavigation=window.self!==window.top||!['https:','http:','file:'].includes(location.protocol)
 const trail=[]
-let current=location.hash||'#assets/tree'
+let current=location.hash||'#scenes'
 function navigate(to,inside=false){
  if(!localNavigation&&current!==to){
   try{history.pushState({inside},'',to)}
@@ -134,7 +133,7 @@ function dismiss(){
  }else navigate(lastRoute)
 }
 function route(path){
- current=path||'#assets/tree'
+ current=path||'#scenes'
  const [page,keyId]=current.slice(1).split('/')
  const summerLink=keyId==='shrine-green'
  const slug=summerLink?'shrine':keyId
@@ -152,7 +151,7 @@ function route(path){
   else launch(sceneById[slug],summerLink)
   return
  }
- const next=Object.hasOwn(tabs,page)?page:'assets'
+ const next=Object.hasOwn(tabs,page)?page:'scenes'
  if(lastRoute!==current){
   if(mode!==next)source=''
   mode=next;cat=slug==='all'?'all':key(slug,'tree')
@@ -170,9 +169,10 @@ function related(s){
  inspect.showModal()
 }
 function launch(s,summerLink=false){
- world.innerHTML=`<div class="worldbar"><button data-cmd="close">${I('left',18)} 返回图鉴</button><b>${s.name}</b><button id="used">${I('all',17)} 场景素材</button></div><iframe title="${s.name}"></iframe>`
+ world.innerHTML=`<div class="worldbar"><button data-cmd="close">${I('left',18)} 返回目录</button><b>${s.name}</b><button id="used">${I('all',17)} 场景素材</button></div><iframe title="${s.name}"></iframe>`
  const frame=world.querySelector('iframe')
- frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
+ if(demo)frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
+ else frame.src='./scene.html?preset='+encodeURIComponent(s.id)+(summerLink?'&season=summer':'')
  frame.onload=()=>{
   const doc=frame.contentDocument
   frame.contentWindow.addEventListener('grove-ui',()=>world.classList.toggle('photo',doc.body.classList.contains('clean')))
@@ -230,7 +230,7 @@ function details(a){
  const box=$('.preview'),hint=$('.loading')
  canvas.style.opacity=0
  box.querySelector('img').after(canvas)
- const solar=(['tree','shrine'].includes(a.category)||['rock','fire','tent'].includes(a.kind))?sunHandle(box,schedule,true):null
+ let solar
  inspect.showModal()
  let stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
  function display(){
@@ -280,8 +280,9 @@ function details(a){
   canvas.style.opacity=0;box.querySelector('img').hidden=false
  }
  const observer=new ResizeObserver(()=>{if(stage){resize();schedule()}})
- import('../stage.js').then(({stage:make})=>{
+ import('../stage.js').then(({stage:make,sunHandle})=>{
   if(disposed)return
+  if(['tree','shrine'].includes(a.category)||['rock','fire','tent'].includes(a.kind))solar=sunHandle(box,schedule,true)
   stage=previewStage??=make(canvas)
   stage.spin(spin);resize();observer.observe(box);refresh(true)
  }).catch(fallback)
