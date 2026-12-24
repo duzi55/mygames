@@ -4,6 +4,9 @@ import {icon as I} from './icons.js'
 import {images,demo} from 'virtual:art'
 const $=s=>document.querySelector(s)
 const query=$('#query'),entries=$('#entries'),inspect=$('#inspect'),world=$('#world')
+const canvas=document.createElement('canvas')
+canvas.setAttribute('aria-label','拖动旋转，滚轮缩放')
+let previewStage
 const storage={
  get(key,otherwise){try{return JSON.parse(localStorage.getItem('grove.v1.'+key))??otherwise}catch{return otherwise}},
  set(key,val){try{localStorage.setItem('grove.v1.'+key,JSON.stringify(val));return true}catch{return false}}
@@ -92,16 +95,41 @@ function render(){
 }
 function closeDialogs(){
  document.body.append($('#toast'))
- cleanup?.();cleanup=null
+ const stop=cleanup;cleanup=null
  for(const d of [world,inspect])if(d.open){d.close();d.replaceChildren()}
  document.body.classList.remove('modal')
+ stop?.()
 }
+// about:blank / srcdoc can inherit a different base URL. Neither pushState
+// nor a fragment navigation is safe there. Keep the dialog stack in memory.
+let localNavigation=window.self!==window.top||!['https:','http:','file:'].includes(location.protocol)
+const trail=[]
+let current=location.hash||'#assets/tree'
+function navigate(to,inside=false){
+ if(!localNavigation&&current!==to){
+  try{history.pushState({inside},'',to)}
+  catch(e){
+   if(e.name!=='SecurityError')throw e
+   localNavigation=true
+  }
+ }
+ if(localNavigation){
+  if(inside)trail.push(current)
+  else trail.length=0
+ }
+ route(to)
+}
+function open(to){navigate(to,true)}
 function dismiss(){
- if(history.state?.inside)history.back()
- else location.hash=lastRoute||'#assets/tree'
+ if(localNavigation){route(trail.pop()||lastRoute);return}
+ if(history.state?.inside){
+  closeDialogs()
+  history.back()
+ }else navigate(lastRoute)
 }
-function route(){
- const [page,slug]=location.hash.slice(1).split('/')
+function route(path){
+ current=path||'#assets/tree'
+ const [page,slug]=current.slice(1).split('/')
  closeDialogs()
  if((page==='asset'&&Object.hasOwn(byId,slug))||(['scene','refs'].includes(page)&&Object.hasOwn(sceneById,slug))){
   if(!lastRoute){header();render();lastRoute=page==='asset'?'#assets/'+byId[slug].category:'#scenes'}
@@ -112,19 +140,15 @@ function route(){
   return
  }
  const next=Object.hasOwn(tabs,page)?page:'assets'
- if(lastRoute!==location.hash||!lastRoute){
+ if(lastRoute!==current){
   if(mode!==next)source=''
   mode=next;cat=slug==='all'?'all':key(slug,'tree')
   group='';query.value=''
   if(source&&!assets.some(a=>a.category===cat&&matchSource(a))&&cat!=='all')source=''
-  lastRoute=location.hash||'#assets/tree'
+  lastRoute=current
   window.scrollTo(0,0)
  }
  header();render()
-}
-function open(to){
- history.pushState({inside:true},'',to)
- route()
 }
 function related(s){
  inspect.className='references'
@@ -156,7 +180,7 @@ function details(a){
  const params={...a.defaults}
  const parents=scenes.filter(s=>s.refs.includes(a.id))
  inspect.className='details'
- inspect.innerHTML=`<div class="preview"><img src="${images[a.id]||images.placeholder}" alt="${a.name}"><canvas aria-label="拖动旋转，滚轮缩放"></canvas>
+ inspect.innerHTML=`<div class="preview"><img src="${images[a.id]||images.placeholder}" alt="${a.name}">
   <div class="controls">${btn('turn','自动旋转','rotate','',22)}${btn('recenter','视角复位','reset')}<span>拖动旋转 · 滚轮缩放</span></div>
   <div class="loading">载入模型中…</div>
  </div>
@@ -170,12 +194,14 @@ function details(a){
   if(key==='seed')return `<div class="row"><label for="seed">${label}</label><input type="number" min="1" max="999999" id="seed" data-key="seed" value="${value}"><button id="random">${I('dice',17)}换一组</button></div>`
   return `<label class="row"><span>${label}</span><input aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" data-key="${key}" value="${value}"><output></output></label>`
  }).join('')}</div>
- ${a.license?`<p class="credit">模型来自 ${a.author} 的 <a href="https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0" target="_blank" rel="noopener">KayKit</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></p>`:''}
+ ${a.license?`<p class="credit">营地手绘风格 · 原模型来自 ${a.author} 的 <a href="https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0" target="_blank" rel="noopener">KayKit</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></p>`:''}
  ${parents.length?`<div class="usage">引用场景　${parents.map(s=>`<a href="${sceneUrl(s.id)}">${s.name} ${I('right',13)}</a>`).join('')}</div>`:''}
  <div class="actions"><button id="config" class="primary">${I('copy',16)}复制参数引用</button><button id="download" title="下载 JSON 配方">${I('download',17)}下载配方</button></div></div>`
+ const box=$('.preview'),hint=$('.loading')
+ canvas.style.opacity=0
+ box.querySelector('img').after(canvas)
  inspect.showModal()
- const box=$('.preview'),canvas=box.querySelector('canvas'),hint=$('.loading')
- let stage,disposed=false,frame,timer,start,spin=false
+ let stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
  function display(){
   for(const el of inspect.querySelectorAll('input[data-key]')){
    const key=el.dataset.key,v=params[key]
@@ -200,15 +226,18 @@ function details(a){
   start=t;frame=requestAnimationFrame(draw)
  }
  async function refresh(first=false){
-  if(!stage)return
+  if(!stage||disposed)return
+  const current=++generation
   try{
-   await stage.show(a.id,params,!first)
-   if(disposed)return
+   await stage.show(a.id,params,ready&&!first)
+   if(disposed||current!==generation)return
+   ready=true
    canvas.style.opacity=1;box.querySelector('img').hidden=true;hint.hidden=true
    if(!frame)frame=requestAnimationFrame(draw)
-  }catch(e){fallback(e)}
+  }catch(e){if(current===generation)fallback(e)}
  }
  function fallback(e){
+  if(disposed)return
   console.error(e)
   hint.hidden=false;hint.textContent='模型加载失败，当前为静态预览。请检查 WebGL 2。'
   canvas.style.opacity=0;box.querySelector('img').hidden=false
@@ -216,22 +245,29 @@ function details(a){
  const observer=new ResizeObserver(()=>{if(stage)resize()})
  import('../stage.js').then(({stage:make})=>{
   if(disposed)return
-  stage=make(canvas);resize();observer.observe(box);refresh(true)
+  stage=previewStage??=make(canvas)
+  stage.spin(spin);resize();observer.observe(box);refresh(true)
  }).catch(fallback)
- cleanup=()=>{disposed=true;clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();stage?.dispose()}
+ cleanup=()=>{
+  disposed=true;generation++
+  clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect()
+  canvas.onpointerdown=canvas.onpointermove=canvas.onlostpointercapture=canvas.onwheel=null
+  points.clear()
+  stage?.release()
+ }
  display()
  function change(){
   display();clearTimeout(timer);timer=setTimeout(()=>refresh(),95)
  }
  $('#restore').onclick=()=>{Object.assign(params,a.defaults);stage?.reset();change()}
- if($('#random'))$('#random').onclick=()=>{params.seed=Math.floor(Math.random()*999999)+1;change()}
+ if($('#random'))$('#random').onclick=()=>{params.seed=(params.seed+Math.floor(Math.random()*999998))%999999+1;change()}
  $('#params').oninput=e=>{
   const input=e.target,k=input.dataset.key
   if(!k||input.value==='')return
   params[k]=recipe(a.id,{[k]:+input.value}).params[k]
   if(k==='seed'){clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
  }
- $('#params').onchange=()=>change()
+ $('#params').onchange=()=>display()
  $('#config').onclick=()=>copy(JSON.stringify(read()))
  $('#download').onclick=()=>save(a.id+'.json',JSON.stringify(read(),null,2),'application/json')
  $('[data-cmd=turn]').onclick=e=>{spin=!spin;stage?.spin(spin);e.currentTarget.classList.toggle('on',spin)}
@@ -253,13 +289,13 @@ function details(a){
 $('#find').innerHTML=I('search',18)
 document.addEventListener('click',e=>{
  const a=e.target.closest('a'),button=e.target.closest('button')
- if(a&&a.hash&&a.getAttribute('href').startsWith('#')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+ const href=a?.getAttribute('href')
+ if(href?.startsWith('#')&&(localNavigation||(!e.ctrlKey&&!e.metaKey&&!e.shiftKey))){
   e.preventDefault()
-  if(/^#(asset|scene|refs)\//.test(a.hash)){open(a.hash);return}
+  if(/^#(asset|scene|refs)\//.test(href)){open(href);return}
   if(a.closest('nav,.brand'))source=''
   group='';query.value=''
-  if(a.hash===location.hash||(!location.hash&&a.hash==='#assets/tree'))route()
-  else location.hash=a.hash
+  navigate(href)
   return
  }
  if(!button?.dataset.cmd)return
@@ -267,7 +303,7 @@ document.addEventListener('click',e=>{
  if(cmd==='copy'){copy(id);return}
  if(cmd==='grid'||cmd==='list'){layout=cmd;storage.set('view',cmd);render()}
  if(cmd==='filter'){group=id;render()}
- if(cmd==='all'){source=group=query.value='';location.hash='#assets/all';route()}
+ if(cmd==='all'){source=group=query.value='';navigate('#assets/all')}
  if(cmd==='refs')open('#refs/'+id)
  if(cmd==='close')dismiss()
  if(cmd==='like'){
@@ -287,7 +323,7 @@ document.addEventListener('change',e=>{
  if(e.target.matches('.sources input')){
   source=e.target.checked?v:''
   group=''
-  if(source&&cat!=='all'&&!assets.some(a=>a.category===cat&&matchSource(a))){location.hash='#assets/all';return}
+  if(source&&cat!=='all'&&!assets.some(a=>a.category===cat&&matchSource(a))){navigate('#assets/all');return}
   render()
  }
 })
@@ -297,5 +333,5 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){query.value='';query.blur();render()}
 })
 query.oninput=()=>{group='';render()}
-window.addEventListener('hashchange',route)
-route()
+window.addEventListener('hashchange',()=>{if(!localNavigation)route(location.hash)})
+route(current)

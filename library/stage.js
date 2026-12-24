@@ -42,15 +42,19 @@ export function stage(canvas){
  let model,pad,scale=1,base,focus,az,tilt,zoom,spin=false,time=0
  let width=1,height=1
  function resize(w,h){
+  if(w<=0||h<=0||width===w&&height===h)return
   width=w;height=h
   renderer.setSize(w,h,false)
  }
  function reset(){
+  if(!base)return
   az=base.yaw;tilt=base.pitch;zoom=1
  }
  function clear(){
   if(pad){scene.remove(pad);pad.geometry.dispose();pad.material.map.dispose();pad.material.dispose();pad=null}
-  model?.dispose()
+  const old=model
+  model=null
+  old?.dispose()
  }
  let version=0
  async function show(id,params={},keep=false){
@@ -61,10 +65,10 @@ export function stage(canvas){
   const {root,bounds}=model,a=byId[id],tree=a.category==='tree'
   scene.add(root)
   const dim=bounds.getSize(new T.Vector3())
-  const views={wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.34],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
-  const [yaw,pitch]=views[a.kind]||[0,.156]
+  const views={wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
+  const [yaw,pitch]=views[a.file]||views[a.kind]||[0,.156]
   base={yaw,pitch}
-  if(!keep)reset()
+  if(!keep||!Number.isFinite(az))reset()
   const h=dim.y*Math.cos(pitch)+dim.z*Math.sin(pitch)
   scale=tree?Math.max(dim.y*1.13,dim.x*.94):Math.max(h,dim.x*.89,dim.z*.66)*1.19
   if(a.kind==='wolf')scale=2.24
@@ -94,5 +98,12 @@ export function stage(canvas){
   model.update?.(time,camera)
   renderer.render(scene,camera)
  }
- return {show,resize,draw,reset,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){version++;clear();renderer.dispose();renderer.forceContextLoss()}}
+ // A single renderer serves the entire gallery. Invalidate unfinished imports
+ // before removing the current asset, including when a dialog closes mid-load.
+ function release(){
+  version++;spin=false;base=undefined
+  clear()
+  renderer.renderLists.dispose()
+ }
+ return {show,resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){release();renderer.dispose()}}
 }

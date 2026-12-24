@@ -46,6 +46,10 @@ npm run build
 
 不带 ID 运行 scripts/thumbs.mjs 可更新全部缩略图。新增树种时在 library/catalog.js 定义稳定 ID、分组和默认值，在 presets/风格化的树/forest.js 登记色板和树型。新场景的引用清单在 library/scenes.js，装配入口为 src/main.js。图库按哈希路由访问，例如 #asset/tree.apple、#scenes 和 #scene/camp。
 
+图库既支持浏览器中的链接和后退操作，也支持内嵌预览。内嵌时通过页面内部的记录返回上一级，避免修改宿主页面的地址。构建后运行 `node scripts/check-previews.mjs`，可在 Playwright 和 Chromium 中检查两种环境下的旋转、换种子、关闭和连续切换。
+
 ## 来源
 
 程序化树、草、白狼等使用本项目的生成器。四个木制道具来自 Kay Lousberg 的 [KayKit Medieval Hexagon Pack 1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/tree/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props)，保留 [CC0 许可](library/kaykit/LICENSE.txt)。Ma Shan Zheng 字体子集使用 [SIL OFL](library/ui/OFL.txt)，Three.js 使用 MIT 许可。
+
+独轮车、橡木桶、木柴堆和小水桶在 [共享加载流程](library/kaykit/load.js) 中应用[营地风格材质](library/kaykit/paint.js)。保留原模型的网格和 UV 分区，用模型局部坐标绘制木纹、铁箍和水面，补上提手、绳索和铆钉。直接使用 `createAsset("camp.pail")` 等接口即可取得处理过的模型。
