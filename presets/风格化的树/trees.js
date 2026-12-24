@@ -263,11 +263,12 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
     float roll=0.;
     ${foliage?`
      float gust=windPower*currentAt(anchor)+puff(anchor);
-     float flutter=windPower*sin(4.8*seconds-3.4*anchor.x+anchor.y*4.3+anchor.z*3.2+shape.w*.16);
+     // Nearby marks follow a single spray. Atlas tile IDs are unrelated
+     // to branch position and should not give adjacent leaves opposite rolls.
+     float flutter=windPower*sin(3.6*seconds-1.7*anchor.x+anchor.y*2.15+anchor.z*1.6);
      float scale=mix(1.,.74,direction.w);
      place+=treeBend(anchor)+scale*vec3(.032*gust+.011*flutter,.019*flutter-.008*gust,.015*gust);
-     roll=scale*(.106*gust+.107*flutter);
-     col*=1.+.045*flutter+.035*gust;
+     roll=scale*(.088*gust+.061*flutter);
     `:`
      float h=direction.y;
      if(h>0.){
@@ -280,6 +281,13 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
     world=(modelMatrix*vec4(place,1.)).xyz;
 
     vec4 p=modelViewMatrix*vec4(place,1.);
+    ${foliage?`
+     // Keep the depth order of overlapping brush cards. Apply the wind
+     // to their projected centres, without exchanging whole layers of ink.
+     float restZ=(modelViewMatrix*vec4(anchor,1.)).z;
+     if(projectionMatrix[2].w<0.&&p.z<-.1)p.xy*=restZ/p.z;
+     p.z=restZ;
+    `:''}
     vec2 d=(mat3(modelViewMatrix)*direction.xyz).xy;
     float a=shape.z+roll+(direction.w>.5?atan(d.y,d.x):0.);
     vec2 local=position.xy*shape.xy;

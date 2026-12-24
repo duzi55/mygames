@@ -1,12 +1,12 @@
 // Run from the project root. Instrument the source only in this test bundle.
-// Pass --bench for three 30-second continuous lighting sweeps.
+// Pass --bench for three 30-second lighting sweeps or --foliage for temporal stability.
 import {build} from 'esbuild'
 import {readFileSync,existsSync,writeFileSync,mkdirSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 import {options} from './options.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
-const bench=process.argv.includes('--bench')
+const bench=process.argv.includes('--bench'),foliage=process.argv.includes('--foliage')
 const folder=process.env.SHRINE_SHOTS
 if(folder)mkdirSync(folder,{recursive:true})
 const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',contents:
@@ -20,6 +20,10 @@ const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',cont
   passes.push([world===scene?'main':target?'shadow':'post',calls,triangles])
  }
  window.probe={
+  sample(t,strength,shadows){
+   elapsed=t;wind.value=strength;light.shadowScale.value=shadows
+  },
+  scale:()=>light.shadowScale.value,
   setSunDirection,beam:()=>light.beam.value.toArray(),memory:()=>({...renderer.info.memory}),
   frame(now){
    passes.length=0
@@ -94,6 +98,38 @@ try{
   await page.mouse.up()
   const settled=await page.evaluate(()=>snap())
   assert.deepEqual(settled.passes,initial.passes.filter(p=>p[0]!=='shadow'))
+ }else if(foliage){
+  // 5 frames at a deterministic 30 Hz. Count high-contrast jumps in
+  // the canopy above the entrance. A moving leaf is not itself a failure.
+  const scale=await page.evaluate(()=>probe.scale())
+  assert(scale>0)
+  for(const [strength,shadow,move] of [[0,true,false],[.30,true,false],[.30,false,false],[0,true,true]]){
+   const stats=await page.evaluate(({strength,shadow,move,scale})=>{
+    const canvas=document.querySelector('#view'),out=document.createElement('canvas')
+    out.width=canvas.width;out.height=canvas.height
+    const ctx=out.getContext('2d',{willReadFrequently:true}),sun=probe.beam()
+    let prior,peak=0,total=0,count=0,area=0
+    for(let i=0;i<5;i++){
+     probe.sample(1+i/30,strength,shadow?scale:0)
+     if(move)probe.setSunDirection({x:sun[0]+.001*i,y:sun[1],z:sun[2]})
+     probe.frame(performance.now())
+     ctx.drawImage(canvas,0,0)
+     const pixels=ctx.getImageData(183,28,186,112).data
+     if(prior)for(let j=0;j<pixels.length;j+=4){
+      const jump=Math.abs(.299*(prior[j]-pixels[j])+.587*(prior[j+1]-pixels[j+1])+.114*(prior[j+2]-pixels[j+2]))
+      total+=jump;peak=Math.max(peak,jump);if(jump>24)count++
+      area++
+     }
+     prior=pixels
+    }
+    return {strength,shadow,move,area,mean:total/area,peak,count}
+   },{strength,shadow,move,scale})
+   console.log(JSON.stringify(stats))
+   if(!strength&&!move)assert.equal(stats.peak,0)
+   else assert(stats.mean>0)
+   // The former hard-edged, independently fluttering cards exceeded 0.4%.
+   if(strength)assert(stats.count/stats.area<.0025,'Canopy luma spikes')
+  }
  }else{
   for(const season of ['autumn','winter','spring','summer']){
    const stable=await page.evaluate(season=>{

@@ -24,7 +24,17 @@ export function miniature(renderer){
     float d=8./(80.-z*79.9);
     float haze=smoothstep(14.2,20.,d);
     float lod=clamp(log2(pixels.y/960.),-.35,1.);
-    vec4 ink=sampleAt(v,max(0.,lod+.36+.92*haze+.59*(1.-smoothstep(7.,10.,d))));
+    float level=max(0.,lod+.36+.92*haze+.59*(1.-smoothstep(7.,10.,d)));
+    vec4 ink=sampleAt(v,level);
+    // The approach target has no MSAA. Resolve adjacent pixels at the
+    // distant canopy only, keeping timber and the steps in focus.
+    float leaves=smoothstep(13.6,15.8,d);
+    if(leaves>0.){
+     vec2 r=vec2(.62,.62)/pixels;
+     vec4 edges=sampleAt(v+r,level)+sampleAt(v-r,level)
+               +sampleAt(v+vec2(r.x,-r.y),level)+sampleAt(v+vec2(-r.x,r.y),level);
+     ink=mix(ink,edges*.25,.84*leaves);
+    }
     vec4 halo=sampleAt(v,clamp(lod+3.8,2.,5.));
     vec3 c=ink.rgb/max(.001,ink.a);
     c+=max(vec3(0.),halo.rgb-.28*halo.a)*.155;

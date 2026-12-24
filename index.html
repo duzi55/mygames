@@ -8521,11 +8521,12 @@ vec3 bladeBend(vec3 p,float h){
     float roll=0.;
     \${r?\`
      float gust=windPower*currentAt(anchor)+puff(anchor);
-     float flutter=windPower*sin(4.8*seconds-3.4*anchor.x+anchor.y*4.3+anchor.z*3.2+shape.w*.16);
+     // Nearby marks follow a single spray. Atlas tile IDs are unrelated
+     // to branch position and should not give adjacent leaves opposite rolls.
+     float flutter=windPower*sin(3.6*seconds-1.7*anchor.x+anchor.y*2.15+anchor.z*1.6);
      float scale=mix(1.,.74,direction.w);
      place+=treeBend(anchor)+scale*vec3(.032*gust+.011*flutter,.019*flutter-.008*gust,.015*gust);
-     roll=scale*(.106*gust+.107*flutter);
-     col*=1.+.045*flutter+.035*gust;
+     roll=scale*(.088*gust+.061*flutter);
     \`:\`
      float h=direction.y;
      if(h>0.){
@@ -8538,6 +8539,13 @@ vec3 bladeBend(vec3 p,float h){
     world=(modelMatrix*vec4(place,1.)).xyz;
 
     vec4 p=modelViewMatrix*vec4(place,1.);
+    \${r?\`
+     // Keep the depth order of overlapping brush cards. Apply the wind
+     // to their projected centres, without exchanging whole layers of ink.
+     float restZ=(modelViewMatrix*vec4(anchor,1.)).z;
+     if(projectionMatrix[2].w<0.&&p.z<-.1)p.xy*=restZ/p.z;
+     p.z=restZ;
+    \`:""}
     vec2 d=(mat3(modelViewMatrix)*direction.xyz).xy;
     float a=shape.z+roll+(direction.w>.5?atan(d.y,d.x):0.);
     vec2 local=position.xy*shape.xy;
@@ -9000,7 +9008,17 @@ vec3 bladeBend(vec3 p,float h){
     float d=8./(80.-z*79.9);
     float haze=smoothstep(14.2,20.,d);
     float lod=clamp(log2(pixels.y/960.),-.35,1.);
-    vec4 ink=sampleAt(v,max(0.,lod+.36+.92*haze+.59*(1.-smoothstep(7.,10.,d))));
+    float level=max(0.,lod+.36+.92*haze+.59*(1.-smoothstep(7.,10.,d)));
+    vec4 ink=sampleAt(v,level);
+    // The approach target has no MSAA. Resolve adjacent pixels at the
+    // distant canopy only, keeping timber and the steps in focus.
+    float leaves=smoothstep(13.6,15.8,d);
+    if(leaves>0.){
+     vec2 r=vec2(.62,.62)/pixels;
+     vec4 edges=sampleAt(v+r,level)+sampleAt(v-r,level)
+               +sampleAt(v+vec2(r.x,-r.y),level)+sampleAt(v+vec2(-r.x,r.y),level);
+     ink=mix(ink,edges*.25,.84*leaves);
+    }
     vec4 halo=sampleAt(v,clamp(lod+3.8,2.,5.));
     vec3 c=ink.rgb/max(.001,ink.a);
     c+=max(vec3(0.),halo.rgb-.28*halo.a)*.155;
@@ -9162,11 +9180,12 @@ vec3 bladeBend(vec3 p,float h){
     float roll=0.;
     ${s?`
      float gust=windPower*currentAt(anchor)+puff(anchor);
-     float flutter=windPower*sin(4.8*seconds-3.4*anchor.x+anchor.y*4.3+anchor.z*3.2+shape.w*.16);
+     // Nearby marks follow a single spray. Atlas tile IDs are unrelated
+     // to branch position and should not give adjacent leaves opposite rolls.
+     float flutter=windPower*sin(3.6*seconds-1.7*anchor.x+anchor.y*2.15+anchor.z*1.6);
      float scale=mix(1.,.74,direction.w);
      place+=treeBend(anchor)+scale*vec3(.032*gust+.011*flutter,.019*flutter-.008*gust,.015*gust);
-     roll=scale*(.106*gust+.107*flutter);
-     col*=1.+.045*flutter+.035*gust;
+     roll=scale*(.088*gust+.061*flutter);
     `:`
      float h=direction.y;
      if(h>0.){
@@ -9179,6 +9198,13 @@ vec3 bladeBend(vec3 p,float h){
     world=(modelMatrix*vec4(place,1.)).xyz;
 
     vec4 p=modelViewMatrix*vec4(place,1.);
+    ${s?`
+     // Keep the depth order of overlapping brush cards. Apply the wind
+     // to their projected centres, without exchanging whole layers of ink.
+     float restZ=(modelViewMatrix*vec4(anchor,1.)).z;
+     if(projectionMatrix[2].w<0.&&p.z<-.1)p.xy*=restZ/p.z;
+     p.z=restZ;
+    `:""}
     vec2 d=(mat3(modelViewMatrix)*direction.xyz).xy;
     float a=shape.z+roll+(direction.w>.5?atan(d.y,d.x):0.);
     vec2 local=position.xy*shape.xy;
