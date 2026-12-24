@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {createAsset} from './create.js'
 import {byId} from './catalog.js'
-import {wind,clock} from '../presets/风格化的树/wind.js'
+import {clock} from '../presets/风格化的树/wind.js'
 const TAU=2*Math.PI
 // Painterly ground contact, generated in the same coordinates as the specimen.
 function foot(size,isTree){
@@ -80,7 +80,6 @@ export function stage(canvas){
    if(tree)pad.position.y=.018
    scene.add(pad)
   }
-  wind.value=model.recipe.params.wind??.3
   time=0;draw(0)
  }
  function draw(dt){

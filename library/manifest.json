@@ -1,0 +1,1033 @@
+{
+  "schemaVersion": 1,
+  "entry": "index.html",
+  "guide": "AGENTS.md",
+  "factory": "library/create.js",
+  "categories": {
+    "tree": "树木",
+    "plant": "花草",
+    "animal": "动物",
+    "nature": "山石与水",
+    "camp": "露营",
+    "sky": "天气"
+  },
+  "parameters": {
+    "seed": {
+      "label": "生成种子",
+      "min": 1,
+      "max": 999999,
+      "step": 1
+    },
+    "height": {
+      "label": "树高",
+      "min": 1.2,
+      "max": 9,
+      "step": 0.01,
+      "unit": "m"
+    },
+    "radius": {
+      "label": "冠幅半径",
+      "min": 0.25,
+      "max": 2.8,
+      "step": 0.01,
+      "unit": "m"
+    },
+    "density": {
+      "label": "枝叶密度",
+      "min": 0.45,
+      "max": 1.45,
+      "step": 0.05
+    },
+    "fruit": {
+      "label": "挂果量",
+      "min": 0,
+      "max": 72,
+      "step": 1,
+      "unit": "颗"
+    },
+    "width": {
+      "label": "横向比例",
+      "min": 0.6,
+      "max": 1.45,
+      "step": 0.05
+    },
+    "tall": {
+      "label": "纵向比例",
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.05
+    },
+    "count": {
+      "label": "簇数",
+      "min": 1,
+      "max": 45,
+      "step": 1
+    },
+    "tail": {
+      "label": "尾巴长度",
+      "min": 0.72,
+      "max": 1.22,
+      "step": 0.02
+    },
+    "ears": {
+      "label": "耳朵大小",
+      "min": 0.75,
+      "max": 1.35,
+      "step": 0.05
+    },
+    "pace": {
+      "label": "动作速度",
+      "min": 0.25,
+      "max": 1.8,
+      "step": 0.05
+    },
+    "speed": {
+      "label": "流速",
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    "wind": {
+      "label": "风力",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "tone": {
+      "label": "叶色明度",
+      "min": 0.3,
+      "max": 0.88,
+      "step": 0.02
+    },
+    "depth": {
+      "label": "纵深比例",
+      "min": 0.6,
+      "max": 1.5,
+      "step": 0.05
+    },
+    "flame": {
+      "label": "火焰高度",
+      "min": 0.5,
+      "max": 1.6,
+      "step": 0.05
+    }
+  },
+  "assets": [
+    {
+      "id": "tree.pine",
+      "category": "tree",
+      "name": "青松",
+      "en": "Pine",
+      "group": "针叶树",
+      "kind": "signature",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "seed": 369621,
+        "wind": 0.3
+      },
+      "version": 1,
+      "part": 1,
+      "thumbnail": "library/thumbs/tree.pine.webp",
+      "usedBy": [
+        "camp",
+        "trees"
+      ]
+    },
+    {
+      "id": "tree.silver-birch",
+      "category": "tree",
+      "name": "橙叶白桦",
+      "en": "Autumn Birch",
+      "group": "观赏树",
+      "kind": "signature",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "seed": 369621,
+        "wind": 0.3
+      },
+      "version": 1,
+      "part": 0,
+      "thumbnail": "library/thumbs/tree.silver-birch.webp",
+      "usedBy": [
+        "camp",
+        "trees"
+      ]
+    },
+    {
+      "id": "tree.ginkgo",
+      "category": "tree",
+      "name": "银杏",
+      "en": "Ginkgo",
+      "group": "观赏树",
+      "kind": "tree",
+      "defaults": {
+        "height": 5.9,
+        "radius": 1.8,
+        "density": 1,
+        "seed": 115,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "broad",
+      "thumbnail": "library/thumbs/tree.ginkgo.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.spruce",
+      "category": "tree",
+      "name": "云杉",
+      "en": "Spruce",
+      "group": "针叶树",
+      "kind": "tree",
+      "defaults": {
+        "height": 7,
+        "radius": 1.51,
+        "density": 1,
+        "seed": 386,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "spire",
+      "thumbnail": "library/thumbs/tree.spruce.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.maple",
+      "category": "tree",
+      "name": "红枫",
+      "en": "Red Maple",
+      "group": "观赏树",
+      "kind": "tree",
+      "defaults": {
+        "height": 4.9,
+        "radius": 2.16,
+        "density": 1,
+        "seed": 162,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "broad",
+      "thumbnail": "library/thumbs/tree.maple.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.blue-spruce",
+      "category": "tree",
+      "name": "蓝杉",
+      "en": "Blue Spruce",
+      "group": "针叶树",
+      "kind": "tree",
+      "defaults": {
+        "height": 6.5,
+        "radius": 1.48,
+        "density": 1,
+        "seed": 414,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "spire",
+      "thumbnail": "library/thumbs/tree.blue-spruce.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.cherry",
+      "category": "tree",
+      "name": "山樱",
+      "en": "Wild Cherry",
+      "group": "观赏树",
+      "kind": "tree",
+      "defaults": {
+        "height": 4.2,
+        "radius": 1.64,
+        "density": 1,
+        "seed": 296,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "broad",
+      "thumbnail": "library/thumbs/tree.cherry.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.apple",
+      "category": "tree",
+      "name": "苹果树",
+      "en": "Apple Tree",
+      "group": "果树",
+      "kind": "tree",
+      "defaults": {
+        "height": 3.7,
+        "radius": 1.7,
+        "density": 1,
+        "fruit": 38,
+        "seed": 891,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "broad",
+      "thumbnail": "library/thumbs/tree.apple.webp",
+      "usedBy": []
+    },
+    {
+      "id": "tree.oak",
+      "category": "tree",
+      "name": "栎树",
+      "en": "Oak",
+      "group": "阔叶树",
+      "kind": "tree",
+      "defaults": {
+        "height": 4.9,
+        "radius": 2.05,
+        "density": 1,
+        "seed": 552,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "broad",
+      "thumbnail": "library/thumbs/tree.oak.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.fir",
+      "category": "tree",
+      "name": "冷杉",
+      "en": "Fir",
+      "group": "针叶树",
+      "kind": "tree",
+      "defaults": {
+        "height": 6.6,
+        "radius": 1.34,
+        "density": 1,
+        "seed": 879,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "spire",
+      "thumbnail": "library/thumbs/tree.fir.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.birch",
+      "category": "tree",
+      "name": "白桦",
+      "en": "Birch",
+      "group": "阔叶树",
+      "kind": "tree",
+      "defaults": {
+        "height": 5.6,
+        "radius": 1.24,
+        "density": 1,
+        "seed": 680,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "broad",
+      "thumbnail": "library/thumbs/tree.birch.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.larch",
+      "category": "tree",
+      "name": "落叶松",
+      "en": "Larch",
+      "group": "针叶树",
+      "kind": "tree",
+      "defaults": {
+        "height": 6.32,
+        "radius": 1.24,
+        "density": 1,
+        "seed": 288,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "spire",
+      "thumbnail": "library/thumbs/tree.larch.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.juniper",
+      "category": "tree",
+      "name": "圆柏",
+      "en": "Juniper",
+      "group": "针叶树",
+      "kind": "tree",
+      "defaults": {
+        "height": 4.3,
+        "radius": 0.73,
+        "density": 1,
+        "seed": 772,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "column",
+      "thumbnail": "library/thumbs/tree.juniper.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "tree.black-pine",
+      "category": "tree",
+      "name": "黑松",
+      "en": "Black Pine",
+      "group": "针叶树",
+      "kind": "tree",
+      "defaults": {
+        "height": 4.7,
+        "radius": 1.84,
+        "density": 1,
+        "seed": 389,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "umbrella",
+      "thumbnail": "library/thumbs/tree.black-pine.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "plant.fern",
+      "category": "plant",
+      "name": "林下蕨",
+      "en": "Fern",
+      "group": "地被植物",
+      "kind": "plant",
+      "defaults": {
+        "count": 5,
+        "tone": 0.58,
+        "seed": 461,
+        "wind": 0.3
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/plant.fern.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "plant.sorrel",
+      "category": "plant",
+      "name": "酢浆草",
+      "en": "Wood Sorrel",
+      "group": "地被植物",
+      "kind": "plant",
+      "defaults": {
+        "count": 16,
+        "tone": 0.66,
+        "seed": 461,
+        "wind": 0.3
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/plant.sorrel.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "plant.tuft",
+      "category": "plant",
+      "name": "细叶草",
+      "en": "Meadow Grass",
+      "group": "地被植物",
+      "kind": "plant",
+      "defaults": {
+        "count": 32,
+        "tone": 0.66,
+        "seed": 461,
+        "wind": 0.3
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/plant.tuft.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "plant.rosette",
+      "category": "plant",
+      "name": "阔叶草",
+      "en": "Rosette",
+      "group": "地被植物",
+      "kind": "plant",
+      "defaults": {
+        "count": 7,
+        "tone": 0.58,
+        "seed": 461,
+        "wind": 0.3
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/plant.rosette.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "plant.aster",
+      "category": "plant",
+      "name": "金色野菊",
+      "en": "Golden Aster",
+      "group": "野花",
+      "kind": "plant",
+      "defaults": {
+        "count": 19,
+        "tone": 0.62,
+        "seed": 461,
+        "wind": 0.3
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/plant.aster.webp",
+      "usedBy": [
+        "camp",
+        "meadow"
+      ]
+    },
+    {
+      "id": "plant.lupine",
+      "category": "plant",
+      "name": "紫花羽扇豆",
+      "en": "Lupine",
+      "group": "野花",
+      "kind": "plant",
+      "defaults": {
+        "count": 15,
+        "tone": 0.64,
+        "seed": 461,
+        "wind": 0.3
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/plant.lupine.webp",
+      "usedBy": [
+        "camp",
+        "meadow"
+      ]
+    },
+    {
+      "id": "animal.wolf",
+      "category": "animal",
+      "name": "白狼",
+      "en": "White Wolf",
+      "group": "林地动物",
+      "kind": "wolf",
+      "defaults": {
+        "tail": 1,
+        "ears": 1,
+        "pace": 1
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/animal.wolf.webp",
+      "usedBy": [
+        "forest"
+      ]
+    },
+    {
+      "id": "nature.boulder",
+      "category": "nature",
+      "name": "覆苔岩",
+      "en": "Mossy Boulder",
+      "group": "山石",
+      "kind": "rock",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "seed": 92
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/nature.boulder.webp",
+      "usedBy": [
+        "camp",
+        "meadow"
+      ]
+    },
+    {
+      "id": "nature.shale",
+      "category": "nature",
+      "name": "溪边碎石",
+      "en": "River Stones",
+      "group": "山石",
+      "kind": "rock",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "seed": 687
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/nature.shale.webp",
+      "usedBy": [
+        "camp",
+        "meadow"
+      ]
+    },
+    {
+      "id": "nature.brook",
+      "category": "nature",
+      "name": "浅溪",
+      "en": "Brook",
+      "group": "水体",
+      "kind": "water",
+      "defaults": {
+        "width": 1,
+        "speed": 1
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/nature.brook.webp",
+      "usedBy": [
+        "camp",
+        "meadow"
+      ]
+    },
+    {
+      "id": "camp.tent",
+      "category": "camp",
+      "name": "暖光帐篷",
+      "en": "Canvas Tent",
+      "group": "营地装备",
+      "kind": "tent",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "seed": 278
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/camp.tent.webp",
+      "usedBy": [
+        "camp"
+      ]
+    },
+    {
+      "id": "camp.fire",
+      "category": "camp",
+      "name": "篝火",
+      "en": "Campfire",
+      "group": "营地装备",
+      "kind": "fire",
+      "defaults": {
+        "flame": 1,
+        "pace": 1,
+        "seed": 462
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/camp.fire.webp",
+      "usedBy": [
+        "camp"
+      ]
+    },
+    {
+      "id": "camp.barrow",
+      "category": "camp",
+      "name": "独轮车",
+      "en": "Wheelbarrow",
+      "group": "木制道具",
+      "kind": "gltf",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1
+      },
+      "version": 1,
+      "file": "wheelbarrow",
+      "license": "CC0 1.0",
+      "author": "Kay Lousberg",
+      "thumbnail": "library/thumbs/camp.barrow.webp",
+      "usedBy": []
+    },
+    {
+      "id": "camp.barrel",
+      "category": "camp",
+      "name": "橡木桶",
+      "en": "Barrel",
+      "group": "木制道具",
+      "kind": "gltf",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1
+      },
+      "version": 1,
+      "file": "barrel",
+      "license": "CC0 1.0",
+      "author": "Kay Lousberg",
+      "thumbnail": "library/thumbs/camp.barrel.webp",
+      "usedBy": []
+    },
+    {
+      "id": "camp.logs",
+      "category": "camp",
+      "name": "木柴堆",
+      "en": "Lumber",
+      "group": "木制道具",
+      "kind": "gltf",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1
+      },
+      "version": 1,
+      "file": "resource_lumber",
+      "license": "CC0 1.0",
+      "author": "Kay Lousberg",
+      "thumbnail": "library/thumbs/camp.logs.webp",
+      "usedBy": []
+    },
+    {
+      "id": "camp.pail",
+      "category": "camp",
+      "name": "小水桶",
+      "en": "Water Bucket",
+      "group": "木制道具",
+      "kind": "gltf",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1
+      },
+      "version": 1,
+      "file": "bucket_water",
+      "license": "CC0 1.0",
+      "author": "Kay Lousberg",
+      "thumbnail": "library/thumbs/camp.pail.webp",
+      "usedBy": []
+    },
+    {
+      "id": "sky.cloud",
+      "category": "sky",
+      "name": "流云",
+      "en": "Drifting Cloud",
+      "group": "云雾",
+      "kind": "cloud",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "seed": 21973
+      },
+      "version": 1,
+      "thumbnail": "library/thumbs/sky.cloud.webp",
+      "usedBy": [
+        "forest",
+        "camp",
+        "trees",
+        "meadow"
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "forest",
+      "name": "秋日森径",
+      "en": "Autumn Woodland",
+      "refs": [
+        "tree.blue-spruce",
+        "tree.spruce",
+        "tree.fir",
+        "tree.larch",
+        "tree.juniper",
+        "tree.birch",
+        "tree.oak",
+        "tree.ginkgo",
+        "tree.maple",
+        "tree.black-pine",
+        "tree.cherry",
+        "plant.tuft",
+        "plant.sorrel",
+        "plant.fern",
+        "plant.rosette",
+        "animal.wolf",
+        "sky.cloud"
+      ],
+      "note": "沿小路漫步，跟随白狼探索昼夜变化的森林。",
+      "thumbnail": "library/thumbs/forest.webp"
+    },
+    {
+      "id": "camp",
+      "name": "溪畔营地",
+      "en": "Creekside Camp",
+      "refs": [
+        "tree.silver-birch",
+        "tree.pine",
+        "plant.aster",
+        "plant.lupine",
+        "nature.boulder",
+        "nature.shale",
+        "nature.brook",
+        "camp.tent",
+        "camp.fire",
+        "sky.cloud"
+      ],
+      "note": "帐篷旁的篝火、树间的灯串与缓流的溪水。",
+      "thumbnail": "library/thumbs/camp.webp"
+    },
+    {
+      "id": "trees",
+      "name": "风格化的树",
+      "en": "Birch & Pine",
+      "refs": [
+        "tree.silver-birch",
+        "tree.pine",
+        "sky.cloud"
+      ],
+      "note": "旋转观察白桦与青松的枝层、叶色和迎风姿态。",
+      "thumbnail": "library/thumbs/trees.webp"
+    },
+    {
+      "id": "meadow",
+      "name": "溪石与草",
+      "en": "Stream Meadow",
+      "refs": [
+        "plant.aster",
+        "plant.lupine",
+        "nature.boulder",
+        "nature.shale",
+        "nature.brook",
+        "sky.cloud"
+      ],
+      "note": "沿溪岸观察草叶、苔石和水面笔触。",
+      "thumbnail": "library/thumbs/meadow.webp"
+    }
+  ],
+  "planting": [
+    {
+      "id": "tree.blue-spruce",
+      "x": -8.55,
+      "z": -5.4,
+      "height": 6.22,
+      "radius": 1.32
+    },
+    {
+      "id": "tree.spruce",
+      "x": -6.35,
+      "z": -6.7,
+      "height": 8.34,
+      "radius": 1.68
+    },
+    {
+      "id": "tree.fir",
+      "x": -4.98,
+      "z": -7.67,
+      "height": 5.82,
+      "radius": 1.05
+    },
+    {
+      "id": "tree.larch",
+      "x": -2.68,
+      "z": -7.95,
+      "height": 6.55,
+      "radius": 1.27
+    },
+    {
+      "id": "tree.spruce",
+      "x": -0.87,
+      "z": -8.29,
+      "height": 3.9,
+      "radius": 0.99
+    },
+    {
+      "id": "tree.fir",
+      "x": 1.9,
+      "z": -8.32,
+      "height": 5.07,
+      "radius": 1.31
+    },
+    {
+      "id": "tree.blue-spruce",
+      "x": 3.72,
+      "z": -7.06,
+      "height": 7.86,
+      "radius": 1.69
+    },
+    {
+      "id": "tree.juniper",
+      "x": 5.16,
+      "z": -6.38,
+      "height": 4.76,
+      "radius": 0.72
+    },
+    {
+      "id": "tree.birch",
+      "x": 7.71,
+      "z": -5.77,
+      "height": 5.72,
+      "radius": 1.21
+    },
+    {
+      "id": "tree.spruce",
+      "x": 9.27,
+      "z": -4.61,
+      "height": 5.63,
+      "radius": 1.3
+    },
+    {
+      "id": "tree.oak",
+      "x": -10.41,
+      "z": -1.89,
+      "height": 4.64,
+      "radius": 1.99
+    },
+    {
+      "id": "tree.ginkgo",
+      "x": -6.27,
+      "z": -1.28,
+      "height": 5.94,
+      "radius": 1.89
+    },
+    {
+      "id": "tree.birch",
+      "x": -4.34,
+      "z": -3.31,
+      "height": 4.93,
+      "radius": 1.07
+    },
+    {
+      "id": "tree.birch",
+      "x": -4.22,
+      "z": -2.1,
+      "height": 3.59,
+      "radius": 0.74
+    },
+    {
+      "id": "tree.juniper",
+      "x": -3.35,
+      "z": -5.38,
+      "height": 3.18,
+      "radius": 0.56
+    },
+    {
+      "id": "tree.maple",
+      "x": 0.18,
+      "z": -3.59,
+      "height": 4.73,
+      "radius": 1.88
+    },
+    {
+      "id": "tree.black-pine",
+      "x": 6.92,
+      "z": -2.81,
+      "height": 4.44,
+      "radius": 1.77
+    },
+    {
+      "id": "tree.larch",
+      "x": 10.66,
+      "z": -0.84,
+      "height": 4.14,
+      "radius": 0.96
+    },
+    {
+      "id": "tree.cherry",
+      "x": 3.46,
+      "z": -0.12,
+      "height": 3.92,
+      "radius": 1.56
+    },
+    {
+      "id": "tree.spruce",
+      "x": 1.96,
+      "z": -4.02,
+      "height": 2.68,
+      "radius": 0.66
+    },
+    {
+      "id": "tree.maple",
+      "x": -5.06,
+      "z": 3.47,
+      "height": 4.87,
+      "radius": 2.35
+    },
+    {
+      "id": "tree.juniper",
+      "x": -10.6,
+      "z": 1.73,
+      "height": 3.12,
+      "radius": 0.61
+    },
+    {
+      "id": "tree.juniper",
+      "x": -9.64,
+      "z": 2.42,
+      "height": 2.14,
+      "radius": 0.45
+    },
+    {
+      "id": "tree.blue-spruce",
+      "x": -7.76,
+      "z": 5.19,
+      "height": 2.84,
+      "radius": 0.87
+    },
+    {
+      "id": "tree.black-pine",
+      "x": -2.25,
+      "z": 5.88,
+      "height": 2.67,
+      "radius": 1.32
+    },
+    {
+      "id": "tree.spruce",
+      "x": -1.52,
+      "z": 2.05,
+      "height": 2.27,
+      "radius": 0.62
+    },
+    {
+      "id": "tree.fir",
+      "x": 7.17,
+      "z": 2.66,
+      "height": 6.2,
+      "radius": 1.61
+    },
+    {
+      "id": "tree.oak",
+      "x": 10.35,
+      "z": 2.72,
+      "height": 3.14,
+      "radius": 1.44
+    },
+    {
+      "id": "tree.maple",
+      "x": 6.58,
+      "z": 5.94,
+      "height": 2.61,
+      "radius": 1.42
+    },
+    {
+      "id": "tree.ginkgo",
+      "x": 2.23,
+      "z": 7.42,
+      "height": 1.83,
+      "radius": 0.62
+    },
+    {
+      "id": "tree.juniper",
+      "x": -3.82,
+      "z": 6.87,
+      "height": 1.56,
+      "radius": 0.38
+    },
+    {
+      "id": "tree.spruce",
+      "x": 8.93,
+      "z": 4.18,
+      "height": 2.77,
+      "radius": 0.73
+    }
+  ]
+}

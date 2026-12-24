@@ -1,6 +1,6 @@
 # 林间集项目约定
 
-在本仓库做场景复刻、添加素材或调整风格时，先读 README.md、REFERENCES.md、presets/风格化的树/README.md 和 library/catalog.js。场景的种植位置、素材 ID 与引用关系在 library/scenes.js。可直接查看 library/thumbs/camp.webp 和 library/thumbs/forest.webp 来对照已确认的画面。
+在本仓库做场景复刻、添加素材或调整风格时，先读 README.md、REFERENCES.md、presets/风格化的树/README.md 和 library/catalog.js。可先从 library/manifest.json 按 ID 查询分类、默认参数、预览路径与引用场景。场景的种植位置、素材 ID 与引用关系在 library/scenes.js。可直接查看 library/thumbs/camp.webp 和 library/thumbs/forest.webp 来对照已确认的画面。
 
 - 默认风格以「溪畔营地」为准。白底微缩景观，边缘疏落的笔触延伸到留白中。不要额外加海面、远山、硬切圆盘或悬崖。素材库封面的山林插画只用于导航。
 - “风格化的树”特指 tree.silver-birch 橙叶白桦与 tree.pine 青松。树冠成簇，亮面蜜金，暗面酒红或深青。森林、草地、溪流、岩石和帐篷使用同一绘画风格。避免全局去色、过饱和、草尖三角刺和塑料反光。默认光照 09:00。

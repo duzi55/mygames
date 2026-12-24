@@ -8,7 +8,9 @@
 
 > 请读取 duzi55/mygames 仓库 main 分支的 AGENTS.md、README.md、presets/风格化的树/README.md、library/catalog.js 和 library/scenes.js。以 library/thumbs/camp.webp 为配色基准，复用现有 Three.js 生成器和素材 ID，按我给的参考图组装新场景。
 
-[项目约定](AGENTS.md) · [配色和技术参考](REFERENCES.md) · [树木与场景细节](presets/风格化的树/README.md) · [素材目录](library/catalog.js) · [场景配方](library/scenes.js)
+[跨会话 JSON 索引](library/manifest.json) · [项目约定](AGENTS.md) · [配色和技术参考](REFERENCES.md) · [树木与场景细节](presets/风格化的树/README.md) · [素材目录](library/catalog.js) · [场景配方](library/scenes.js)
+
+[library/manifest.json](library/manifest.json) 每次构建时自动生成。可直接按 id 查默认参数、参数范围、缩略图、引用它的场景和森林种植位置。要改配置，请编辑 library/catalog.js 和 library/scenes.js，再构建。
 
 ## 复用接口
 
@@ -23,7 +25,7 @@ scene.add(apple.root)
 // 移除时调用 apple.dispose()
 ```
 
-卡片复制素材编号。详情复制或下载 {id, version, params}，再调用 createAsset(ref.id, ref.params)。配方保留参数，模型实现随仓库更新。复现旧实现需同时保留 Git 提交号。森林中的树批量绘制，种植表与单株预览共用 forestTrees 和 treeRow。风场和时间由 presets/风格化的树/wind.js 的 wind、clock 统一驱动。
+卡片复制素材编号。详情复制或下载 {id, version, params}，再调用 createAsset(ref.id, ref.params)。配方保留参数，模型实现随仓库更新。复现旧实现需同时保留 Git 提交号。森林中的树批量绘制，种植表与单株预览共用 forestTrees 和 treeRow。完整场景的风场和时间由 presets/风格化的树/wind.js 的 wind、clock 统一驱动。独立生成的植被使用自身的 wind 参数，时间仍共用 clock.value。
 
 ## 构建
 

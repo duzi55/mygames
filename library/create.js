@@ -113,6 +113,14 @@ export async function createAsset(id,options={}){
   resetSeed(p.seed||1)
   return builders[a.kind](a,p,content)
  })
+ // Each asset may carry its own wind setting, while all clocks stay in sync.
+ if(p.wind!==undefined){
+  const windPower={value:p.wind}
+  root.traverse(obj=>{
+   const uniforms=obj.material?.uniforms
+   if(uniforms?.windPower)uniforms.windPower=windPower
+  })
+ }
  update?.(0,new T.Camera())
  const b=boundsOf(content),center=b.getCenter(V())
  content.position.set(-center.x,-b.min.y,-center.z)

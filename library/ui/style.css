@@ -78,8 +78,10 @@ aside .sources{border-top:1px solid var(--line);margin-top:24px;padding-top:16px
 .ref:hover{background:var(--sage);color:var(--green)}
 .mark{position:absolute;left:12px;top:12px;border:1px solid #dfe3d4;background:#fffdf5ed;color:#687964;font-size:11px;padding:2px 7px;border-radius:6px}
 #entries.onlyScenes{grid-template-columns:1fr 1fr;gap:26px}
-.landscape .picture{aspect-ratio:2.05}
-.landscape img{padding:0;object-fit:cover}
+.landscape .picture{aspect-ratio:1.79}
+.landscape img{padding:0;object-fit:contain}
+.onlyScenes:not(.list) .landscape img{transform:scale(1.12)}
+.onlyScenes:not(.list) .landscape:hover img{transform:scale(1.16)}
 .landscape .caption{padding:19px 22px 20px}
 .landscape strong{font-size:21px}
 .landscape p{font-size:14px;color:#6c776b;margin:7px 0 0}
@@ -160,7 +162,7 @@ dialog::backdrop{background:#162e25a1;backdrop-filter:blur(5px)}
 @media(max-width:1110px){#entries:not(.list,.onlyScenes){grid-template-columns:repeat(3,minmax(0,1fr))}
  .bar{gap:10px}.bar h2{font-size:22px}.tools{gap:10px}.filters{gap:0}.filters button{padding:0 10px;font-size:13px}
  .banner{background-size:110% 100%;background-position:50% bottom}.top{gap:4vw}
- .onlyScenes .landscape .related{bottom:auto;top:calc(100% - 99px);font-size:12px}
+ .onlyScenes .landscape .related{font-size:12px}
  .landscape .caption p{display:none}.onlyScenes .landscape .related{top:auto;bottom:32px}
 }
 @media(max-width:960px){

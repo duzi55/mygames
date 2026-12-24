@@ -16,6 +16,7 @@ const key=(name,fallback)=>Object.hasOwn(categories,name)?name:fallback
 const btn=(cmd,label,ico,sel='',sz=18)=>`<button type="button" data-cmd="${cmd}" class="${sel}" title="${label}" aria-label="${label}">${I(ico,sz)}</button>`
 function notify(text){
  const e=$('#toast')
+ ;(document.querySelector('dialog[open]')||document.body).append(e)
  e.textContent=text;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),2100)
 }
 async function copy(str){
@@ -90,6 +91,7 @@ function render(){
  entries.innerHTML=list.map(card).join('')||`<div class="empty">${I(fav?'heart':'search',32)}<h3>${fav?'还没有收藏':'没有匹配的素材或场景'}</h3>${fav?'点击卡片上的心形图标，收藏喜欢的素材和场景。':'换个关键词，或者查看全部素材。'}<br><button data-cmd="all">浏览全部素材</button></div>`
 }
 function closeDialogs(){
+ document.body.append($('#toast'))
  cleanup?.();cleanup=null
  for(const d of [world,inspect])if(d.open){d.close();d.replaceChildren()}
  document.body.classList.remove('modal')
@@ -127,7 +129,7 @@ function open(to){
 function related(s){
  inspect.className='references'
  inspect.innerHTML=`<div class="line"><h2>${s.name} · 场景素材</h2>${btn('close','关闭','x')}</div>
- <div class="links">${s.refs.map(k=>`<a href="${assetUrl(k)}"><img src="${images[k]}" alt=""><span>${byId[k].name}<small>${k}</small></span>${I('right',15)}</a>`).join('')}</div><a class="primary" href="${sceneUrl(s.id)}">进入场景 ${I('arrow',18)}</a>`
+ <div class="links">${s.refs.map(k=>`<a href="${assetUrl(k)}"><img src="${images[k]||images.placeholder}" alt=""><span>${byId[k].name}<small>${k}</small></span>${I('right',15)}</a>`).join('')}</div><a class="primary" href="${sceneUrl(s.id)}">进入场景 ${I('arrow',18)}</a>`
  inspect.showModal()
 }
 function launch(s){
@@ -154,7 +156,7 @@ function details(a){
  const params={...a.defaults}
  const parents=scenes.filter(s=>s.refs.includes(a.id))
  inspect.className='details'
- inspect.innerHTML=`<div class="preview"><img src="${images[a.id]}" alt="${a.name}"><canvas aria-label="拖动旋转，滚轮缩放"></canvas>
+ inspect.innerHTML=`<div class="preview"><img src="${images[a.id]||images.placeholder}" alt="${a.name}"><canvas aria-label="拖动旋转，滚轮缩放"></canvas>
   <div class="controls">${btn('turn','自动旋转','rotate','',22)}${btn('recenter','视角复位','reset')}<span>拖动旋转 · 滚轮缩放</span></div>
   <div class="loading">载入模型中…</div>
  </div>
@@ -265,7 +267,7 @@ document.addEventListener('click',e=>{
  if(cmd==='copy'){copy(id);return}
  if(cmd==='grid'||cmd==='list'){layout=cmd;storage.set('view',cmd);render()}
  if(cmd==='filter'){group=id;render()}
- if(cmd==='all'){source=group=query.value='';location.hash='#assets/all';if(cat==='all')route()}
+ if(cmd==='all'){source=group=query.value='';location.hash='#assets/all';route()}
  if(cmd==='refs')open('#refs/'+id)
  if(cmd==='close')dismiss()
  if(cmd==='like'){
@@ -284,6 +286,7 @@ document.addEventListener('change',e=>{
  if(e.target.matches('.sort select')){sort=v;render()}
  if(e.target.matches('.sources input')){
   source=e.target.checked?v:''
+  group=''
   if(source&&cat!=='all'&&!assets.some(a=>a.category===cat&&matchSource(a))){location.hash='#assets/all';return}
   render()
  }
