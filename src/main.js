@@ -1,3 +1,4 @@
+import {localLights} from '../library/local-lights.js'
 import {soundtrack} from './soundtrack.js'
 import {sceneById} from '../library/scenes.js'
 import {shrine} from './shrine.js'
@@ -7,7 +8,7 @@ import {light} from '../presets/风格化的树/light.js'
 import {treeShadows,paperShadow} from '../presets/风格化的树/shadows.js'
 import {sundial} from './day.js'
 import * as T from 'three'
-import {scene,solids,sin,cos,min,max,resetSeed,TAU} from '../presets/风格化的树/common.js'
+import {scene,solids,litSolids,sin,cos,min,max,resetSeed,TAU} from '../presets/风格化的树/common.js'
 import {trees,paint} from '../presets/风格化的树/trees.js'
 
 import {pathCamera} from './walk.js'
@@ -26,7 +27,7 @@ const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 if(!gl){$('message').hidden=false;throw Error('WebGL 2 unavailable')}
 const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
 const optics=miniature(renderer)
-const shadows=treeShadows(renderer)
+const lamps=localLights(),shadows=treeShadows(renderer)
 let macro=false,originalTilt=0,originalZoom=1
 const camera=new T.OrthographicCamera(-5,5,4,-4,.1,80)
 const surfaces=[],bounds=new Map()
@@ -90,9 +91,13 @@ function loadScene(value){
  if(!pair&&!atGate&&mode!=='forest'){
   resetSeed(82162)
   land(meadow)
-  if(!meadow)lightCamp=camp()
+  if(!meadow){
+   solids()
+   lightCamp=camp()
+   litSolids()
+  }
   finishStrokes(brush)
-  flow=water(!meadow,brush)
+  flow=water(brush)
   solids()
  }
  surfaces.length=0
@@ -120,6 +125,7 @@ function loadScene(value){
  }
  cloud.attach(atGate?null:value,brush)
  if(pair)scene.add(paperShadow(8))
+ lamps.attach(scene)
  shadows.attach(scene,mode==='forest'?32:atGate?26:16)
  day.attach(mode)
  animal.attach(mode==='forest')
@@ -220,6 +226,7 @@ function render(now){
  camera.translateX(offset.x);camera.translateY(offset.y)
  camera.zoom=zoom*fit;camera.updateProjectionMatrix()
  flow?.(elapsed);lightCamp?.(elapsed,camera)
+ lamps.update()
  const moving=pending||spin
  // Keep the same shadow casters while the main pass uses fewer dabs.
  // Releasing the sun requests one full-quality frame even when paused.

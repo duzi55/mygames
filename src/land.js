@@ -18,7 +18,7 @@ function reach(z,side){
  const l=5.71*sqrt(max(0,1-q*q))+.158*sin(3.1*z+side*4)+.103*cos(5*z+side)+.037*cos(z*11)
  return max(0,l+side*.21*sin(1.6*z)+.23*side*z)
 }
-const camplight=(x,z)=>isolated?0:exp(-.94*((x-.81)**2+(z-2.11)**2))+.57*exp(-.73*((x-2.3)**2+(z-1.12)**2))
+const campClearing=(x,z)=>isolated?0:exp(-.94*((x-.81)**2+(z-2.11)**2))+.57*exp(-.73*((x-2.3)**2+(z-1.12)**2))
 function floor(x,z){
  const k=sat(bank(x,z)/.55)
  const hill=.31*exp(-.54*((x+3.3)**2+(z+.79)**2))+.24*exp(-.51*((x-3.47)**2+(z+1.66)**2))
@@ -36,8 +36,8 @@ function light(x,z){
 }
 export const meadowGreen=l=>fir(l).lerp(moss(l),.49)
 function grassColor(x,z,l){
- const flame=camplight(x,z)
- return meadowGreen(l).lerp(soil(.53+.23*l),sat(flame*1.9)).lerp(C(0xe4963c),sat(flame-.36)*.65)
+ const soilMix=campClearing(x,z)
+ return meadowGreen(l).lerp(soil(.53+.23*l),sat(soilMix*1.9))
 }
 function edge(z,side){
  const start=mid(z)+side*(span(z)-.103)
@@ -132,8 +132,7 @@ function shard(x,y,z,w,h,d,cap,fire,relight){
  const chips=[]
  function plane(a,b,c,level,variation){
   const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize()
-  const glow=fire?max(0,normal.x*(.81-x)+normal.z*(2.11-z)+.26*normal.y):0
-  const light=level+(relight?0:.255*normal.dot(sun))+tone+variation+glow*.54
+  const light=level+(relight||fire?0:.255*normal.dot(sun))+tone+variation
   chips.push({a,b,c,normal,light,level})
  }
  for(let i=0;i<top.length;i++){
@@ -401,7 +400,7 @@ function meadow(){
  for(let i=0;i<3610;i++){
   const x=r(-6.2,6.2),z=r(-4.27,4.27)
   const side=x>mid(z)?1:-1,[start,width]=edge(z,side)
-  if(bank(x,z)<.13||abs(x-start)>width-.166||camplight(x,z)>.61)continue
+  if(bank(x,z)<.13||abs(x-start)>width-.166||campClearing(x,z)>.61)continue
   if(sheltered({x,z}))continue
   if(stones.some(q=>((x-q.x)/q.w)**2+((z-q.z)/q.d)**2<.72))continue
   const p=V(x,floor(x,z)-.043,z),l=light(x,z)+r(-.035,.026)
@@ -485,7 +484,7 @@ function bankGrass(){
   for(let row=0;row<5;row++){
    const z=-4.04+(j+r())*.049
    const x=mid(z)+side*(span(z)+[.066,.33,.80,1.09,1.36][row]+r(-.06,.08))
-   if(bank(x,z)>edge(z,side)[1]-.25||camplight(x,z)>.53)continue
+   if(bank(x,z)>edge(z,side)[1]-.25||campClearing(x,z)>.53)continue
    if(stones.some(a=>((x-a.x)/a.w)**2+((z-a.z)/a.d)**2<.78))continue
    const h=r(.09,.19)*(.83+.21*cos(7.1*x+z*8.4))
    tuft(V(x,floor(x,z)-.017,z),light(x,z)+r(-.12,.045),h,false)

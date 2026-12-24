@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "sync:status": "node scripts/sync-status.mjs",
-    "test": "node scripts/check-previews.mjs && node scripts/check-light.mjs && node scripts/check-shrine.mjs && node scripts/check-soundtrack.mjs"
+    "test": "node scripts/check-previews.mjs && node scripts/check-light.mjs && node scripts/check-shrine.mjs && node scripts/check-local-lights.mjs && node scripts/check-soundtrack.mjs"
   },
   "repository": {
     "type": "git",

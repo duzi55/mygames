@@ -3,7 +3,7 @@ import {light,lightGLSL} from '../presets/风格化的树/light.js'
 import {sin,cos,scene} from '../presets/风格化的树/common.js'
 import {mid,span,waterY,streamStones} from './land.js'
 // Paint in river coordinates so pigment follows the bends and drops.
-export function water(camp,brush,stones=streamStones){
+export function water(brush,stones=streamStones){
  const time={value:0}
  const g=new T.BufferGeometry(),pos=[],coords=[],ids=[],bankDist=[]
  const n=75
@@ -43,15 +43,15 @@ export function water(camp,brush,stones=streamStones){
  g.setAttribute('stoneDist',new T.Float32BufferAttribute(bankDist,1))
  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2));g.setIndex(ids)
  const mat=new T.ShaderMaterial({
-  uniforms:{...light,campGlow:{value:camp?1:0},t:time,paintAtlas:{value:brush}},side:T.DoubleSide,
+  uniforms:{...light,t:time,paintAtlas:{value:brush}},side:T.DoubleSide,
   vertexShader:`
-   varying float shore;varying vec2 q;varying vec3 p;
+   varying float shore;varying vec2 q;varying vec3 p,world;
    attribute float stoneDist;
-   void main(){shore=stoneDist;q=uv;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   void main(){shore=stoneDist;q=uv;p=position;world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`
   ${lightGLSL}
-  uniform float t,campGlow;uniform sampler2D paintAtlas;
-  varying float shore;varying vec2 q;varying vec3 p;
+  uniform float t;uniform sampler2D paintAtlas;
+  varying float shore;varying vec2 q;varying vec3 p,world;
   float hash(vec2 cell){
    vec3 h=fract(cell.xyx*vec3(.1031,.103,.0973));
    h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);
@@ -98,8 +98,6 @@ export function water(camp,brush,stones=streamStones){
    // Short mint reflections, interrupted by a handful of warm coloured marks.
    float lit=dab(vec2(p.x*2.48+brush*.17,stroke.y*13.-3.2*t),.34);
    col=mix(col,vec3(.673,.833,.695),lit*.57*step(.46,pool));
-   float fire=1.-smoothstep(.06,.47,length((p.xz-vec2(.14,2.43))*vec2(1.26,.59)));
-   col=mix(col,vec3(.97,.717,.345),campGlow*fire*(.1+.56*lit+.225*b));
    float froth=dab(vec2(x*5.72,drift*8.3)+vec2(7.8,.22),.84);
    float foam=.37*eddy+.18*grain+.23*brush+.24*rapids+.135*froth;
    col=mix(col,vec3(.694,.859,.756),step(.75,foam));
@@ -117,7 +115,10 @@ export function water(camp,brush,stones=streamStones){
    col=mix(col,vec3(.965,.994,.959),smoothstep(.004,.84,tail)*.94);
 
    vec3 ink=sRGBTransferEOTF(vec4(col,1.)).rgb;
-   gl_FragColor=vec4(mix(illuminate(ink,p,0.,beam.y),ink,fire*campGlow*.75),1.);
+   vec3 up=vec3(0.,1.,0.);
+   vec3 litWater=illuminate(ink,world,0.,beam.y,up);
+   litWater+=nearby(world,up)*(.045+.36*lit+.125*b);
+   gl_FragColor=vec4(litWater,1.);
    #include <colorspace_fragment>
   }`
  })

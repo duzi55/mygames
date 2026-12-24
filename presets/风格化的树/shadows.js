@@ -1,3 +1,4 @@
+import {localGLSL} from '../../library/local-lights.js'
 import * as T from 'three'
 import {light,shadowGLSL} from './light.js'
 
@@ -77,7 +78,7 @@ export function treeShadows(renderer){
  return {attach,update,dispose}
 }
 
-// Only the shadow is visible on white paper. Keep the distant tip feathered.
+// Catch reflected lamplight and the feathered solar shadow on white paper.
 export function paperShadow(radius){
  const g=new T.PlaneGeometry(radius*2,radius*2)
  g.rotateX(-Math.PI/2)
@@ -87,11 +88,15 @@ export function paperShadow(radius){
     void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`
    ${shadowGLSL}
+   ${localGLSL}
    varying vec3 p;
    uniform float radius;
    void main(){
     float a=shadowAt(p)*(1.-smoothstep(.48,1.,length(p.xz)/radius));
-    gl_FragColor=vec4(.052,.095,.081,.25*a);
+    vec3 warm=nearby(p,vec3(0.,1.,0.));
+    float glow=min(.52,.50*warm.r)*(1.-smoothstep(.72,1.,length(p.xz)/radius));
+    vec3 pigment=mix(vec3(.052,.095,.081),warm/max(.001,warm.r),glow/(glow+.25*a+.001));
+    gl_FragColor=vec4(pigment,.25*a+glow);
     #include <colorspace_fragment>
    }`
  })

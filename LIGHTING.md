@@ -71,9 +71,30 @@ gl_FragColor = vec4(illuminate(ink, world, 0., facing), 1.);
 
 已纳入四季山门的共享光照实现。以下约定适用于所有新增和改造内容，旧素材仍需逐项核验。
 
-- 双树、森林、营地和四季山门支持拖动太阳。树木、山门和岩石单件预览已启用控件，溪石与草场景目前未启用。部分旧石材仍在 [src/land.js](src/land.js) 里按固定方向算明暗，后续改造时要拆出法线和底色。
+- 双树、森林、营地和四季山门支持拖动太阳。树木、山门、岩石、暖光帐篷和篝火单件预览已启用控件，溪石与草场景目前未启用。部分旧石材仍在 [src/land.js](src/land.js) 里按固定方向算明暗，后续改造时要拆出法线和底色。
 - 深度图收集带 `userData.treePart` 的树冠和枝干，以及带 `userData.solidOccluder = true` 的实体。实体投影优先使用 `userData.draft`，其次用 `userData.full` 或自身几何，见 [山门实现](src/shrine-kit.js)。仅设置 Three.js 的 `castShadow` 或加入 DirectionalLight 不能使自定义着色器自动投影。
-- 灯笼与营火的发光表现不代表已经有通用点光系统。需要局部照明时，显式传入位置、颜色、强度和范围，按距离和表面朝向计算，超出范围不参与着色。
+- 灯笼与营火通过共享着色器照亮周围。接入局部照明时，显式传入位置、颜色、强度和范围，按距离和表面朝向计算，超出范围不参与着色。
+
+## 局部光源
+
+山门与营地分支已在 [library/local-lights.js](library/local-lights.js) 接入小范围光源。生成器在灯芯所在的局部坐标添加带有 `groveLight` 标记的 PointLight。用 `glowing()` 指定发光面，只标记灯纸和灯罩。火焰继续用独立的亮色网格，营火共用一盏跳动的灯，灯串每段使用一个线光源。火星和萤火虫只保留自身的亮色。
+
+```js
+import {localLights} from './library/local-lights.js'
+
+const lamps = localLights()
+lamps.attach(scene) // 装配完成或增删发光素材后重新收集
+// 每帧更新完动画和模型位置后
+lamps.update()
+shadows.update()
+renderer.render(scene, camera)
+// 离开场景或关闭预览时
+lamps.attach(null)
+```
+
+场景和单件预览都调用这组接口。位置、照射范围和灯串端点跟随世界矩阵，颜色和强度由光源提供。单个视图最多传入 5 组局部光，每个表面按距离和朝向取最强两组。超出范围的灯没有贡献。自定义材质通过 `illuminate` 接收局部光，可将世界空间法线作为第五个参数传入。局部灯不额外绘制阴影图，薄墙背面可能收到少量散射光。太阳及其深度图独立工作。
+
+运行 `node scripts/check-local-lights.mjs`。固定机位、火焰和灯纸的自发光，单独开关周围的照明，对比 09:00 和 21:00 的相同画面。最后切到双树场景检查光源是否清空。设置 `LAMP_SHOTS` 可保存对照图。运行 `node scripts/check-shrine.mjs` 时同时检查有灯的阶面明暗变化和关灯后的太阳投影方向。
 
 ## 四季山门验收
 

@@ -1,3 +1,4 @@
+import {light,lightGLSL} from '../presets/风格化的树/light.js'
 import * as T from 'three'
 import {V,C,sin,cos,abs,min,max,exp,TAU,sat,palette,scene,tri,texture} from '../presets/风格化的树/common.js'
 import {dab} from './land.js'
@@ -51,9 +52,8 @@ function drape(local,side,bar,r){
  function color(u,t){
   const f=TAU*(2.66*u+.1*sin(t*6+u*3)+.034*side)
   const light=.361+.141*t+.147*(1-u)+.167*cos(f-.77)+.056*cos(2.11*f)
-  const glow=.119*exp(-11*(t-.68)**2)*(1-u)
   const shade=.15*exp(-35*t)+.153*exp(-550*(t-pinch)**2)+.23*u**6
-  return cloth(Math.round((light+glow-shade)*14)/14)
+  return cloth(Math.round((light-shade)*14)/14)
  }
  sheet(36,44,clothPoint,color)
  // Clustered dry paint picks out the ridges of the folds.
@@ -126,7 +126,27 @@ function woven(local,r){
   colors.push(shade,shade*.91,shade*.82)
  }
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- scene.add(new T.Mesh(g,new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,vertexColors:true})))
+ const rug=new T.ShaderMaterial({
+  side:T.DoubleSide,uniforms:{...light,brush:{value:tex}},
+  vertexShader:`
+   attribute vec3 color;
+   varying vec3 world,ink;varying vec2 coord;
+   void main(){
+    world=(modelMatrix*vec4(position,1.)).xyz;
+    ink=color;coord=uv;
+    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+   }`,
+  fragmentShader:`
+   ${lightGLSL}
+   uniform sampler2D brush;
+   varying vec3 world,ink;varying vec2 coord;
+   void main(){
+    vec3 c=texture2D(brush,coord).rgb*ink;
+    gl_FragColor=vec4(illuminate(c,world,0.,beam.y),1.);
+    #include <colorspace_fragment>
+   }`
+ })
+ scene.add(new T.Mesh(g,rug))
  sheet(36,1,(u,v)=>point(u,1).add(V(0,-.028*v,0)),()=>C(0x592d23))
  for(const side of [0,1])sheet(24,1,(v,t)=>point(side,v).add(V(0,-.043*t,0)),()=>C(0x5d3022))
  for(let j=0;j<52;j++){

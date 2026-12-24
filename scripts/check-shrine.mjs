@@ -23,6 +23,7 @@ const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',cont
   sample(t,strength,shadows){
    elapsed=t;wind.value=strength;light.shadowScale.value=shadows
   },
+  local(on){scene.traverse(o=>{if(o.userData.groveLight)o.visible=on})},
   scale:()=>light.shadowScale.value,
   setSunDirection,beam:()=>light.beam.value.toArray(),memory:()=>({...renderer.info.memory}),
   frame(now){
@@ -146,6 +147,13 @@ try{
      probe.setSunDirection({x,y:.67,z})
      const sample=snap()
      if(capture)sample.png=document.querySelector('#view').toDataURL()
+     // The path lamps cast a constant warm wash over the two strips.
+     // Isolate the solar contribution for the direction reversal check.
+     if(x){
+      probe.local(false)
+      sample.solarContrast=snap().stairContrast
+      probe.local(true)
+     }
      return sample
     },{x,z,capture:!!folder})
     assert.equal(clock,'09:00')
@@ -157,8 +165,10 @@ try{
    }
    // These two strips sample opposite ends of the same treads.
    // Moving the light changes which strip is shaded by the nearby trees.
-   assert(samples.left.stairContrast>5&&samples.right.stairContrast<0,season+' stair shadow')
+   assert(samples.left.solarContrast>5&&samples.right.solarContrast<0,season+' solar stair shadow')
+   assert(samples.left.stairContrast-samples.right.stairContrast>15,season+' combined stair shadow')
    for(const part of Object.keys(samples.left)){
+    if(part==='solarContrast')continue
     const means=Object.values(samples).map(row=>row[part])
     assert(Math.max(...means)-Math.min(...means)>2,season+' '+part+' did not respond to the sun')
    }
