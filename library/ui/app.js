@@ -13,6 +13,8 @@ const storage={
  set(key,val){try{localStorage.setItem('grove.v1.'+key,JSON.stringify(val));return true}catch{return false}}
 }
 const liked=new Set(storage.get('hearts',[]))
+// Consolidate favourites saved before the seasonal views were merged.
+if(liked.delete('shrine-green')){liked.add('shrine');storage.set('hearts',[...liked])}
 let mode='assets',cat='tree',group='',source='',layout=storage.get('view','grid'),sort='default',toastTimer,lastRoute='',cleanup
 const tabs={assets:['素材库','grid'],scenes:['场景集','scenes'],saved:['我的收藏','heart']}
 const assetUrl=id=>'#asset/'+id,sceneUrl=id=>'#scene/'+id
@@ -41,6 +43,7 @@ function heart(id){
 }
 const tabLinks=()=>Object.entries(tabs).map(([id,[title,ic]])=>
  `<a href="#${id}${id==='assets'?'/tree':''}" class="${id===mode?'sel':''}" ${id===mode?'aria-current="page"':''}>${I(ic,19)}${title}</a>`).join('')
+const sceneList=[sceneById.shrine,...scenes.filter(s=>s.id!=='shrine')]
 function header(){
  $('#tabs').innerHTML=tabLinks()
  const n=mode==='scenes',f=mode==='saved'
@@ -79,7 +82,7 @@ function render(){
   heading=categories[cat]||'全部素材'
   if(cat!=='all')groups=[...new Set(list.map(a=>a.group))]
  }else{
-  list=searching?[...assets,...scenes].filter(a=>[a.id,a.name,a.en,a.group,a.license,categories[a.category],a.author].join(' ').toLowerCase().includes(term)):onlyScenes?scenes.slice():[...assets,...scenes].filter(a=>liked.has(a.id))
+  list=searching?[...assets,...scenes].filter(a=>[a.id,a.name,a.en,a.id==='shrine'?'枫影山门 青荫山门 春夏秋冬':'',a.group,a.license,categories[a.category],a.author].join(' ').toLowerCase().includes(term)):onlyScenes?sceneList.slice():[...assets,...scenes].filter(a=>liked.has(a.id))
   heading=searching?'搜索结果':onlyScenes?'全部场景':'已收藏'
  }
  if(!groups.includes(group))group=''
@@ -130,14 +133,21 @@ function dismiss(){
 }
 function route(path){
  current=path||'#assets/tree'
- const [page,slug]=current.slice(1).split('/')
+ const [page,keyId]=current.slice(1).split('/')
+ const summerLink=keyId==='shrine-green'
+ const slug=summerLink?'shrine':keyId
  closeDialogs()
  if((page==='asset'&&Object.hasOwn(byId,slug))||(['scene','refs'].includes(page)&&Object.hasOwn(sceneById,slug))){
-  if(!lastRoute){header();render();lastRoute=page==='asset'?'#assets/'+byId[slug].category:'#scenes'}
+  if(!lastRoute){
+   mode=page==='asset'?'assets':'scenes'
+   if(mode==='assets')cat=byId[slug].category
+   lastRoute=mode==='assets'?'#assets/'+cat:'#scenes'
+   header();render()
+  }
   document.body.classList.add('modal')
   if(page==='asset')details(byId[slug])
   else if(page==='refs')related(sceneById[slug])
-  else launch(sceneById[slug])
+  else launch(sceneById[slug],summerLink)
   return
  }
  const next=Object.hasOwn(tabs,page)?page:'assets'
@@ -157,10 +167,10 @@ function related(s){
  <div class="links">${s.refs.map(k=>`<a href="${assetUrl(k)}"><img src="${images[k]||images.placeholder}" alt=""><span>${byId[k].name}<small>${k}</small></span>${I('right',15)}</a>`).join('')}</div><a class="primary" href="${sceneUrl(s.id)}">进入场景 ${I('arrow',18)}</a>`
  inspect.showModal()
 }
-function launch(s){
+function launch(s,summerLink=false){
  world.innerHTML=`<div class="worldbar"><button data-cmd="close">${I('left',18)} 返回图鉴</button><b>${s.name}</b><button id="used">${I('all',17)} 场景素材</button></div><iframe title="${s.name}"></iframe>`
  const frame=world.querySelector('iframe')
- frame.srcdoc=demo.replace('<body>','<body data-preset="'+s.id+'">')
+ frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
  frame.onload=()=>{
   const doc=frame.contentDocument
   const update=()=>$('.worldbar b').textContent=sceneById[doc.getElementById('mode').value].name

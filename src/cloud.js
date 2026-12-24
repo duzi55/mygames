@@ -128,6 +128,7 @@ export function cloudControl(canvas,camera,bounds,request){
  }
  function attach(value,brush){
   mode=value;grab=null;velocity=0
+  if(!mode){gust.value.fill(0);canvas.style.cursor='';return}
   body=cirrus(brush);ribbons=streamers()
   const a=parked(mode)
   if(a){center.fromArray(a);target.fromArray(a,3)}else home()
@@ -139,6 +140,7 @@ export function cloudControl(canvas,camera,bounds,request){
   return [(1+projected.x)*innerWidth*.5,(1-projected.y)*innerHeight*.5]
  }
  function hit(e){
+  if(!mode)return false
   const scale=pixels(),pad=(e.pointerType==='touch'?14:5)/scale
   // Project the ellipsoids instead of accepting the entire enclosing rectangle.
   const m=camera.matrixWorldInverse.elements
@@ -202,6 +204,7 @@ export function cloudControl(canvas,camera,bounds,request){
   return true
  }
  function update(t,dt,paused){
+  if(!mode)return
   if(!paused){velocity*=Math.exp(-dt*2.7);travel+=dt*(.47+1.53*wind.value+velocity)}
   const power=Math.sqrt(wind.value)
   amp=power*(1.21+.37*sin(2.47*t)+.28*sin(4.03*t+.7))+.57*velocity
@@ -211,5 +214,5 @@ export function cloudControl(canvas,camera,bounds,request){
   body.scale.set(1+.021*cos(1.32*t),1+.035*sin(1.52*t),1-.019*cos(1.32*t)).multiplyScalar(scaleByMode[mode])
   ribbons(body.position,travel,power+.55*velocity,scaleByMode[mode])
  }
- return {attach,down,move,up,update,get held(){return !!grab},reset(){home();save();request()}}
+ return {attach,down,move,up,update,get held(){return !!grab},reset(){if(!mode)return;home();save();request()}}
 }

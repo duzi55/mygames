@@ -10,6 +10,8 @@ import {cirrus} from '../src/cloud.js'
 import {whiteWolf} from '../src/wolf.js'
 import {water} from '../src/water.js'
 import {camp,tent} from '../src/camp.js'
+import {longleaf} from '../presets/风格化的树/longleaf.js'
+import {shrinePiece} from '../src/shrine-kit.js'
 import {loadProp} from './kaykit/load.js'
 
 function vegetation(id,p){
@@ -33,6 +35,8 @@ function vegetation(id,p){
  else make()
 }
 const builders={
+ longleaf:(a,p)=>longleaf({...p,height:p.canopy}),
+ shrine:a=>shrinePiece(a.id),
  tree:(a,p)=>{forestTrees(()=>0,[treeRow({id:a.id,...p})])},
  signature:(a,p)=>{trees(true,a.part,p.seed)},
  plant:(a,p)=>vegetation(a.id,p),
@@ -103,12 +107,22 @@ export function disposeObject(root){
 // One invocation owns one Three group. Coordinates are centred on its base.
 // Use the same function in other scenes or in the single-asset inspector.
 export async function createAsset(id,options={}){
+ const a=byId[id]
+ if(a?.kind!=='gltf')return createProceduralAsset(id,options)
+ return assemble(id,options,await loadProp(a.file))
+}
+// Synchronous path for loading procedural scene plans within a single frame.
+export function createProceduralAsset(id,options={}){
+ if(byId[id]?.kind==='gltf')throw Error('外部模型请使用 createAsset')
+ return assemble(id,options)
+}
+function assemble(id,options,prop){
  const ref=recipe(id,options),a=byId[id],p=ref.params
  const root=new T.Group(),content=new T.Group()
  root.name=a.name;root.userData.recipe=ref
  root.add(content)
  let update
- if(a.kind==='gltf')content.add(await loadProp(a.file))
+ if(prop)content.add(prop)
  else update=capture(content,()=>{
   resetSeed(p.seed||1)
   return builders[a.kind](a,p,content)
@@ -126,5 +140,5 @@ export async function createAsset(id,options={}){
  content.position.set(-center.x,-b.min.y,-center.z)
  root.scale.set(p.width||1,p.tall||1,p.depth||p.width||1)
  const bounds=boundsOf(root)
- return {root,bounds,recipe:ref,update,dispose:()=>disposeObject(root)}
+ return {root,content,bounds,recipe:ref,update,dispose:()=>disposeObject(root)}
 }

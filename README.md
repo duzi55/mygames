@@ -81,3 +81,22 @@ npm run build
 程序化树、草、白狼等使用本项目的生成器。四个木制道具来自 Kay Lousberg 的 [KayKit Medieval Hexagon Pack 1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/tree/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props)，保留 [CC0 许可](library/kaykit/LICENSE.txt)。Ma Shan Zheng 字体子集使用 [SIL OFL](library/ui/OFL.txt)，Three.js 使用 MIT 许可。
 
 独轮车、橡木桶、木柴堆和小水桶在 [共享加载流程](library/kaykit/load.js) 中应用[营地风格材质](library/kaykit/paint.js)。保留原模型的网格和 UV 分区，用模型局部坐标绘制木纹、铁箍和水面，补上提手、绳索和铆钉。直接使用 `createAsset("camp.pail")` 等接口即可取得处理过的模型。
+
+## 四季山门
+
+打开 [index.html](index.html)，在「场景集」中选择「四季山门」，或直接打开 [shrine.html](shrine.html)。默认是秋景。点击右上角风力下方的「春、夏、秋、冬」即可换季。切换约需 1.4 秒，视角、缩放和风力保持不变。过渡中可以再次选择季节。系统开启「减少动态效果」时直接切换。旧链接 `#scene/shrine-green` 仍可进入夏景，原有的两份收藏会合并到 `#scene/shrine`。
+
+默认从石阶下仰看，取景随窗口尺寸调整，树冠和草地边缘自然留白。「回到全景」切换白底微缩视图。双击或 Home 回到阶前，H 隐藏或显示界面。四季共用营地的光照和风力控制，默认上午九点，可拖动太阳，山门画面省略了云。
+
+- `library/scenes.js` 的 `shrinePlan()` 记录四季共用的树木与建筑摆位，`src/shrine.js` 装配地面、笔触、花草与模型。使用和 `createAsset` 共用的同步程序化入口，保留离线单帧出图。
+- `src/shrine-seasons.js` 按素材 ID 分配色阶。同种树共用底色，春季高干羽叶树根据枝梢位置和受光程度渐变出浅粉花色。换季时由顶点着色器混合两季的笔触颜色，冬季同步改变瓦面和石阶的霜雪覆盖。
+- `tree.longleaf` 是高干羽叶树。树干沿垂直中轴逐渐收细，渐变顶点色表现圆截面，枝梢叠加弧形长叶。参数为树高、冠幅、密度、青绿叶色开关、种子和风力。生成器在 `presets/风格化的树/longleaf.js`。
+- `shrine.gate`、`shrine.stairs`、`shrine.lantern`、`shrine.fox` 由 `src/shrine-kit.js` 程序化生成。根据用户提供的两张山门截图搭建，纹样、石像和笔触为重新绘制的近似造型。明暗分色与局部树影由着色器绘制。未导入原图、外部模型或 UE 材质。
+
+更新相关预览时执行以下命令。
+
+```sh
+npm run build
+node scripts/thumbs.mjs tree.longleaf shrine.gate shrine.stairs shrine.lantern shrine.fox shrine
+npm run build
+```

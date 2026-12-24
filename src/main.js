@@ -1,4 +1,6 @@
 import {sceneById} from '../library/scenes.js'
+import {shrine} from './shrine.js'
+import {disposeObject} from '../library/create.js'
 import {roam} from './roam.js'
 import {light} from '../presets/风格化的树/light.js'
 import {treeShadows,paperShadow} from '../presets/风格化的树/shadows.js'
@@ -31,30 +33,49 @@ const cloud=cloudControl(canvas,camera,bounds,request)
 const walk=pathCamera(request,camera)
 const day=sundial(request)
 const animal=roam(canvas,request)
-let lightCamp,flow,mode='camp'
+const seasons=$('seasons')
+let seasonPaint
+if(document.body.dataset.season==='summer')seasons.querySelector('[value=summer]').checked=true
+seasons.onchange=e=>{
+ seasonPaint?.apply(e.target.value,!matchMedia('(prefers-reduced-motion: reduce)').matches)
+ request()
+}
+let lightCamp,flow,mode='camp',atGate=false,portrait=false
+const closeCamera=new T.PerspectiveCamera(42,1,.1,80)
+const heading=()=>atGate?-.295:0
+const gateYaw=.259,gateTilt=-.18
+const hint=()=>atGate?'双击复位':mode==='forest'?'轻点识树':'拖云送风 · 松手停驻'
+function frameGate(on){
+ portrait=on
+ $('approach').textContent=on?'回到全景':'阶前仰望'
+ $('approach').setAttribute('aria-pressed',String(on))
+}
 function loadScene(value){
  if(animal.active)follow(false)
  animal.attach(false)
  if(walk.active)tour(false)
  if(macro)setMacro(false)
  mode=value
+ atGate=mode==='shrine'
+ frameGate(atGate)
+ document.body.classList.toggle('atGate',atGate)
  document.body.classList.toggle('woodland',mode==='forest')
  for(const obj of scene.children.slice()){
-  scene.remove(obj)
-  obj.geometry.dispose()
-  obj.userData.full?.dispose();obj.userData.draft?.dispose()
-  obj.material.map?.dispose();obj.material.uniforms?.brush?.value.dispose()
-  obj.material.dispose();obj.dispose?.()
+  obj.traverse(m=>{if(m.userData.full)m.geometry=m.userData.full})
+  disposeObject(obj)
  }
- lightCamp=flow=null
+ lightCamp=flow=seasonPaint=null
  resetSeed()
  const pair=mode==='trees',meadow=mode==='meadow'
  let brush
  if(mode==='forest'){
   const woodland=forest()
   brush=woodland.brush;lightCamp=woodland.animate
+ }else if(atGate){
+  seasonPaint=shrine()
+  seasonPaint.apply(seasons.querySelector(':checked').value)
  }else brush=meadow?paint():trees(pair)
- if(!pair&&mode!=='forest'){
+ if(!pair&&!atGate&&mode!=='forest'){
   resetSeed(82162)
   land(meadow)
   if(!meadow)lightCamp=camp()
@@ -63,33 +84,43 @@ function loadScene(value){
   solids()
  }
  surfaces.length=0
- for(const obj of scene.children)if(obj.userData.fixed)surfaces.push(obj)
+ scene.updateMatrixWorld(true)
+ scene.traverse(obj=>{if(obj.userData.fixed)surfaces.push(obj)})
+ const point=new T.Vector3()
  bounds.clear()
- for(const mesh of surfaces){
-  mesh.userData.full=mesh.geometry
+ // The dry brush fringe and grass are outside the solid ground. Include
+ // their anchors for the gate camera without putting them in draft mode.
+ const framing=surfaces.slice()
+ if(atGate)scene.traverse(obj=>{
+  if(!obj.userData.fixed&&obj.geometry?.attributes.anchor)framing.push(obj)
+ })
+ for(const mesh of framing){
+  if(mesh.userData.fixed)mesh.userData.full=mesh.geometry
   const points=mesh.geometry.attributes.anchor||mesh.geometry.attributes.position
-  for(let i=0;i<points.count;i+=3){
-   const x=points.getX(i)+mesh.position.x,y=points.getY(i)+mesh.position.y,z=points.getZ(i)+mesh.position.z
+  const stride=atGate?1:3
+  for(let i=0;i<points.count;i+=stride){
+   const {x,y,z}=point.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld)
    const bin=Math.round(x*5)*128+Math.round(z*5)
    const box=bounds.get(bin)
    if(!box)bounds.set(bin,{x,z,lo:y,hi:y})
    else {box.lo=min(y,box.lo);box.hi=max(y,box.hi)}
   }
  }
- cloud.attach(value,brush)
+ cloud.attach(atGate?null:value,brush)
  if(pair)scene.add(paperShadow(8))
- shadows.attach(scene,mode==='forest'?32:16)
+ shadows.attach(scene,mode==='forest'?32:atGate?26:16)
  day.attach(mode)
  animal.attach(mode==='forest')
  const {name:title,en}=sceneById[mode],sub=en.toUpperCase()
  $('species').hidden=true
- $('focusHint').textContent=mode==='forest'?'轻点识树':'拖云送风 · 松手停驻'
+ $('focusHint').textContent=hint()
  $('name').textContent=document.title=title
  $('sub').textContent=sub
- canvas.setAttribute('aria-label',title+'。拖云送风，松手停驻，按 C 召回云。拖动画面旋转，滚轮缩放，按 Home 键复位。')
+ canvas.setAttribute('aria-label',title+(atGate?'。':'。拖云送风，松手停驻，按 C 召回云。')+'拖动画面旋转，滚轮缩放，按 Home 键复位。')
  $('mode').value=value
- tilt=targetTilt=home=pair?.105:meadow?.73:mode==='forest'?.541:.475
- yaw=targetYaw=0;zoom=targetZoom=1;slowFrames=0
+ tilt=targetTilt=home=atGate?.47:pair?.105:meadow?.73:mode==='forest'?.541:.475
+ if(atGate)tilt=targetTilt=gateTilt
+ yaw=targetYaw=atGate?gateYaw:heading();zoom=targetZoom=1;slowFrames=0
  offset.set(0,0);goalOffset.set(0,0)
  setSpin(false);resize()
 }
@@ -103,12 +134,34 @@ let yaw=0,tilt=home,zoom=1,spin=false
 let targetYaw=0,targetTilt=home,targetZoom=1,frame=0,last=0
 function resize(){
  const a=innerWidth/innerHeight
- const h=mode==='forest'?max(21.8,28.7/a):mode==='trees'?max(8.48,10.25/a):max(12.35,15.65/a,innerHeight<530?13:0)
+ const h=atGate?max(18.1,16.45/a):mode==='forest'?max(21.8,28.7/a):mode==='trees'?max(8.48,10.25/a):max(12.35,15.65/a,innerHeight<530?13:0)
  camera.left=-a*h/2;camera.right=a*h/2
  camera.top=h/2;camera.bottom=-h/2
  renderer.setPixelRatio(min(devicePixelRatio,2,Math.sqrt(3700000/(innerHeight*innerWidth))))
  renderer.setSize(innerWidth,innerHeight,false)
  request()
+}
+// Preserve the eye point and perspective. Fit the painted silhouette into
+// the entire canvas, with space for brush tips, wind and the broken path.
+const gatePoint=new T.Vector3()
+function fitGate(eye){
+ eye.updateMatrixWorld()
+ let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity
+ for(const cell of bounds.values()){
+  for(let i=0;i<2;i++){
+   const height=i?cell.hi:cell.lo
+   const p=gatePoint.set(cell.x,height,cell.z).applyMatrix4(eye.matrixWorldInverse)
+   const x=-p.x/p.z,y=-p.y/p.z
+   left=min(left,x);right=max(right,x);bottom=min(bottom,y);top=max(top,y)
+  }
+ }
+ eye.aspect=innerWidth/innerHeight
+ const halfHeight=.56*max(top-bottom,(right-left)/eye.aspect)
+ eye.fov=2*Math.atan(halfHeight)*180/Math.PI
+ eye.zoom=zoom
+ // Lens shift centres the silhouette without changing the angle of the roof.
+ const unit=innerHeight/(2*halfHeight)
+ eye.setViewOffset(innerWidth,innerHeight,unit*(left+right)/2,-unit*(top+bottom)/2,innerWidth,innerHeight)
 }
 function request(){if(!frame)frame=requestAnimationFrame(render)}
 function render(now){
@@ -116,6 +169,7 @@ function render(now){
  const delta=max(0,(now-last)/1000),dt=min(.15,delta);last=now
  if(!paused)elapsed+=min(.22,delta)
  clock.value=elapsed
+ const changingSeason=seasonPaint?.tick(now)
  day.tick(paused?0:dt)
  shadows.update()
  cloud.update(elapsed,dt,paused)
@@ -148,7 +202,7 @@ function render(now){
   crown=max(crown,h*cell.hi-z)
  }
  const y=((base+crown)*.5+(mode==='forest'?-.33:mode==='trees'?.055:-.21))/h
- const fit=mode==='trees'?1:min(1.027,(mode==='forest'?15.93:9.26)/(crown-base))
+ const fit=atGate?min(1.05,15.25/(crown-base)):mode==='trees'?1:min(1.027,(mode==='forest'?15.93:9.26)/(crown-base))
  camera.position.set(22*cos(pitch)*sin(yaw),y+22*sin(pitch),22*cos(pitch)*cos(yaw))
  camera.lookAt(0,y,0)
  camera.translateX(offset.x);camera.translateY(offset.y)
@@ -160,9 +214,14 @@ function render(now){
  for(const m of surfaces)m.geometry=(draft&&m.userData.draft)||m.userData.full
  hints.style.opacity=zoom>1.06?'0':'1'
  document.body.classList.toggle('closeup',zoom>1.15)
- optics.render(scene,camera,macro?Number($('depth').value)/100:0)
+ if(portrait){
+  closeCamera.position.set(-.52+13.35*h*sin(yaw),3.65+13.35*d,13.35*h*cos(yaw))
+  closeCamera.lookAt(-.52,3.65,0)
+  fitGate(closeCamera)
+  optics.portrait(scene,closeCamera)
+ }else optics.render(scene,camera,macro?Number($('depth').value)/100:0)
 
- if(!paused||moving)request()
+ if(!paused||moving||changingSeason)request()
 }
 const rangeFill=e=>e.style.setProperty('--fill',((e.value-e.min)/(e.max-e.min)*100)+'%')
 for(const e of document.querySelectorAll('input[type=range]')){
@@ -177,6 +236,7 @@ function setMacro(value){
  macro=value
  setSpin(false)
  if(value){
+  if(portrait)overview()
   originalTilt=targetTilt;originalZoom=targetZoom
   targetTilt=+$('angle').value*Math.PI/180
   targetZoom=Math.max(1.035,zoom)
@@ -186,7 +246,7 @@ function setMacro(value){
  }
  $('lens').setAttribute('aria-pressed',String(value))
  document.body.classList.toggle('macro',value)
- $('focusHint').textContent=value?'轻点对焦':mode==='forest'?'轻点识树':'拖云送风 · 松手停驻'
+ $('focusHint').textContent=value?'轻点对焦':hint()
  panel(value);request()
 }
 $('lens').onclick=()=>setMacro(!macro)
@@ -234,9 +294,28 @@ function setSpin(value){
  $('spin').querySelector('span').textContent=value?'停止旋转':'自动旋转'
  request()
 }
+$('approach').onclick=()=>{
+ if(macro)setMacro(false)
+ if(portrait)overview()
+ else reset()
+}
 function reset(){
+ if(!atGate){overview();return}
+ if(macro)setMacro(false)
+ frameGate(true)
+ setSpin(false);targetYaw=yaw=gateYaw;targetTilt=tilt=gateTilt;targetZoom=zoom=1
+ goalOffset.set(0,0);offset.copy(goalOffset)
+ request()
+}
+function overview(){
+ const fromGate=portrait
+ frameGate(false)
  goalOffset.set(0,0)
- setSpin(false);targetYaw=Math.round(yaw/TAU)*TAU;targetTilt=macro?+$('angle').value*Math.PI/180:home;targetZoom=macro?1.035:1
+ setSpin(false);targetYaw=Math.round((yaw-heading())/TAU)*TAU+heading();targetTilt=macro?+$('angle').value*Math.PI/180:home;targetZoom=macro?1.035:1
+ if(fromGate){
+  // Switch projections at the overview pose, above the ground plane.
+  yaw=targetYaw;tilt=targetTilt;zoom=targetZoom;offset.copy(goalOffset)
+ }
  optics.focus.set(.5,mode==='trees'?.55:.39)
 }
 $('reset').onclick=reset
@@ -323,14 +402,14 @@ canvas.onpointermove=e=>{
   return
  }
  if(d)targetZoom=clamp(targetZoom*distance()/d,.62,mode==='forest'?3.2:2.5)
- else if((e.shiftKey||e.buttons===2)&&mode==='forest'){
+ else if((e.shiftKey||e.buttons===2)&&(mode==='forest'||atGate&&!portrait)){
   const unit=(camera.top-camera.bottom)/camera.zoom/innerHeight
   goalOffset.x=clamp(goalOffset.x-(e.clientX-p.clientX)*unit,-7,7)
   goalOffset.y=clamp(goalOffset.y+(e.clientY-p.clientY)*unit,-5,5)
  }
  else{
   targetYaw-=(e.clientX-p.clientX)*5/min(innerWidth,innerHeight)
-  targetTilt=clamp(targetTilt+(e.clientY-p.clientY)*.004,macro?.419:(mode==='trees'?0:.408),macro?1.222:1.25)
+  targetTilt=clamp(targetTilt+(e.clientY-p.clientY)*.004,macro?.419:(portrait?-.24:atGate?.045:mode==='trees'?0:.408),macro?1.222:1.25)
   syncTilt()
  }
  request()
@@ -345,14 +424,14 @@ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
  tap=null;pointers.delete(e.pointerId)
 }
 canvas.ondblclick=()=>animal.active?null:walk.active?walk.reset():reset
-canvas.oncontextmenu=e=>{if(mode==='forest')e.preventDefault()}
+canvas.oncontextmenu=e=>{if(mode==='forest'||atGate)e.preventDefault()}
 canvas.addEventListener('wheel',e=>{
  e.preventDefault()
  if(cloud.held)return
  if(animal.active){animal.zoom(Math.exp(clamp(e.deltaY,-160,160)*.00165));return}
  if(walk.active){walk.step(-clamp(e.deltaY*(e.deltaMode?18:1),-180,180)*.00027);return}
  const next=clamp(targetZoom*Math.exp(-clamp(e.deltaY*(e.deltaMode?18:1),-180,180)*.00145),.62,mode==='forest'?3.2:2.5)
- if(mode==='forest'){
+ if(mode==='forest'||atGate&&!portrait){
   if(next>targetZoom&&next>1){
    const units=(camera.top-camera.bottom)*zoom/camera.zoom/innerHeight*(1/max(1,targetZoom)-1/next)
    goalOffset.x=clamp(goalOffset.x+(e.clientX-innerWidth*.5)*units,-7,7)
@@ -376,7 +455,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')walk.step(-.025)
   return
  }
- if(e.target.tagName==='INPUT'&&!['KeyW','KeyA','KeyS','KeyD'].includes(e.code))return
+ if(e.target.tagName==='INPUT'&&!(seasons.contains(e.target)&&e.key==='Home')&&!['KeyW','KeyA','KeyS','KeyD'].includes(e.code))return
  if(cloud.held)return
  if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)cloud.reset()
  if(e.key==='Home')reset()
@@ -390,7 +469,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft')targetYaw+=.15
  if(e.key==='ArrowRight')targetYaw-=.15
  if(e.key==='ArrowUp')targetTilt=min(1.25,targetTilt+.09)
- if(e.key==='ArrowDown')targetTilt=max(mode==='trees'?0:.408,targetTilt-.09)
+ if(e.key==='ArrowDown')targetTilt=max(portrait?-.24:atGate?.045:mode==='trees'?0:.408,targetTilt-.09)
  if(macro){targetTilt=clamp(targetTilt,.419,1.222);syncTilt()}
 })
 window.addEventListener('resize',resize)

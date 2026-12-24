@@ -208,3 +208,5 @@ dialog::backdrop{background:#162e25a1;backdrop-filter:blur(5px)}
  #world iframe{height:calc(100% - 44px)}
  .actions button{font-size:13px}.info{padding:16px 19px}
 }
+.landscape .hit[href^="#scene/shrine"] .picture{background:white}
+.landscape .hit[href^="#scene/shrine"] img{object-fit:contain}

@@ -33,10 +33,35 @@ export function treeRow({id,x=0,z=0,...options}){
 export const grove=planting.map(treeRow)
 const twins=['tree.silver-birch','tree.pine']
 const meadow=['plant.aster','plant.lupine','nature.boulder','nature.shale','nature.brook']
+// All four seasons share the same planting and camera.
+export function shrinePlan(){
+ const grove=[
+  [-4.89,-1.96,9.28,1.92,624],[-4.12,-3.12,11.49,2.15,929],
+  [-1.82,-3.62,13.46,2.13,1047],[1.59,-3.82,11.59,2.11,541],
+  [3.88,-2.74,9.81,2.12,121]
+ ].map(([x,z,canopy,radius,seed])=>({id:'tree.longleaf',x,z,params:{canopy,radius,seed,density:.87}}))
+ const props=[
+  ['shrine.stairs',0,0,0],['shrine.gate',0,1.55,-.74],
+  ['shrine.fox',.05,1.55,.304],['shrine.lantern',-2.08,.51,2.69],['shrine.lantern',2.04,.51,2.69]
+ ].map(([id,x,y,z])=>({id,x,y,z}))
+ const borders=[
+  ['tree.maple',-.55,-3.14,{height:2.88,radius:1.13,seed:340}],
+  ['tree.silver-birch',-5.12,.35,{width:.88,tall:.94}],
+  ['tree.maple',-.77,-3.87,{height:5.28,radius:2.05,seed:225}],
+  ['tree.pine',5.12,.06,{width:.94,tall:1.09}],
+  ['tree.maple',3.32,1.79,{height:4.07,radius:1.18,seed:87}],
+  ['nature.boulder',3.42,4.42,{width:.87,tall:.66}],['nature.boulder',-3.98,3.34,{width:.82,tall:.64,seed:244}],
+  ['nature.shale',-2.63,5.04,{}],['nature.shale',1.37,4.92,{seed:894}]
+ ].map(([id,x,z,params])=>({id,x,z,params}))
+ return [...grove,...props,...borders]
+}
 export const scenes=[
  {id:'forest',name:'秋日森径',en:'Autumn Woodland',refs:[...new Set(planting.map(p=>p.id)),'plant.tuft','plant.sorrel','plant.fern','plant.rosette','animal.wolf','sky.cloud'],note:'沿小路漫步，跟随白狼探索昼夜变化的森林。'},
  {id:'camp',name:'溪畔营地',en:'Creekside Camp',refs:[...twins,...meadow,'camp.tent','camp.fire','sky.cloud'],note:'帐篷旁的篝火、树间的灯串与缓流的溪水。'},
  {id:'trees',name:'风格化的树',en:'Birch & Pine',refs:[...twins,'sky.cloud'],note:'旋转观察白桦与青松的枝层、叶色和迎风姿态。'},
- {id:'meadow',name:'溪石与草',en:'Stream Meadow',refs:[...meadow,'sky.cloud'],note:'沿溪岸观察草叶、苔石和水面笔触。'}
+ {id:'meadow',name:'溪石与草',en:'Stream Meadow',refs:[...meadow,'sky.cloud'],note:'沿溪岸观察草叶、苔石和水面笔触。'},
+ {id:'shrine',name:'四季山门',en:'Four Seasons Gate',
+  refs:[...new Set(shrinePlan().map(a=>a.id)),'plant.fern','plant.tuft','plant.lupine','plant.aster'],
+  note:'立在石阶前，看春花、夏荫、秋枫和冬雪。'}
 ]
 export const sceneById=Object.fromEntries(scenes.map(s=>[s.id,s]))

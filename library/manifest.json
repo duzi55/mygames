@@ -9,9 +9,23 @@
     "animal": "动物",
     "nature": "山石与水",
     "camp": "露营",
-    "sky": "天气"
+    "sky": "天气",
+    "shrine": "山门建筑"
   },
   "parameters": {
+    "canopy": {
+      "label": "树梢高度",
+      "min": 8,
+      "max": 16,
+      "step": 0.1,
+      "unit": "m"
+    },
+    "green": {
+      "label": "青绿叶色",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    },
     "seed": {
       "label": "生成种子",
       "min": 1,
@@ -131,7 +145,8 @@
       "thumbnail": "library/thumbs/tree.pine.webp",
       "usedBy": [
         "camp",
-        "trees"
+        "trees",
+        "shrine"
       ]
     },
     {
@@ -152,7 +167,8 @@
       "thumbnail": "library/thumbs/tree.silver-birch.webp",
       "usedBy": [
         "camp",
-        "trees"
+        "trees",
+        "shrine"
       ]
     },
     {
@@ -215,7 +231,8 @@
       "form": "broad",
       "thumbnail": "library/thumbs/tree.maple.webp",
       "usedBy": [
-        "forest"
+        "forest",
+        "shrine"
       ]
     },
     {
@@ -422,7 +439,8 @@
       "version": 1,
       "thumbnail": "library/thumbs/plant.fern.webp",
       "usedBy": [
-        "forest"
+        "forest",
+        "shrine"
       ]
     },
     {
@@ -460,7 +478,8 @@
       "version": 1,
       "thumbnail": "library/thumbs/plant.tuft.webp",
       "usedBy": [
-        "forest"
+        "forest",
+        "shrine"
       ]
     },
     {
@@ -499,7 +518,8 @@
       "thumbnail": "library/thumbs/plant.aster.webp",
       "usedBy": [
         "camp",
-        "meadow"
+        "meadow",
+        "shrine"
       ]
     },
     {
@@ -519,7 +539,8 @@
       "thumbnail": "library/thumbs/plant.lupine.webp",
       "usedBy": [
         "camp",
-        "meadow"
+        "meadow",
+        "shrine"
       ]
     },
     {
@@ -556,7 +577,8 @@
       "thumbnail": "library/thumbs/nature.boulder.webp",
       "usedBy": [
         "camp",
-        "meadow"
+        "meadow",
+        "shrine"
       ]
     },
     {
@@ -575,7 +597,8 @@
       "thumbnail": "library/thumbs/nature.shale.webp",
       "usedBy": [
         "camp",
-        "meadow"
+        "meadow",
+        "shrine"
       ]
     },
     {
@@ -728,6 +751,106 @@
         "trees",
         "meadow"
       ]
+    },
+    {
+      "id": "tree.longleaf",
+      "category": "tree",
+      "name": "高干羽叶树",
+      "en": "High Canopy",
+      "group": "阔叶树",
+      "kind": "longleaf",
+      "defaults": {
+        "canopy": 11,
+        "radius": 2.4,
+        "density": 1,
+        "green": 0,
+        "seed": 4141,
+        "wind": 0.3
+      },
+      "version": 1,
+      "source": "presets/风格化的树/longleaf.js",
+      "thumbnail": "library/thumbs/tree.longleaf.webp",
+      "usedBy": [
+        "shrine"
+      ]
+    },
+    {
+      "id": "shrine.gate",
+      "category": "shrine",
+      "name": "唐破风山门",
+      "en": "Gabled Gate",
+      "group": "门楼",
+      "kind": "shrine",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1,
+        "seed": 219
+      },
+      "version": 1,
+      "source": "src/shrine-kit.js",
+      "thumbnail": "library/thumbs/shrine.gate.webp",
+      "usedBy": [
+        "shrine"
+      ]
+    },
+    {
+      "id": "shrine.stairs",
+      "category": "shrine",
+      "name": "双层苔石阶",
+      "en": "Mossy Steps",
+      "group": "铺地",
+      "kind": "shrine",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1,
+        "seed": 219
+      },
+      "version": 1,
+      "source": "src/shrine-kit.js",
+      "thumbnail": "library/thumbs/shrine.stairs.webp",
+      "usedBy": [
+        "shrine"
+      ]
+    },
+    {
+      "id": "shrine.lantern",
+      "category": "shrine",
+      "name": "木格石灯",
+      "en": "Path Lantern",
+      "group": "灯具",
+      "kind": "shrine",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1
+      },
+      "version": 1,
+      "source": "src/shrine-kit.js",
+      "thumbnail": "library/thumbs/shrine.lantern.webp",
+      "usedBy": [
+        "shrine"
+      ]
+    },
+    {
+      "id": "shrine.fox",
+      "category": "shrine",
+      "name": "石狐",
+      "en": "Fox Guardian",
+      "group": "石雕",
+      "kind": "shrine",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1
+      },
+      "version": 1,
+      "source": "src/shrine-kit.js",
+      "thumbnail": "library/thumbs/shrine.fox.webp",
+      "usedBy": [
+        "shrine"
+      ]
     }
   ],
   "scenes": [
@@ -802,6 +925,29 @@
       ],
       "note": "沿溪岸观察草叶、苔石和水面笔触。",
       "thumbnail": "library/thumbs/meadow.webp"
+    },
+    {
+      "id": "shrine",
+      "name": "四季山门",
+      "en": "Four Seasons Gate",
+      "refs": [
+        "tree.longleaf",
+        "shrine.stairs",
+        "shrine.gate",
+        "shrine.fox",
+        "shrine.lantern",
+        "tree.maple",
+        "tree.silver-birch",
+        "tree.pine",
+        "nature.boulder",
+        "nature.shale",
+        "plant.fern",
+        "plant.tuft",
+        "plant.lupine",
+        "plant.aster"
+      ],
+      "note": "立在石阶前，看春花、夏荫、秋枫和冬雪。",
+      "thumbnail": "library/thumbs/shrine.webp"
     }
   ],
   "planting": [

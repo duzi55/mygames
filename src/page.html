@@ -142,6 +142,30 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
 }
 @media(pointer:coarse){#instructions span{display:none}#instructions b{display:inline}}
 @media(max-height:550px) and (min-width:620px){.woodland:not(.walking):not(.following) .outings{bottom:7px}}
+#approach,.atGate footer{display:none}
+.atGate #approach{display:block;position:fixed;bottom:calc(var(--bottom) + 8px);left:50%;transform:translateX(-50%);font:600 16px var(--serif);letter-spacing:.13em;white-space:nowrap;border-radius:20px;padding:10px 16px;background:#ffffffed}
+.atGate:has(#approach[aria-pressed=true]) :is(.brand,.weather,.tools,.camera),.atGate.closeup :is(.brand,.weather,.tools,.camera){background:#fffef7ec;border-radius:16px;box-shadow:0 0 0 6px #fffef7ec}
+@media(min-aspect-ratio: 6/5){
+ .atGate #approach{left:var(--pad);bottom:calc(var(--bottom) + 68px);transform:none;padding:9px}
+}
+@media(max-width:560px){
+ .atGate #approach{font-size:14px;padding:10px}
+ .atGate .tools{gap:5px}
+ .atGate #lens b,.atGate .weather span{display:none}
+}
+@media(max-width:375px){.atGate #approach{bottom:calc(var(--bottom) + 58px)}}
+#seasons{display:none;position:fixed;right:var(--pad);top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 78px);padding:4px;gap:2px;z-index:3;border-radius:28px;background:#fffef9f5;box-shadow:0 0 0 1px #473c2119,0 3px 12px #1b261612}
+.atGate #seasons{display:flex}
+#seasons label{position:relative;cursor:pointer}
+#seasons input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%}
+#seasons span{display:grid;place-items:center;color:var(--tint);border-radius:50%;width:36px;height:36px;font:600 16px var(--serif)}
+#seasons label:hover span{background:#edece5}
+#seasons input:checked+span{background:var(--tint);color:white}
+#seasons input:focus-visible+span{outline:2px solid var(--tint);outline-offset:2px}
+@media(max-width:650px),(max-height:550px){
+ #seasons{top:calc(max(20px,env(safe-area-inset-top)) + 70px)}
+ #seasons span{height:33px;width:33px;font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -160,12 +184,18 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
 <path stroke="#a0b08b" stroke-width="1.8" d="M5 52l18 1m7 1 26-2"/>
 </svg>
 <div class="title"><h1 id="name">溪畔营地</h1><small id="sub">CREEKSIDE CAMP</small>
-<select aria-label="选择场景" id="mode"><option value="forest">秋日森径</option><option value="camp">溪畔营地</option><option value="trees">风格化的树</option><option value="meadow">溪石与草</option></select></div>
+<select aria-label="选择场景" id="mode"><option value="forest">秋日森径</option><option value="camp">溪畔营地</option><option value="trees">风格化的树</option><option value="meadow">溪石与草</option><option value="shrine">四季山门</option></select></div>
 </header>
 <label class="weather">风力
 <input id="wind" type="range" min="0" max="100" value="30" aria-label="风力">
 <output id="strength" for="wind">30%</output>
 </label>
+<div id="seasons" role="radiogroup" aria-label="山门季节">
+<label style="--tint:#a14c63"><input type="radio" name="season" value="spring"><span>春</span></label>
+<label style="--tint:#346451"><input type="radio" name="season" value="summer"><span>夏</span></label>
+<label style="--tint:#a34f22"><input type="radio" name="season" value="autumn" checked><span>秋</span></label>
+<label style="--tint:#466883"><input type="radio" name="season" value="winter"><span>冬</span></label>
+</div>
 <div id="day">
 <svg id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
 <svg id="moon" viewBox="0 0 24 24"><path d="M20 16A10 10 0 0 1 9 3a9.6 9.6 0 1 0 11 13Z"/></svg>
@@ -199,6 +229,7 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
 <button id="pause" title="暂停动效" aria-label="暂停动效"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.4"/></svg></button>
 <button id="reset" title="重置视角" aria-label="重置视角"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4.4 10a8.1 8.1 0 1 1 .7 6.4"/></svg></button>
 </div>
+<button id="approach" aria-pressed="false">阶前仰望</button>
 <div class="outings">
 <button id="wolf" title="松手后白狼会自己探索，按 WASD 接管">
 <svg viewBox="0 0 46 46" aria-hidden="true">

@@ -11,6 +11,7 @@ const html=read('src/page.html','utf8')
 const compiled=await source('src/main.js')
 const demo=html.replace('<!--app-->',()=>'<script>'+compiled+'</script>')+notices[0]
 writeFileSync('demo.html',demo)
+writeFileSync('shrine.html',demo.replace('<body>','<body data-preset="shrine">'))
 writeFileSync('presets/风格化的树/风格化的树.html',demo.replace('<body>','<body data-preset="trees">'))
 const data=(file,type='image/webp')=>'data:'+type+';base64,'+read(file,'base64')
 const thumbs=Object.fromEntries(readdirSync('library/thumbs').filter(f=>f.endsWith('.webp')).map(f=>[f.slice(0,-5),data('library/thumbs/'+f)]))

@@ -1,9 +1,10 @@
 // Stable references are independent of labels and gallery order. Shared by
 // the HTML catalogue, Three.js builders, scene plans and offline exports.
 export const categories = {
- tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气'
+ tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气',shrine:'山门建筑'
 }
 export const fields = {
+ canopy:['树梢高度',8,16,.1,'m'],green:['青绿叶色',0,1,1],
  seed:['生成种子',1,999999,1], height:['树高',1.2,9,.01,'m'], radius:['冠幅半径',.25,2.8,.01,'m'],
  density:['枝叶密度',.45,1.45,.05], fruit:['挂果量',0,72,1,'颗'],
  width:['横向比例',.6,1.45,.05], tall:['纵向比例',.6,1.4,.05], count:['簇数',1,45,1],
@@ -50,6 +51,12 @@ for(const [id,name,en,file] of [
  ['logs','木柴堆','Lumber','resource_lumber'],['pail','小水桶','Water Bucket','bucket_water']
 ]) add('camp.'+id,name,en,'木制道具','gltf',{width:1,tall:1,depth:1},{file,license:'CC0 1.0',author:'Kay Lousberg'})
 add('sky.cloud','流云','Drifting Cloud','云雾','cloud',{width:1,tall:1,seed:21973})
+add('tree.longleaf','高干羽叶树','High Canopy', '阔叶树','longleaf',
+ {canopy:11,radius:2.4,density:1,green:0,seed:4141,wind:.3},{source:'presets/风格化的树/longleaf.js'})
+for(const [key,name,en,group] of [
+ ['gate','唐破风山门','Gabled Gate','门楼'],['stairs','双层苔石阶','Mossy Steps','铺地'],
+ ['lantern','木格石灯','Path Lantern','灯具'],['fox','石狐','Fox Guardian','石雕']
+]) add('shrine.'+key,name,en,group,'shrine',{width:1,tall:1,depth:1,...(['gate','stairs'].includes(key)?{seed:219}:{})},{source:'src/shrine-kit.js'})
 export const assets=all
 export const byId=Object.fromEntries(all.map(a=>[a.id,a]))
 export function recipe(id,overrides={}){
