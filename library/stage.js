@@ -1,0 +1,99 @@
+import * as T from 'three'
+import {createAsset} from './create.js'
+import {byId} from './catalog.js'
+import {wind,clock} from '../presets/风格化的树/wind.js'
+const TAU=2*Math.PI
+// Painterly ground contact, generated in the same coordinates as the specimen.
+function foot(size,isTree){
+ const c=document.createElement('canvas');c.width=600;c.height=400
+ const g=c.getContext('2d')
+ let seed=565
+ const r=()=>((seed=1664525*seed+1013904223>>>0)/4294967296)
+ const mark=(x,y,w,h,a,color)=>{
+  g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,a,0,TAU);g.fill()
+ }
+ if(isTree){
+  for(let i=0;i<1250;i++){
+   const a=r()*TAU,d=Math.pow(r(),.68)*(.833+.06*Math.cos(a*5)+.09*Math.cos(a*3))*(r()*.44+.65)
+   const x=283+d*243*Math.cos(a),y=195+d*202*Math.sin(a)
+   g.globalAlpha=.89-.58*d
+   const col=['#57764a','#99a23e','#c4b764','#415a35','#b4b454','#789048','#e6ba58','#8f9b44','#9ba155'][Math.floor(r()*9)]
+   mark(x,y,3+r()*27,2+r()*18,2*r()-1,col)
+  }
+  for(let i=0;i<75;i++){
+   const x=r()*430+73,y=r()*180+100
+   if(Math.abs(x-300)+Math.abs(y-200)>224)continue
+   mark(x,y,4+r()*9,3+r()*4,r()-.5,r()<.5?'#d46f2f':'#eeb84c')
+  }
+ }
+ g.globalAlpha=isTree?.64:1
+ const shadow=g.createRadialGradient(0,0,0,0,0,1)
+ shadow.addColorStop(0,isTree?'#1f382bbd':'#362c2261');shadow.addColorStop(1,'#39382000')
+ g.translate(327,198);g.scale(254,144);g.fillStyle=shadow;g.fillRect(-1,-1,2,2)
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ const mesh=new T.Mesh(new T.PlaneGeometry(size,size*(isTree?1.16:.78)),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+ mesh.rotation.x=-Math.PI/2
+ return mesh
+}
+export function stage(canvas){
+ const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})
+ const camera=new T.OrthographicCamera(-1,1,1,-1,.01,150)
+ const scene=new T.Scene()
+ let model,pad,scale=1,base,focus,az,tilt,zoom,spin=false,time=0
+ let width=1,height=1
+ function resize(w,h){
+  width=w;height=h
+  renderer.setSize(w,h,false)
+ }
+ function reset(){
+  az=base.yaw;tilt=base.pitch;zoom=1
+ }
+ function clear(){
+  if(pad){scene.remove(pad);pad.geometry.dispose();pad.material.map.dispose();pad.material.dispose();pad=null}
+  model?.dispose()
+ }
+ let version=0
+ async function show(id,params={},keep=false){
+  const v=++version
+  const next=await createAsset(id,params)
+  if(v!==version){next.dispose();return}
+  clear();model=next
+  const {root,bounds}=model,a=byId[id],tree=a.category==='tree'
+  scene.add(root)
+  const dim=bounds.getSize(new T.Vector3())
+  const views={wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.34],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
+  const [yaw,pitch]=views[a.kind]||[0,.156]
+  base={yaw,pitch}
+  if(!keep)reset()
+  const h=dim.y*Math.cos(pitch)+dim.z*Math.sin(pitch)
+  scale=tree?Math.max(dim.y*1.13,dim.x*.94):Math.max(h,dim.x*.89,dim.z*.66)*1.19
+  if(a.kind==='wolf')scale=2.24
+  if(a.kind==='gltf')scale=Math.max(scale,Math.hypot(dim.x,dim.z)*1.04)
+  if(a.kind==='fire')scale=1.53
+  if(a.kind==='water')scale=11.4
+  if(a.kind==='plant')scale*=1.06
+  focus=bounds.getCenter(new T.Vector3())
+  if(tree)focus.y*=.97
+  if(a.kind==='fire')focus.set(0,.47,0)
+  if(!['water','cloud'].includes(a.kind)){
+   pad=foot(tree?Math.min(dim.y*.77,dim.x*1.18):Math.max(dim.x,dim.z)*1.45,tree)
+   if(tree)pad.position.y=.018
+   scene.add(pad)
+  }
+  wind.value=model.recipe.params.wind??.3
+  time=0;draw(0)
+ }
+ function draw(dt){
+  if(!model)return
+  time+=dt;clock.value=time
+  if(spin)az+=dt*.47
+  const aspect=width/height
+  camera.top=scale*.5/zoom*Math.max(1,1.12/aspect)
+  camera.bottom=-camera.top;camera.right=aspect*camera.top;camera.left=-camera.right
+  camera.position.set(Math.sin(az)*Math.cos(tilt),Math.sin(tilt),Math.cos(az)*Math.cos(tilt)).multiplyScalar(22).add(focus)
+  camera.lookAt(focus);camera.updateProjectionMatrix()
+  model.update?.(time,camera)
+  renderer.render(scene,camera)
+ }
+ return {show,resize,draw,reset,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){version++;clear();renderer.dispose();renderer.forceContextLoss()}}
+}

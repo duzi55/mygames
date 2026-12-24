@@ -1,0 +1,128 @@
+import * as T from 'three'
+import {light,lightGLSL,occlusionVertex,occlusionFragment} from './light.js'
+import {clock,breeze,wind,gust} from './wind.js'
+export const V=(...a)=>new T.Vector3(...a), C=c=>new T.Color(c)
+export const {sin,cos,pow,sqrt,abs,floor,exp,min,max}=Math, TAU=2*Math.PI
+let seed=369621
+export function resetSeed(n=369621){seed=n}
+export function r(a=0,b=1){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return a+(b-a)*seed/4294967296}
+export const choose=a=>a[floor(r(0,a.length))], sat=x=>max(0,min(x,1))
+export const sun=V(-.88,.65,.22).normalize()
+export function palette(str){
+ const cols=str.split(' ').map(s=>C('#'+s))
+ return t=>{const x=sat(t)*(cols.length-1.00001),i=floor(x);return cols[i].clone().lerp(cols[i+1],x-i)}
+}
+export let scene=new T.Scene()
+// Original painters batch into a shared target. Scope the synchronous draw
+// pass so standalone assets never leave meshes or random state in a scene.
+export function capture(target,draw){
+ const saved={scene,seed,base,treeIndex,keep,rock}
+ if(pos.length)throw Error('请先完成当前几何批次')
+ scene=target
+ try{return draw()}
+ finally{
+  ;({scene,seed,base,treeIndex,keep,rock}=saved)
+  draftIds.length=pos.length=colors.length=flex.length=0
+ }
+}
+// In a perspective view, layer distant pigments towards warm paper.
+export const air={value:0}
+export const depthTint=`
+ ${lightGLSL}
+ vec3 aerial(vec3 c){
+  float z=1./gl_FragCoord.w;
+  float amount=air*(.235*smoothstep(1.4,10.,z)+.339*smoothstep(6.,19.,z));
+  return mix(c,mix(vec3(.18,.28,.41),vec3(.99,.939,.79),sky.x),amount);
+ }
+`
+const pos=[],colors=[],draftIds=[],flex=[]
+// Branch batches use the otherwise unused blade-flex slot as a tree index.
+let treeIndex=null
+export function branchOwner(index){treeIndex=index}
+let base=null
+export function stem(y=null){base=y}
+export function heightAt(p){return base===null?0:max(0,p.y-base)}
+let keep=true,rock=false
+export function mineral(on){rock=on}
+export function retain(v){keep=v}
+export function tri(a,b,c,col,colB=col,colC=col){
+ if(keep){const i=pos.length/3;draftIds.push(i,i+1,i+2)}
+ if(treeIndex!==null)flex.push(treeIndex,treeIndex,treeIndex)
+ else if(rock)flex.push(-1,-1,-1)
+ else flex.push(heightAt(a),heightAt(b),heightAt(c))
+ pos.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z)
+ colors.push(col.r,col.g,col.b,colB.r,colB.g,colB.b,colC.r,colC.g,colC.b)
+}
+export function solids(branches=false){
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setAttribute('flex',new T.Float32BufferAttribute(flex,1))
+ const mat=new T.ShaderMaterial({
+  side:T.DoubleSide,uniforms:{...light,air,seconds:clock,windPower:wind,gustPoint:gust},
+  vertexShader:`
+   ${branches?occlusionVertex:''}
+   attribute vec3 color;
+   attribute float flex;
+   varying vec3 ink;varying float stone;varying vec3 world;
+   ${breeze}
+   void main(){
+    vec3 p=(modelMatrix*vec4(position,1.)).xyz;
+    ink=color;world=p;stone=flex<0.?1.:0.;
+    ${branches?'hideTree=transmission[int(flex)];p+=treeBend(p);':`if(flex>0.){
+     p+=bladeBend(p,flex);
+     ink*=1.+clamp(flex*2.,0.,1.)*.105*(windPower*currentAt(p)+puff(p));
+    }`}
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`
+   ${depthTint}
+   ${branches?occlusionFragment:''}
+   ${branches?`
+    float seed(vec2 uv){vec3 p=fract(uv.xyx*vec3(.1031,.103,.0973));p+=dot(p,p.yzx+33.3);return fract((p.x+p.y)*p.z);}
+    float grain(vec2 uv){
+     vec2 p=floor(uv),f=smoothstep(vec2(0.),vec2(1.),fract(uv));
+     return mix(mix(seed(p),seed(p+vec2(1,0)),f.x),mix(seed(p+vec2(0,1)),seed(p+1.),f.x),f.y);
+    }`:''}
+
+   varying vec3 ink;varying float stone;varying vec3 world;
+   void main(){
+    ${branches?'revealWolf();':''}
+    gl_FragColor=vec4(illuminate(ink,world,0.,.68),1.);
+    #include <colorspace_fragment>
+    ${branches?`
+    if(air>.01){
+     vec2 bark=vec2(world.x*.71+world.z+.043*sin(4.*world.y+world.z),world.y);
+     float g=grain(bark*vec2(32.,5.))+grain(bark*vec2(12.,1.6))*.65;
+     float cut=floor(g*4.)/4.-.717;
+     gl_FragColor.rgb*=1.+air*(.42*cut-.16);
+    }`:''}
+    gl_FragColor.rgb=aerial(gl_FragColor.rgb);
+    if(stone>.5){
+     // Quantize value along the painted surface without following the triangulation.
+     vec3 c=gl_FragColor.rgb;
+     float v=dot(c,vec3(.28,.61,.11))*11.;
+     float aa=min(.18,.035+.45*fwidth(v));
+     float painted=floor(v)+smoothstep(.5-aa,.5+aa,fract(v));
+     gl_FragColor.rgb+=.72*(painted-v)/11.;
+    }
+   }`
+ })
+ const mesh=new T.Mesh(g,mat)
+ mesh.layers.enable(1)
+ const draft=new T.BufferGeometry()
+ draft.setAttribute('position',g.attributes.position);draft.setAttribute('color',g.attributes.color)
+ draft.setAttribute('flex',g.attributes.flex)
+ draft.setIndex(draftIds)
+ mesh.userData.draft=draft
+ mesh.userData.fixed=true;scene.add(mesh)
+ draftIds.length=0
+ pos.length=colors.length=flex.length=0
+}
+export function texture(size,draw){
+ const cvs=document.createElement('canvas')
+ cvs.width=cvs.height=size
+ draw(cvs.getContext('2d'),size)
+ const tex=new T.CanvasTexture(cvs)
+ return tex
+}

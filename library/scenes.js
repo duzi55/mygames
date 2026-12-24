@@ -1,0 +1,42 @@
+import {byId,recipe} from './catalog.js'
+// Planting plan, in world metres. Group related trees around the sides of
+// a winding clearing. The path remains visible through the lower branches.
+const layout=[
+ // Ridge behind the last turn
+ ['tree.blue-spruce',-8.55,-5.40,6.22,1.32],['tree.spruce',-6.35,-6.7,8.34,1.68],
+ ['tree.fir',-4.98,-7.67,5.82,1.05],['tree.larch',-2.68,-7.95,6.55,1.27],
+ ['tree.spruce',-.87,-8.29,3.9,.99],['tree.fir',1.9,-8.32,5.07,1.31],
+ ['tree.blue-spruce',3.72,-7.06,7.86,1.69],['tree.juniper',5.16,-6.38,4.76,.72],
+ ['tree.birch',7.71,-5.77,5.72,1.21],['tree.spruce',9.27,-4.61,5.63,1.30],
+ // A birch stand, an open glade, two solitary trees by the bends
+ ['tree.oak',-10.41,-1.89,4.64,1.99],['tree.ginkgo',-6.27,-1.28,5.94,1.89],
+ ['tree.birch',-4.34,-3.31,4.93,1.07],['tree.birch',-4.22,-2.1,3.59,.74],
+ ['tree.juniper',-3.35,-5.38,3.18,.56],['tree.maple',.18,-3.59,4.73,1.88],
+ ['tree.black-pine',6.92,-2.81,4.44,1.77],['tree.larch',10.66,-.84,4.14,.96],
+ ['tree.cherry',3.46,-.12,3.92,1.56],['tree.spruce',1.96,-4.02,2.68,.66],
+ // Keep the path mouth open, frame it with two low groups
+ ['tree.maple',-5.06,3.47,4.87,2.35],['tree.juniper',-10.6,1.73,3.12,.61],
+ ['tree.juniper',-9.64,2.42,2.14,.45],['tree.blue-spruce',-7.76,5.19,2.84,.87],
+ ['tree.black-pine',-2.25,5.88,2.67,1.32],['tree.spruce',-1.52,2.05,2.27,.62],
+ ['tree.fir',7.17,2.66,6.20,1.61],['tree.oak',10.35,2.72,3.14,1.44],
+ ['tree.maple',6.58,5.94,2.61,1.42],['tree.ginkgo',2.23,7.42,1.83,.62],
+ ['tree.juniper',-3.82,6.87,1.56,.38],['tree.spruce',8.93,4.18,2.77,.73]
+]
+
+// This ordered batch preserves the original forest's planting and seed.
+export const planting=layout.map(([id,x,z,height,radius])=>({id,x,z,height,radius}))
+export function treeRow({id,x=0,z=0,...options}){
+ const entry=byId[id],params=recipe(id,options).params
+ if(entry.kind!=='tree')throw Error('不能批量种植 '+id)
+ return [entry.name,x,z,params.height,params.radius,{...params,id,form:entry.form,ownSeed:Object.hasOwn(options,'seed')}]
+}
+export const grove=planting.map(treeRow)
+const twins=['tree.silver-birch','tree.pine']
+const meadow=['plant.aster','plant.lupine','nature.boulder','nature.shale','nature.brook']
+export const scenes=[
+ {id:'forest',name:'秋日森径',en:'Autumn Woodland',refs:[...new Set(planting.map(p=>p.id)),'plant.tuft','plant.sorrel','plant.fern','plant.rosette','animal.wolf','sky.cloud'],note:'沿小路漫步，跟随白狼探索昼夜变化的森林。'},
+ {id:'camp',name:'溪畔营地',en:'Creekside Camp',refs:[...twins,...meadow,'camp.tent','camp.fire','sky.cloud'],note:'帐篷旁的篝火、树间的灯串与缓流的溪水。'},
+ {id:'trees',name:'风格化的树',en:'Birch & Pine',refs:[...twins,'sky.cloud'],note:'旋转观察白桦与青松的枝层、叶色和迎风姿态。'},
+ {id:'meadow',name:'溪石与草',en:'Stream Meadow',refs:[...meadow,'sky.cloud'],note:'沿溪岸观察草叶、苔石和水面笔触。'}
+]
+export const sceneById=Object.fromEntries(scenes.map(s=>[s.id,s]))

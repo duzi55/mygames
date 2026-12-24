@@ -1,0 +1,26 @@
+const paths={
+ grid:'<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>',
+ scenes:'<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><circle cx="8.1" cy="9.2" r="1.55"/><path d="m3 17 4.5-4 3 2.5 5.5-6 5.5 6"/>',
+ heart:'<path d="M12 20.6C9 18.3 2.3 14 2.3 8.6A5.25 5.25 0 0 1 12 5.9a5.25 5.25 0 0 1 9.7 2.7c0 5.4-6.7 9.7-9.7 12Z"/>',
+ list:'<path d="M8.5 5H21M8.5 12H21M8.5 19H21M3 5h.6M3 12h.6M3 19h.6"/>',
+ search:'<circle cx="10.5" cy="10.5" r="7.45"/><path d="m16 16 5.5 5.5"/>',
+ tree:'<path d="M13.3 2 8.5 9h2l-4.3 5h2L4 19h17l-4-5h1.9l-3.6-5h2.2L13.3 2ZM13 19v3M6.4 6 2 12.4h2L1 17h2"/>',
+ plant:'<path d="M12 22v-8c0-5 3.2-8.7 10-9-1 7-3.7 9.4-10 9Zm0 4c-6.6.2-9-2.1-10-9 6.2 0 10.2 3.2 10 9Zm0 0 5-4.5m-5 8.2-4.8-4.1"/>',
+ animal:'<path d="M12 11c-2.5 0-6.8 5.1-6.8 7.3 0 2.5 2.3 3.3 4.3 2.4 2.1-.8 2.9-.8 5 0 2 .9 4.4.1 4.4-2.4C18.9 16 14.5 11 12 11Z"/><ellipse cx="8.5" cy="5.7" rx="1.8" ry="2.8" transform="rotate(-10 8 6)"/><ellipse cx="15.5" cy="5.7" rx="1.8" ry="2.8" transform="rotate(10 15 6)"/><ellipse cx="3.5" cy="10.5" rx="1.6" ry="2.4" transform="rotate(-25 4 11)"/><ellipse cx="20.5" cy="10.5" rx="1.6" ry="2.4" transform="rotate(25 21 11)"/>',
+ nature:'<path d="m2 16 6.1-11L15 16H2Zm10.2-4.8L16 6l6 10h-4m-12-7 2.5 1.5 1.7-1.6M2 20q2.5-1.6 5 0t5 0 5 0 5 0"/>',
+ camp:'<path d="m10 3 11 17H3L14 3m-6 17 4-7 4 7"/>',
+ sky:'<path d="M6 18a4.3 4.3 0 0 1 0-8.6 6.2 6.2 0 0 1 12.3 1A3.8 3.8 0 0 1 18 18Z"/>',
+ all:'<path d="M12 2 1.8 7.4 12 13 22.2 7.4 12 2Zm-10 10 10 5.5L22 12M2 16.6 12 22l10-5.4"/>',
+ copy:'<rect x="8.5" y="8" width="12.5" height="13.5" rx="2.3"/><path d="M15.5 5V4.8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h.5"/>',
+ sort:'<path d="M8 20V4L4 8m12-4v16l4-4"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 5 7 7-7 7"/>',arrow:'<path d="M3 12h17m-7-7 7 7-7 7"/>',
+ left:'<path d="M21 12H4m7 7-7-7 7-7"/>',x:'<path d="M5 5l14 14M19 5 5 19"/>',
+ reset:'<path d="M3.5 3.5V10H10M3.8 10a8.5 8.5 0 1 1 1 7"/>',
+ dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h0m0 8h0m4-4h0m4 4h0m0-8h0"/>',
+ download:'<path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/>',
+ rotate:'<path d="M6 9.2C-1 10.8 1.2 16 12 16s13-5.2 6-6.8M9 13l3 3-3 3m-1-7 4-8 4 8z"/>',
+ cube:'<path d="m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10M7.5 4.5l9 5"/>',
+ check:'<path d="m4 12 5 5L20 6"/>',leaf:'<path d="M4 21 15 10M6 19C1 9 11 5 21 3c-2 10-3 19-15 16Z"/>',
+ pause:'<path stroke-width="3" d="M8 5v14m8-14v14"/>',play:'<path d="m6 4 13 8-13 8Z"/>'
+}
+export const icon=(key,size=20)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[key]+'</svg>'

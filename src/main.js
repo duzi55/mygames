@@ -1,0 +1,392 @@
+import {sceneById} from '../library/scenes.js'
+import {roam} from './roam.js'
+import {light} from '../presets/风格化的树/light.js'
+import {sundial} from './day.js'
+import * as T from 'three'
+import {scene,solids,sin,cos,min,max,resetSeed,TAU} from '../presets/风格化的树/common.js'
+import {trees,paint} from '../presets/风格化的树/trees.js'
+
+import {pathCamera} from './walk.js'
+import {forest} from './grove.js'
+import {identify} from '../presets/风格化的树/forest.js'
+import {miniature} from './lens.js'
+import {cloudControl} from './cloud.js'
+import {camp} from './camp.js'
+import {clock,wind} from '../presets/风格化的树/wind.js'
+import {water} from './water.js'
+import {land,finishStrokes} from './land.js'
+
+const $=id=>document.getElementById(id)
+const canvas=$('view')
+const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
+if(!gl){$('message').hidden=false;throw Error('WebGL 2 unavailable')}
+const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
+const optics=miniature(renderer)
+let macro=false,originalTilt=0,originalZoom=1
+const camera=new T.OrthographicCamera(-5,5,4,-4,.1,80)
+const surfaces=[],bounds=new Map()
+const cloud=cloudControl(canvas,camera,bounds,request)
+const walk=pathCamera(request,camera)
+const day=sundial(request)
+const animal=roam(canvas,request)
+let lightCamp,flow,mode='camp'
+function loadScene(value){
+ if(animal.active)follow(false)
+ animal.attach(false)
+ if(walk.active)tour(false)
+ if(macro)setMacro(false)
+ mode=value
+ document.body.classList.toggle('woodland',mode==='forest')
+ for(const obj of scene.children.slice()){
+  scene.remove(obj)
+  obj.geometry.dispose()
+  obj.userData.full?.dispose();obj.userData.draft?.dispose()
+  obj.material.map?.dispose();obj.material.uniforms?.brush?.value.dispose()
+  obj.material.dispose();obj.dispose?.()
+ }
+ lightCamp=flow=null
+ resetSeed()
+ const pair=mode==='trees',meadow=mode==='meadow'
+ let brush
+ if(mode==='forest'){
+  const woodland=forest()
+  brush=woodland.brush;lightCamp=woodland.animate
+ }else brush=meadow?paint():trees(pair)
+ if(!pair&&mode!=='forest'){
+  resetSeed(82162)
+  land(meadow)
+  if(!meadow)lightCamp=camp()
+  finishStrokes(brush)
+  flow=water(!meadow,brush)
+  solids()
+ }
+ surfaces.length=0
+ for(const obj of scene.children)if(obj.userData.fixed)surfaces.push(obj)
+ bounds.clear()
+ for(const mesh of surfaces){
+  mesh.userData.full=mesh.geometry
+  const points=mesh.geometry.attributes.anchor||mesh.geometry.attributes.position
+  for(let i=0;i<points.count;i+=3){
+   const x=points.getX(i)+mesh.position.x,y=points.getY(i)+mesh.position.y,z=points.getZ(i)+mesh.position.z
+   const bin=Math.round(x*5)*128+Math.round(z*5)
+   const box=bounds.get(bin)
+   if(!box)bounds.set(bin,{x,z,lo:y,hi:y})
+   else {box.lo=min(y,box.lo);box.hi=max(y,box.hi)}
+  }
+ }
+ cloud.attach(value,brush)
+ day.attach(mode==='forest')
+ animal.attach(mode==='forest')
+ const {name:title,en}=sceneById[mode],sub=en.toUpperCase()
+ $('species').hidden=true
+ $('focusHint').textContent=mode==='forest'?'轻点识树':'拖云送风 · 松手停驻'
+ $('name').textContent=document.title=title
+ $('sub').textContent=sub
+ canvas.setAttribute('aria-label',title+'。拖云送风，松手停驻，按 C 召回云。拖动画面旋转，滚轮缩放，按 Home 键复位。')
+ $('mode').value=value
+ tilt=targetTilt=home=pair?.105:meadow?.73:mode==='forest'?.541:.475
+ yaw=targetYaw=0;zoom=targetZoom=1;slowFrames=0
+ offset.set(0,0);goalOffset.set(0,0)
+ setSpin(false);resize()
+}
+const offset=new T.Vector2(),goalOffset=new T.Vector2()
+let slowFrames=0,paused=false,elapsed=0
+const hints=document.querySelector('footer')
+const touch=matchMedia('(pointer:coarse)').matches
+if(touch)$('zoomHint').textContent='双指缩放'
+let home=.475,clamp=T.MathUtils.clamp
+let yaw=0,tilt=home,zoom=1,spin=false
+let targetYaw=0,targetTilt=home,targetZoom=1,frame=0,last=0
+function resize(){
+ const a=innerWidth/innerHeight
+ const h=mode==='forest'?max(21.8,28.7/a):mode==='trees'?max(8.48,10.25/a):max(12.35,15.65/a,innerHeight<530?13:0)
+ camera.left=-a*h/2;camera.right=a*h/2
+ camera.top=h/2;camera.bottom=-h/2
+ renderer.setPixelRatio(min(devicePixelRatio,2,Math.sqrt(3700000/(innerHeight*innerWidth))))
+ renderer.setSize(innerWidth,innerHeight,false)
+ request()
+}
+function request(){if(!frame)frame=requestAnimationFrame(render)}
+function render(now){
+ frame=0
+ const delta=max(0,(now-last)/1000),dt=min(.15,delta);last=now
+ if(!paused)elapsed+=min(.22,delta)
+ clock.value=elapsed
+ day.tick(paused?0:dt)
+ cloud.update(elapsed,dt,paused)
+ const walker=walk.active&&walk.update(dt)
+ const followCamera=mode==='forest'&&animal.update(paused?0:dt,elapsed,walker)
+ const night=(walk.active||animal.active)?light.sky.value.z:0
+ renderer.setClearColor(0x14233c,night)
+ if(walk.active||animal.active){
+  const eye=animal.active?followCamera:walker
+  lightCamp(elapsed,eye)
+  optics.render(scene,eye,0)
+  if(!paused)request()
+  return
+ }
+ const ease=1-Math.exp(-max(.008,dt)*19)
+ if(spin)targetYaw+=dt*.24
+ yaw+=(targetYaw-yaw)*ease
+ tilt+=(targetTilt-tilt)*ease
+ zoom+=(targetZoom-zoom)*ease
+ offset.lerp(goalOffset,ease)
+ const pending=offset.distanceTo(goalOffset)+Math.abs(targetYaw-yaw)+Math.abs(targetTilt-tilt)+Math.abs(targetZoom-zoom)>.00015
+ if(!pending){offset.copy(goalOffset);yaw=targetYaw;tilt=targetTilt;zoom=targetZoom}
+ const pitch=tilt+(mode==='trees'?0:.195)*max(0,-cos(yaw))**2*(1.34-tilt)
+ const h=cos(pitch),d=sin(pitch),dx=sin(yaw)*d,dz=cos(yaw)*d
+ let base=20,crown=-20
+ for(const cell of bounds.values()){
+  const z=cell.x*dx+cell.z*dz
+  base=min(base,h*cell.lo-z)
+  crown=max(crown,h*cell.hi-z)
+ }
+ const y=((base+crown)*.5+(mode==='forest'?-.33:mode==='trees'?.055:-.21))/h
+ const fit=mode==='trees'?1:min(1.027,(mode==='forest'?15.93:9.26)/(crown-base))
+ camera.position.set(22*cos(pitch)*sin(yaw),y+22*sin(pitch),22*cos(pitch)*cos(yaw))
+ camera.lookAt(0,y,0)
+ camera.translateX(offset.x);camera.translateY(offset.y)
+ camera.zoom=zoom*fit;camera.updateProjectionMatrix()
+ flow?.(elapsed);lightCamp?.(elapsed,camera)
+ const moving=pending||spin
+ if(moving&&delta>.067)slowFrames++
+ const draft=moving&&slowFrames>=3
+ for(const m of surfaces)m.geometry=(draft&&m.userData.draft)||m.userData.full
+ hints.style.opacity=zoom>1.06?'0':'1'
+ document.body.classList.toggle('closeup',zoom>1.15)
+ optics.render(scene,camera,macro?Number($('depth').value)/100:0)
+
+ if(!paused||moving)request()
+}
+const rangeFill=e=>e.style.setProperty('--fill',((e.value-e.min)/(e.max-e.min)*100)+'%')
+for(const e of document.querySelectorAll('input[type=range]')){
+ rangeFill(e);e.addEventListener('input',()=>rangeFill(e))
+}
+function panel(show){
+ $('panel').hidden=!show
+ $('settings').setAttribute('aria-expanded',String(show))
+}
+function setMacro(value){
+ if(value===macro)return
+ macro=value
+ setSpin(false)
+ if(value){
+  originalTilt=targetTilt;originalZoom=targetZoom
+  targetTilt=+$('angle').value*Math.PI/180
+  targetZoom=Math.max(1.035,zoom)
+  optics.focus.set(.5,mode==='trees'?.55:.39)
+ }else{
+  targetTilt=originalTilt;targetZoom=originalZoom
+ }
+ $('lens').setAttribute('aria-pressed',String(value))
+ document.body.classList.toggle('macro',value)
+ $('focusHint').textContent=value?'轻点对焦':mode==='forest'?'轻点识树':'拖云送风 · 松手停驻'
+ panel(value);request()
+}
+$('lens').onclick=()=>setMacro(!macro)
+$('settings').onclick=()=>{
+ if(!macro)setMacro(true)
+ else panel($('panel').hidden)
+}
+$('depth').oninput=()=>{$('blurValue').textContent=$('depth').value+'%';request()}
+$('angle').oninput=()=>{
+ targetTilt=+$('angle').value*Math.PI/180
+ $('angleValue').textContent=$('angle').value+'°'
+ request()
+}
+function syncTilt(){
+ if(!macro)return
+ $('angle').value=Math.round(targetTilt*180/Math.PI)
+ $('angleValue').textContent=$('angle').value+'°';rangeFill($('angle'))
+}
+function refocus(x,y){
+ optics.focus.set(x/innerWidth,1-y/innerHeight)
+ const mark=$('focusMark')
+ mark.style.left=x+'px';mark.style.top=y+'px'
+ mark.animate([{opacity:1,scale:1.3},{opacity:1,scale:1,offset:.32},{opacity:0,scale:1}],{duration:820})
+ request()
+}
+$('wind').oninput=()=>{
+ const v=Number($('wind').value)
+ wind.value=v/100
+ $('strength').textContent=v+'%'
+ $('wind').setAttribute('aria-valuetext',v?v+'%':'无风')
+ request()
+}
+$('pause').onclick=()=>{
+ paused=!paused
+ const title=paused?'播放动效':'暂停动效'
+ $('pause').title=title
+ $('pause').setAttribute('aria-label',title)
+ $('pause').querySelector('path').setAttribute('d',paused?'M7 4l12 8-12 8z':'M8 5v14M16 5v14')
+ last=performance.now();request()
+}
+function setSpin(value){
+ spin=value
+ $('spin').setAttribute('aria-pressed',String(value))
+ $('spin').setAttribute('aria-label',value?'停止旋转':'自动旋转')
+ $('spin').querySelector('span').textContent=value?'停止旋转':'自动旋转'
+ request()
+}
+function reset(){
+ goalOffset.set(0,0)
+ setSpin(false);targetYaw=Math.round(yaw/TAU)*TAU;targetTilt=macro?+$('angle').value*Math.PI/180:home;targetZoom=macro?1.035:1
+ optics.focus.set(.5,mode==='trees'?.55:.39)
+}
+$('reset').onclick=reset
+$('spin').onclick=()=>setSpin(!spin)
+const descriptions={
+ '红枫':'横展的朱红枝冠','白桦':'白色树皮与橙叶','银杏':'金黄的扇形树冠','冷杉':'尖梢直立，枝层平展','落叶松':'金色稀疏针叶',
+ '圆柏':'紧密的柱形树冠','栎树':'宽阔浑圆的树冠','山樱':'浅粉花簇','蓝杉':'蓝绿色针叶','云杉':'层叠的尖塔形树冠','黑松':'曲干与平展松枝'
+}
+let labelTimer
+function inspectTree(e){
+ const label=$('species')
+ const tree=identify({x:e.clientX*2/innerWidth-1,y:1-e.clientY*2/innerHeight},camera)
+ if(!tree)return
+ label.firstElementChild.textContent=tree
+ label.lastElementChild.textContent=descriptions[tree]
+ label.hidden=false
+ label.style.left=clamp(e.clientX,94,innerWidth-94)+'px'
+ label.style.top=clamp(e.clientY-25,86,innerHeight-45)+'px'
+ clearTimeout(labelTimer)
+ labelTimer=setTimeout(()=>{label.hidden=true},2900)
+}
+const pointers=new Map()
+let tap
+function distance(){
+ const [a,b]=pointers.values()
+ return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1
+}
+function follow(on){
+ if(mode!=='forest'||cloud.held)return
+ if(macro)setMacro(false)
+ if(walk.active)tour(false)
+ tap=null;pointers.clear()
+ for(const m of surfaces)m.geometry=m.userData.full
+ if(on&&paused)$('pause').click()
+ $('species').hidden=true
+ setSpin(false)
+ animal.open(on)
+}
+$('wolf').onclick=()=>follow(true)
+$('return').onclick=()=>follow(false)
+$('den').onclick=()=>animal.home()
+function tour(on){
+ if(on&&mode!=='forest'||cloud.held)return
+ if(macro)setMacro(false)
+ setSpin(false)
+ tap=null;pointers.clear()
+ for(const m of surfaces)m.geometry=m.userData.full
+ canvas.style.cursor=''
+ canvas.focus({preventScroll:true})
+ walk.open(on)
+}
+$('walk').onclick=()=>tour(true)
+$('leaveWalk').onclick=()=>tour(false)
+canvas.onpointerdown=e=>{
+ panel(false)
+ $('species').hidden=true
+ if(cloud.held)return
+ canvas.setPointerCapture(e.pointerId)
+ if(!animal.active&&!walk.active&&!pointers.size&&cloud.down(e)){
+  tap=null;setSpin(false)
+  if(paused)$('pause').click()
+  return
+ }
+ tap=pointers.size?null:e
+ pointers.set(e.pointerId,e)
+ setSpin(false)
+}
+canvas.onpointermove=e=>{
+ if(!animal.active&&!walk.active&&cloud.move(e))return
+ const p=pointers.get(e.pointerId)
+ if(!p)return
+ if(tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>5)tap=null
+ const d=pointers.size>=2?distance():0
+ pointers.set(e.pointerId,e)
+ if(animal.active){
+  const scale=3.2/Math.min(innerWidth,innerHeight)
+  if(d)animal.zoom(d/distance())
+  else animal.look((e.clientX-p.clientX)*scale,(e.clientY-p.clientY)*scale*.55)
+  return
+ }
+ if(walk.active){
+  const scale=2.2/Math.min(innerWidth,innerHeight)
+  if(!d)walk.look((e.clientX-p.clientX)*scale,(e.clientY-p.clientY)*scale)
+  return
+ }
+ if(d)targetZoom=clamp(targetZoom*distance()/d,.62,mode==='forest'?3.2:2.5)
+ else if((e.shiftKey||e.buttons===2)&&mode==='forest'){
+  const unit=(camera.top-camera.bottom)/camera.zoom/innerHeight
+  goalOffset.x=clamp(goalOffset.x-(e.clientX-p.clientX)*unit,-7,7)
+  goalOffset.y=clamp(goalOffset.y+(e.clientY-p.clientY)*unit,-5,5)
+ }
+ else{
+  targetYaw-=(e.clientX-p.clientX)*5/min(innerWidth,innerHeight)
+  targetTilt=clamp(targetTilt+(e.clientY-p.clientY)*.004,macro?.419:(mode==='trees'?0:.408),macro?1.222:1.25)
+  syncTilt()
+ }
+ request()
+}
+canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+ if(cloud.up(e))return
+ if(!animal.active&&tap&&e.type==='pointerup'&&e.pointerId===tap.pointerId){
+  if(walk.active)walk.toggle()
+  else if(macro)refocus(e.clientX,e.clientY)
+  else if(mode==='forest'){if(animal.hit(e,camera))follow(true);else inspectTree(e)}
+ }
+ tap=null;pointers.delete(e.pointerId)
+}
+canvas.ondblclick=()=>animal.active?null:walk.active?walk.reset():reset
+canvas.oncontextmenu=e=>{if(mode==='forest')e.preventDefault()}
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault()
+ if(cloud.held)return
+ if(animal.active){animal.zoom(Math.exp(clamp(e.deltaY,-160,160)*.00165));return}
+ if(walk.active){walk.step(-clamp(e.deltaY*(e.deltaMode?18:1),-180,180)*.00027);return}
+ const next=clamp(targetZoom*Math.exp(-clamp(e.deltaY*(e.deltaMode?18:1),-180,180)*.00145),.62,mode==='forest'?3.2:2.5)
+ if(mode==='forest'){
+  if(next>targetZoom&&next>1){
+   const units=(camera.top-camera.bottom)*zoom/camera.zoom/innerHeight*(1/max(1,targetZoom)-1/next)
+   goalOffset.x=clamp(goalOffset.x+(e.clientX-innerWidth*.5)*units,-7,7)
+   goalOffset.y=clamp(goalOffset.y+(innerHeight*.5-e.clientY)*units,-5,5)
+  }else if(next<targetZoom)goalOffset.multiplyScalar(clamp((next-1)/max(.001,targetZoom-1),0,1))
+ }
+ targetZoom=next
+ request()
+},{passive:false})
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){panel(false);document.body.classList.remove('clean');if(animal.active)follow(false);if(walk.active)tour(false);return}
+ if(e.key.toLowerCase()==='h'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)document.body.classList.toggle('clean')
+ if(animal.active){animal.key(e);if(e.key==='Home')animal.home();return}
+ if(walk.active){
+  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)walk.toggle()}
+  if(e.target===$('distance'))return
+  if(e.key==='Home')walk.reset()
+  if(e.key==='ArrowLeft')walk.look(.12,0)
+  if(e.key==='ArrowRight')walk.look(-.12,0)
+  if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')walk.step(.025)
+  if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')walk.step(-.025)
+  return
+ }
+ if(e.target.tagName==='INPUT'&&!['KeyW','KeyA','KeyS','KeyD'].includes(e.code))return
+ if(cloud.held)return
+ if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)cloud.reset()
+ if(e.key==='Home')reset()
+ if(mode==='forest'&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code)&&!e.ctrlKey&&!e.metaKey&&!e.repeat){
+  follow(true);animal.key(e);return
+ }
+ if(e.target===$('mode'))return
+ if(!e.key.startsWith('Arrow'))return
+ e.preventDefault()
+ setSpin(false)
+ if(e.key==='ArrowLeft')targetYaw+=.15
+ if(e.key==='ArrowRight')targetYaw-=.15
+ if(e.key==='ArrowUp')targetTilt=min(1.25,targetTilt+.09)
+ if(e.key==='ArrowDown')targetTilt=max(mode==='trees'?0:.408,targetTilt-.09)
+ if(macro){targetTilt=clamp(targetTilt,.419,1.222);syncTilt()}
+})
+window.addEventListener('resize',resize)
+$('mode').onchange=e=>{loadScene(e.target.value);canvas.focus()}
+loadScene(document.body.dataset.preset||'forest')

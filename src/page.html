@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>秋日森径 · 白桦与松树</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:white;color:#324c40;font:14px "PingFang SC","Microsoft YaHei",system-ui,sans-serif;user-select:none;--pad:clamp(22px,3.5vw,64px);--bottom:max(4vh,env(safe-area-inset-bottom),18px);--serif:"Songti SC",STSong,"Noto Serif CJK SC",serif}
+button,input{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{display:inline-flex;gap:9px;padding:0;align-items:center;background:none;border:0;letter-spacing:.065em}
+button:focus-visible,input:focus-visible,.title:focus-within{outline:2px solid #cf8143;outline-offset:5px;border-radius:7px}
+button:hover,button[aria-pressed=true]{color:#b35623}
+button svg{transition:transform .25s}button:hover svg{transform:translateY(-2px)}
+svg{display:block;fill:none;stroke-linecap:round;stroke-linejoin:round}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;outline:none;touch-action:none}
+canvas:active{cursor:grabbing}
+body.macro canvas{cursor:crosshair}body.macro canvas:active{cursor:grabbing}
+.brand,.weather,.camera,.tools,footer{position:fixed;display:flex;align-items:center}
+.brand,.weather{top:max(4.6vh,env(safe-area-inset-top),18px)}
+.brand,.camera{left:var(--pad)}
+.brand{gap:12px}.brand>svg{width:57px;height:55px}
+.title{position:relative}
+h1{font:700 26px/1.32 var(--serif);letter-spacing:.15em;margin:0}
+small{display:block;font:10px Georgia,serif;letter-spacing:.2em;margin-top:6px}
+h1:after{content:"";display:inline-block;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);width:.25em;height:.25em;vertical-align:middle;margin:-.2em 0 0 .3em}
+select{inset:0;position:absolute;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
+.weather,.tools{right:var(--pad)}
+.weather{gap:11px;color:#526b5d;padding-top:10px;font-size:13px;letter-spacing:.09em}
+.weather output{font-size:12px;min-width:34px;font-variant-numeric:tabular-nums}
+.camera b{font:600 16px var(--serif);letter-spacing:.12em}
+#wind{width:124px;height:19px;margin:0 4px 0 0}
+input[type=range]{appearance:none;background:transparent;accent-color:#456247;touch-action:none}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#67826b var(--fill,30%),#e5e7dd var(--fill,30%));border-radius:4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#d97a37;width:13px;height:13px;box-shadow:0 0 0 2px white;margin-top:-5px;border-radius:10px}
+.camera,.tools{bottom:var(--bottom);height:56px}
+.camera{gap:3px}
+#lens svg{width:53px;height:47px}
+#lens[aria-pressed=true] .glint{fill:#f2bc5c}
+#settings{height:36px;width:28px;justify-content:center}
+#settings svg{stroke:currentColor;stroke-width:1.65;width:15px;height:15px}
+#settings[aria-expanded=true] svg{transform:rotate(180deg)}
+#panel{position:absolute;bottom:calc(100% + 13px);left:0;background:#fffdf6f7;box-shadow:0 8px 34px #29483518,inset 0 0 0 1px #68563320;border-radius:19px;padding:18px 20px;min-width:260px;backdrop-filter:blur(12px);z-index:4}
+#panel label{white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;letter-spacing:.07em}
+#panel label+label{margin-top:15px}
+#panel input{width:120px;margin:0;height:20px}
+#panel output{font-size:12px;font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
+#panel p{font-size:12px;margin:14px 0 0;color:#6e776c;letter-spacing:.06em}
+.tools{gap:17px}.tools button{min-width:34px;min-height:42px;justify-content:center}
+.tools svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.55}
+.tools #spin svg{width:32px;height:28px}
+.tools i{width:1px;height:17px;background:#cbd2c8}
+body:has(#panel:not([hidden])) footer{display:none}.camera{z-index:3}footer{pointer-events:none;transition:opacity .3s;bottom:calc(var(--bottom) + 17px);left:50%;transform:translateX(-50%);color:#728072;gap:16px;letter-spacing:.12em;font-size:12px;white-space:nowrap}
+footer span{display:flex;align-items:center;gap:8px}
+footer i{height:3px;width:3px;background:#a5ac95;border-radius:5px}
+footer svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.6}
+#message{position:absolute;top:46%;left:15%;right:15%;text-align:center;background:white}
+#focusMark{pointer-events:none;position:fixed;transform:translate(-50%,-50%);width:48px;height:48px;stroke:white;stroke-width:2;opacity:0;filter:drop-shadow(0 1px 3px #364f42)}
+body.clean .interface{display:none}
+.brand,.tools,.camera,.weather{filter:drop-shadow(0 1px 2px #fff9)}
+body.closeup .brand,body.closeup .tools,body.closeup .camera,body.closeup .weather{background:#fffffff2;box-shadow:0 0 0 7px #fffffff2;border-radius:14px}
+body:not(.woodland) footer .extra{display:none}
+@media(max-width:1080px){footer .extra,footer i.extra{display:none}}
+@media(max-width:860px){footer{display:none}.tools{gap:10px}.tools #spin span{display:none}}
+@media(max-width:650px),(max-height:550px){
+ body{--pad:18px;--bottom:max(16px,env(safe-area-inset-bottom))}
+ .brand{gap:6px}.brand>svg{width:37px;height:41px}h1{font-size:19px;letter-spacing:.1em}small{font-size:7px;margin-top:4px}
+ .weather{gap:7px;font-size:12px}.weather output{font-size:11px;min-width:25px}#wind{width:76px;margin:0}
+ .camera,.tools{height:44px}.tools{gap:6px}.tools i{display:none}
+ .tools #spin span{display:none}.tools svg{width:21px;height:21px}
+ .camera b{font-size:14px}#lens{gap:5px}#lens svg{width:42px;height:39px}
+ .brand,.weather{top:max(20px,env(safe-area-inset-top))}
+}
+@media(max-width:650px) and (min-height:620px){footer{display:flex;bottom:calc(var(--bottom) + 82px);font-size:11px}footer span:nth-of-type(2),footer i:nth-of-type(2),footer i:last-of-type{display:none}}
+@media(max-height:550px){.camera,.tools{bottom:8px}.brand,.weather{top:12px}footer{display:none}}
+@media(max-width:350px){body{--pad:11px}.brand>svg{width:29px}h1{font-size:16px}small{letter-spacing:.11em}#wind{width:56px}}
+#species{position:fixed;transform:translate(-50%,-100%);text-align:center;pointer-events:none;color:#324c40;padding:10px 16px;border-radius:14px;background:#fffdf3f5;box-shadow:0 4px 18px #2f241328;white-space:nowrap}
+#species b{font:700 17px var(--serif);letter-spacing:.1em}
+#species span{display:block;margin-top:3px;font-size:12px;color:#6e7663}
+#species:after{content:"";position:absolute;top:100%;left:calc(50% - 6px);border:6px solid transparent;border-top-color:#fffdf3f5}
+
+#walk,.stroll{display:none}
+body.woodland:not(.walking) #walk{display:flex;position:fixed;bottom:var(--bottom);height:56px;left:50%;transform:translateX(-50%);font:600 16px var(--serif);letter-spacing:.12em;white-space:nowrap}
+#walk svg{width:42px;height:42px}
+body.woodland footer,body.walking .brand,body.walking .tools,body.walking .camera,body.walking .weather,body:has(#panel:not([hidden])) #walk{display:none!important}
+body.closeup #walk{background:#fffffff2;box-shadow:0 0 0 6px #fffffff2;border-radius:14px}
+body.walking .stroll{position:fixed;display:flex;align-items:center;gap:13px;bottom:var(--bottom);left:50%;transform:translateX(-50%);background:#fffdf3ef;border-radius:32px;box-shadow:0 4px 21px #202e2740;backdrop-filter:blur(10px);padding:6px 21px 6px 14px}
+.stroll svg{width:22px;height:22px;stroke-width:1.85;stroke:currentColor}
+.stroll button{height:38px;justify-content:center;white-space:nowrap;font-size:13px}
+.stroll #playWalk{min-width:32px}
+.stroll i{height:19px;border-left:1px solid #36544342}
+.stroll input{width:clamp(75px,24vw,294px);height:32px}
+@media(max-width:720px),(max-height:550px){
+ body.woodland:not(.walking) #walk{bottom:calc(var(--bottom) + 59px);height:42px;font-size:14px}
+ #walk svg{width:32px;height:32px}
+ .stroll span{display:none}
+ body.walking .stroll{gap:9px;padding:4px 13px}
+}
+@media(max-height:550px) and (min-width:540px){body.woodland:not(.walking) #walk{bottom:8px}}
+
+#day{display:none;position:fixed;right:var(--pad);top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 38px);align-items:center;gap:9px;color:#546d60;font-size:12px;font-variant-numeric:tabular-nums}
+.woodland #day{display:flex}
+#day svg{stroke:currentColor;stroke-width:1.7;width:20px;height:20px}
+#hour{width:106px;margin:0;height:25px}
+#hour::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,#5d7492,#c89384 24%,#f7ca83 32%,#ffe4a6 50%,#e5a165 70%,#826e86 82%,#475577)}
+#hour::-webkit-slider-thumb{background:#587366}
+#time{min-width:32px}
+#cycle{justify-content:center;min-width:24px;height:31px}
+#sun{color:#c17b33}
+.walking #day,.following #day,.closeup #day{background:#fffdf2ef;border-radius:30px;padding:2px 12px}
+.walking #day,.following #day{top:max(22px,env(safe-area-inset-top))}
+@media(max-width:650px),(max-height:550px){
+ #day{top:58px;gap:5px}
+ #hour{width:76px}
+ #day svg{width:16px;height:16px}
+}
+
+.outings,.wolfUI{display:none}
+.woodland:not(.walking):not(.following) .outings{position:fixed;bottom:var(--bottom);display:flex;align-items:center;left:50%;transform:translateX(-50%);gap:19px}
+.outings i{width:1px;height:17px;background:#cbd2c8}
+body.woodland:not(.walking) .outings #walk,.outings #wolf{position:static;transform:none;font:600 16px var(--serif);letter-spacing:.1em;white-space:nowrap;height:56px}
+.outings #wolf svg{width:39px;height:39px}
+body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.following .camera,.following .tools{display:none!important}
+.closeup .outings{background:#ffffffed;box-shadow:0 0 0 6px #ffffffed;border-radius:16px}
+.closeup .outings #walk{background:none;box-shadow:none}
+.following .wolfUI{display:block}
+.wolfUI button,#instructions{position:fixed;background:#fffdf1ed;border-radius:26px;box-shadow:0 3px 15px #172e2721;padding:11px 18px;font-size:13px}
+#return{top:max(22px,env(safe-area-inset-top));left:var(--pad)}
+#den{bottom:var(--bottom);right:var(--pad)}
+#instructions{bottom:var(--bottom);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+#instructions b{display:none;font-weight:400}
+#joystick{position:fixed;left:var(--pad);bottom:var(--bottom);width:112px;height:112px;border:1.5px solid #fffdeabf;border-radius:50%;background:#182e2533;display:grid;place-items:center;touch-action:none;cursor:move;box-shadow:inset 0 0 0 7px #fffcf11f}
+#joystick i{width:35%;height:35%;border-radius:50%;background:#fff9e5ec;box-shadow:0 2px 9px #182e254d;pointer-events:none}
+@media(max-width:950px){.tools #spin span{display:none}}
+@media(max-width:780px),(max-height:550px){
+ .woodland:not(.walking):not(.following) .outings{bottom:calc(var(--bottom) + 60px);gap:13px}
+ body.woodland:not(.walking) .outings #walk,.outings #wolf{height:40px;font-size:14px}
+ .outings #wolf svg,.outings #walk svg{width:30px;height:30px}
+ #instructions{display:none}
+ #joystick{width:93px;height:93px}
+ .wolfUI button{font-size:12px;padding:10px 13px}
+}
+@media(pointer:coarse){#instructions span{display:none}#instructions b{display:inline}}
+@media(max-height:550px) and (min-width:620px){.woodland:not(.walking):not(.following) .outings{bottom:7px}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="溪畔营地"></canvas>
+
+<svg id="focusMark" viewBox="0 0 48 48"><path d="M4 16V6h10m20 0h10v10M4 32v10h10m20 0h10V32"/><circle cx="24" cy="24" r="3"/></svg>
+<div class="interface">
+<div id="species" hidden role="status"><b></b><span></span></div>
+<header class="brand">
+<svg viewBox="0 0 62 58" aria-hidden="true">
+<circle cx="19" cy="19" r="12" fill="#f0a048"/><path fill="#e87435" d="M7 19q12-2 24 0a12 12 0 0 1-24 0"/>
+<path fill="#9daa60" d="M17 13l5 11-2-1 7 10-4-1 8 10-5-1 6 7-29 1 7-8-5 1 7-11-3 2 6-10-2 2z"/>
+<path stroke="#644a30" stroke-width="2.4" d="M16 43l-.5 9M40 44v10"/>
+<path fill="#284c3e" d="M39 2q2 7 7 15l-3-1 7 11-4-2 9 12-6-2 10 12-12-1 3 3-32 1 9-10-6 2 11-15-5 2 9-15-3 2z"/>
+<path fill="#537453" d="M39 3l-2 10 2 4-5 8 6-2-7 12 6-3-8 12-12 6 9-10-6 2 10-15-5 2 9-15-3 2z"/>
+<path stroke="#a0b08b" stroke-width="1.8" d="M5 52l18 1m7 1 26-2"/>
+</svg>
+<div class="title"><h1 id="name">溪畔营地</h1><small id="sub">CREEKSIDE CAMP</small>
+<select aria-label="选择场景" id="mode"><option value="forest">秋日森径</option><option value="camp">溪畔营地</option><option value="trees">风格化的树</option><option value="meadow">溪石与草</option></select></div>
+</header>
+<label class="weather">风力
+<input id="wind" type="range" min="0" max="100" value="30" aria-label="风力">
+<output id="strength" for="wind">30%</output>
+</label>
+<div id="day">
+<svg id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+<svg id="moon" viewBox="0 0 24 24"><path d="M20 16A10 10 0 0 1 9 3a9.6 9.6 0 1 0 11 13Z"/></svg>
+<input id="hour" type="range" min="0" max="1439" value="540" aria-label="森林时间">
+<output id="time" for="hour">09:00</output>
+<button id="cycle" aria-label="自动昼夜" title="自动昼夜 · 180 秒一天" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 7l8 5-8 5Z"/></svg></button>
+</div>
+<div class="camera">
+<button id="lens" title="切换微缩移轴镜头" aria-pressed="false">
+<svg viewBox="0 0 62 52" aria-hidden="true">
+<path stroke="#946034" stroke-width="3" d="M9 14q-4-10 8-9l12 2"/>
+<rect x="41" y="7" width="11" height="6" rx="2" fill="#b8652a"/>
+<path fill="#354c41" d="M5 11h15l3-6h14l4 6h12q5 0 5 5v25q0 5-6 5H9q-5 0-5-5z"/>
+<rect x="5" y="20" width="52" height="21" rx="1" fill="#a95930"/>
+<path fill="#d38442" d="M6 20h19L8 40H6zM51 20h6v21H41z"/>
+<rect x="44" y="13" width="8" height="4" rx="1" fill="#ffda91"/>
+<circle cx="30" cy="29" r="17" fill="#293f35"/><circle cx="30" cy="29" r="14" fill="#f3c379"/><circle cx="30" cy="29" r="12" fill="#304b40"/>
+<circle class="glint" cx="30" cy="29" r="8" fill="#729487"/><path fill="#294437" d="M22 30q10 4 15-5c4 12-12 17-15 5"/>
+<circle cx="27" cy="25" r="3" fill="#fff9da"/>
+</svg><b>微缩镜头</b></button>
+<button id="settings" aria-label="调整微缩镜头" title="调整景深和俯角" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 18 18"><path d="m4 11 5-5 5 5"/></svg></button>
+<div id="panel" hidden>
+<label>虚化<input id="depth" type="range" min="0" max="100" value="50"><output id="blurValue">50%</output></label>
+<label>俯角<input id="angle" type="range" min="24" max="70" value="37"><output id="angleValue">37°</output></label>
+<p>轻点景物对焦 · 再点相机退出</p>
+</div>
+</div>
+<div class="tools">
+<button id="spin" aria-pressed="false" title="自动旋转" aria-label="自动旋转"><svg viewBox="0 0 32 28"><path d="M7 9C-2 13 2 22 16 22s18-9 9-13M6 19l2 6 5-4M16 3l-6 11h12L16 3Zm0 11v4"/></svg><span>自动旋转</span></button>
+<i></i>
+<button id="pause" title="暂停动效" aria-label="暂停动效"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.4"/></svg></button>
+<button id="reset" title="重置视角" aria-label="重置视角"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4.4 10a8.1 8.1 0 1 1 .7 6.4"/></svg></button>
+</div>
+<div class="outings">
+<button id="wolf" title="松手后白狼会自己探索，按 WASD 接管">
+<svg viewBox="0 0 46 46" aria-hidden="true">
+<path fill="#a8bac0" d="M6 4 18 12Q23 10 29 12L40 4 38 20 43 29 36 28 37 32 25 42 21 42 9 32 11 28 3 29 9 20Z"/>
+<path fill="#526c71" d="m9 9 8 7-6 4zM37 9l-8 7 6 4z"/>
+<path fill="#ebefeb" d="m23 12 9 4 6 10-6-1 2 4-11 12-11-12 2-4-6 1 6-10Z"/>
+<path fill="#becfce" d="m23 11 10 6-7 7-3 11-3-11-7-7z"/>
+<path fill="#2c4344" d="m13 21 7 3-1 3-4-2zm20 0-7 3 1 3 4-2zM19 34h8l-4 5z"/>
+<path stroke="#db933f" stroke-width="2.1" d="M17 24h1m10 0h1"/>
+</svg>白狼探索</button><i></i>
+<button id="walk" title="沿小路进入森林">
+<svg viewBox="0 0 48 48" aria-hidden="true">
+<path d="M3 39Q21 32 44 39L28 41L6 41Z" fill="#91a667"/>
+<path d="M21 41q-1-5 11-6t-2-5q17 4 7 6t-4 6" fill="#eab474"/>
+<path d="M20 4v32" stroke="#78543a" stroke-width="4"/>
+<path d="M7 9l25-2 8 5-7 6-26 1z" fill="#b46332"/><path d="M8 9l24-2 7 5-31 3z" fill="#e69b45"/>
+<path d="M4 25l5-5 22 1v8H10Z" fill="#41654e"/><path d="M9 21l21 1v2H6Z" fill="#67845a"/>
+<path d="M12 38q1-8-7-9 1 7 7 9m0-1q0-5 5-6 0 4-5 6" fill="#517443"/>
+<path d="M27 10l4 3-4 3m4-3-11 1" stroke="#fff7d7" stroke-width="1.5"/>
+</svg>沿径漫步</button>
+</div>
+<div class="wolfUI">
+<button id="return" title="回到全景（Esc）">← 回到全景</button>
+<div id="joystick" role="group" aria-label="拖动控制白狼方向，推到底奔跑"><i></i></div>
+<div id="instructions"><span>W A S D 移动　·　Shift 奔跑　·　拖动环顾　·　滚轮缩放</span><b>左侧移动　·　拖动环顾</b></div>
+<button id="den" title="返回小路起点">回到路口</button>
+</div>
+<div class="stroll" role="group" aria-label="林间漫步">
+<button id="playWalk" aria-label="暂停漫步"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.6"/></svg></button>
+<input id="distance" type="range" min="0" max="1000" value="0" aria-label="漫步进度">
+<button id="centerWalk" title="看向小路" aria-label="看向小路"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 7l-2 7-6 3 2-7z" fill="#d97a37"/></svg><span>看向小路</span></button><i></i>
+<button id="leaveWalk" title="回到全景（Esc）">回到全景</button>
+</div>
+<footer>
+<span><svg viewBox="0 0 24 24"><path d="M8.5 11V5a1.7 1.7 0 1 1 3.4 0v5.1c.3-2.1 3.2-2.1 3.3.4.6-1.6 3.2-1.3 3.2 1 .8-1.4 3-.6 3 1.2V15c0 4-2.2 6.7-6.6 6.7-4.5 0-5.9-2.3-9-6.6-1.3-1.9.7-3.5 2.7-1.8V11Z"/></svg>拖动旋转</span><i></i>
+<span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg><b style="font-weight:400" id="zoomHint">滚轮缩放</b></span><i></i><span id="focusHint">轻点识树</span><i class="extra"></i><span class="extra">拖云送风</span>
+</footer>
+</div>
+<div id="message" hidden>此浏览器未启用 WebGL 2，请使用支持硬件加速的浏览器打开。</div>
+<!--app-->
+</body></html>

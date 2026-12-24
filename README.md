@@ -1,0 +1,49 @@
+# 林间集 · 自然素材库
+
+![溪畔营地](library/thumbs/camp.webp)
+
+下载 [index.html](index.html) 后直接用浏览器打开。图库、模型、贴图和场景已打包，无需启动服务。3D 预览需 WebGL 2。[demo.html](demo.html) 单独进入秋日森径。图库按分类和子类浏览，支持搜索、收藏、旋转预览、调整参数和下载 JSON 配方。收藏只存于当前浏览器。
+
+## 在另一个会话里复用
+
+> 请读取 duzi55/mygames 仓库 main 分支的 AGENTS.md、README.md、presets/风格化的树/README.md、library/catalog.js 和 library/scenes.js。以 library/thumbs/camp.webp 为配色基准，复用现有 Three.js 生成器和素材 ID，按我给的参考图组装新场景。
+
+[项目约定](AGENTS.md) · [配色和技术参考](REFERENCES.md) · [树木与场景细节](presets/风格化的树/README.md) · [素材目录](library/catalog.js) · [场景配方](library/scenes.js)
+
+## 复用接口
+
+在项目中从 library/create.js 导入 createAsset。每个实例单独拥有模型与材质，返回 root、bounds、recipe、update 和 dispose。调用方负责挂到 Three.js 场景、设置变换、传入以秒为单位的时间和相机、移除时释放资源。
+
+```js
+import {createAsset} from './library/create.js'
+const apple = await createAsset('tree.apple', {height: 4, radius: 1.8, fruit: 28, seed: 891})
+apple.root.position.set(2, 0, -1)
+scene.add(apple.root)
+// 动态素材每帧调用 asset.update?.(seconds, camera)
+// 移除时调用 apple.dispose()
+```
+
+卡片复制素材编号。详情复制或下载 {id, version, params}，再调用 createAsset(ref.id, ref.params)。配方保留参数，模型实现随仓库更新。复现旧实现需同时保留 Git 提交号。森林中的树批量绘制，种植表与单株预览共用 forestTrees 和 treeRow。风场和时间由 presets/风格化的树/wind.js 的 wind、clock 统一驱动。
+
+## 构建
+
+使用 Node.js 22 或更高版本，安装锁定依赖后运行构建。
+
+```sh
+npm ci
+npm run build
+```
+
+改造型后可在有 Playwright 和 Chromium 的开发环境中执行以下步骤。脚本使用 CHROME_BIN 指定浏览器路径，默认尝试 /usr/bin/chromium。只更新一项可指定素材 ID。场景缩略图从 demo.html 渲染，需要先构建一次。
+
+```sh
+node scripts/thumbs.mjs tree.apple
+node scripts/cover.mjs
+npm run build
+```
+
+不带 ID 运行 scripts/thumbs.mjs 可更新全部缩略图。新增树种时在 library/catalog.js 定义稳定 ID、分组和默认值，在 presets/风格化的树/forest.js 登记色板和树型。新场景的引用清单在 library/scenes.js，装配入口为 src/main.js。图库按哈希路由访问，例如 #asset/tree.apple、#scenes 和 #scene/camp。
+
+## 来源
+
+程序化树、草、白狼等使用本项目的生成器。四个木制道具来自 Kay Lousberg 的 [KayKit Medieval Hexagon Pack 1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/tree/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props)，保留 [CC0 许可](library/kaykit/LICENSE.txt)。Ma Shan Zheng 字体子集使用 [SIL OFL](library/ui/OFL.txt)，Three.js 使用 MIT 许可。

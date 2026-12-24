@@ -1,0 +1,298 @@
+import {assets,byId,categories,fields,recipe} from '../catalog.js'
+import {scenes,sceneById} from '../scenes.js'
+import {icon as I} from './icons.js'
+import {images,demo} from 'virtual:art'
+const $=s=>document.querySelector(s)
+const query=$('#query'),entries=$('#entries'),inspect=$('#inspect'),world=$('#world')
+const storage={
+ get(key,otherwise){try{return JSON.parse(localStorage.getItem('grove.v1.'+key))??otherwise}catch{return otherwise}},
+ set(key,val){try{localStorage.setItem('grove.v1.'+key,JSON.stringify(val));return true}catch{return false}}
+}
+const liked=new Set(storage.get('hearts',[]))
+let mode='assets',cat='tree',group='',source='',layout=storage.get('view','grid'),sort='default',toastTimer,lastRoute='',cleanup
+const tabs={assets:['素材库','grid'],scenes:['场景集','scenes'],saved:['我的收藏','heart']}
+const assetUrl=id=>'#asset/'+id,sceneUrl=id=>'#scene/'+id
+const key=(name,fallback)=>Object.hasOwn(categories,name)?name:fallback
+const btn=(cmd,label,ico,sel='',sz=18)=>`<button type="button" data-cmd="${cmd}" class="${sel}" title="${label}" aria-label="${label}">${I(ico,sz)}</button>`
+function notify(text){
+ const e=$('#toast')
+ e.textContent=text;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),2100)
+}
+async function copy(str){
+ try{await navigator.clipboard.writeText(str)}
+ catch{
+  const area=document.createElement('textarea')
+  area.value=str;area.style='position:fixed;opacity:0;left:0;top:0'
+  const parent=document.querySelector('dialog[open]')||document.body
+  parent.append(area);area.select()
+  const ok=document.execCommand('copy');area.remove()
+  if(!ok){window.prompt('复制素材引用',str);return}
+ }
+ notify('已复制素材引用')
+}
+function heart(id){
+ const v=liked.has(id),name=(byId[id]||sceneById[id]).name
+ return btn('like:'+id,(v?'取消收藏':'收藏')+name,'heart',v?'heart on':'heart',18)
+}
+const tabLinks=()=>Object.entries(tabs).map(([id,[title,ic]])=>
+ `<a href="#${id}${id==='assets'?'/tree':''}" class="${id===mode?'sel':''}" ${id===mode?'aria-current="page"':''}>${I(ic,19)}${title}</a>`).join('')
+function header(){
+ $('#tabs').innerHTML=tabLinks()
+ const n=mode==='scenes',f=mode==='saved'
+ $('h1').textContent=f?'我的收藏':n?'微缩场景集':'自然素材库'
+ $('#eyebrow').textContent=f?'FAVORITES':n?'SCENE COLLECTION':'ASSET LIBRARY'
+ $('#stats').innerHTML=f?`${assets.filter(a=>liked.has(a.id)).length} 件素材<i></i>${scenes.filter(a=>liked.has(a.id)).length} 个场景`:n?`${scenes.length} 个场景<i></i>实时三维漫游`:`${assets.length} 件素材<i></i>${Object.keys(categories).length} 个分类`
+ document.title='林间集 · '+$('h1').textContent
+}
+function side(){
+ const counts=cat=>assets.filter(a=>(cat==='all'||cat===a.category)&&matchSource(a)).length
+ $('aside').innerHTML='<h2>素材分类</h2><div class="kinds">'+Object.entries({all:'全部素材',...categories}).map(([id,name])=>
+  `<a href="#assets/${id}" class="${cat===id?'sel':''}">${I(id)}${name}<small>${counts(id)}</small></a>`).join('')+'</div>'+
+  '<div class="sources"><h2>素材来源</h2>'+[['own','程序化生成'],['cc0','CC0 开放素材']].map(([k,v])=>`<label><input type="checkbox" value="${k}" ${source===k?'checked':''}>${v}</label>`).join('')+'</div>'
+}
+function matchSource(a){return !source||(source==='cc0'?!!a.license:!a.license)}
+const sortMap={default:'默认排序',name:'名称排序',new:'最近收录'}
+function card(a){
+ const isScene=!!a.refs
+ return `<article class="card ${isScene?'landscape':''}">
+  <a class="hit" href="${isScene?sceneUrl(a.id):assetUrl(a.id)}">
+   <span class="picture"><img alt="${a.name}" src="${images[a.id]||images.placeholder}" draggable="false">${a.license?'<span class="mark">CC0</span>':''}</span>
+   <span class="caption" data-group="${isScene?'':categories[a.category]+'  /  '+a.group}"><strong>${a.name}</strong><small>${a.en}</small>${isScene?'<p>'+a.note+'</p>':''}</span>
+  </a>
+  ${heart(a.id)}
+  ${isScene?`<button class="related" data-cmd="refs:${a.id}">${a.refs.length} 件素材 ${I('right',14)}</button>`:btn('copy:'+a.id,'复制引用 · '+a.id,'copy','ref',17)}
+ </article>`
+}
+function render(){
+ const term=query.value.trim().toLowerCase(),searching=term.length>0
+ const explore=mode==='assets'&&!searching,onlyScenes=mode==='scenes'&&!searching
+ $('#content').className='wrap'+(explore?'':' full')
+ let list,heading,groups=[]
+ if(explore){
+  side()
+  list=assets.filter(a=>(cat==='all'||cat===a.category)&&matchSource(a))
+  heading=categories[cat]||'全部素材'
+  if(cat!=='all')groups=[...new Set(list.map(a=>a.group))]
+ }else{
+  list=searching?[...assets,...scenes].filter(a=>[a.id,a.name,a.en,a.group,a.license,categories[a.category],a.author].join(' ').toLowerCase().includes(term)):onlyScenes?scenes.slice():[...assets,...scenes].filter(a=>liked.has(a.id))
+  heading=searching?'搜索结果':onlyScenes?'全部场景':'已收藏'
+ }
+ if(!groups.includes(group))group=''
+ if(group)list=list.filter(a=>a.group===group)
+ if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'zh-Hans-CN'))
+ if(sort==='new')list.reverse()
+ $('.bar').innerHTML=`<h2>${heading}<b>${list.length}</b></h2>
+ <div class="filters">${groups.length>1?['',...groups].map(g=>`<button data-cmd="filter:${g}" class="${g===group?'sel':''}" aria-pressed="${g===group}">${g||'全部'}</button>`).join(''):''}</div>
+ <div class="tools"><label class="sort">${sortMap[sort]}${I('down',15)}<select aria-label="排序">${Object.entries(sortMap).map(([k,v])=>`<option value="${k}" ${sort===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ <div class="layout">${btn('grid','网格视图','grid',layout==='grid'?'sel':'')}${btn('list','列表视图','list',layout==='list'?'sel':'')}</div></div>`
+ entries.className=(onlyScenes?'onlyScenes ':'')+layout
+ const fav=mode==='saved'&&!searching
+ entries.innerHTML=list.map(card).join('')||`<div class="empty">${I(fav?'heart':'search',32)}<h3>${fav?'还没有收藏':'没有匹配的素材或场景'}</h3>${fav?'点击卡片上的心形图标，收藏喜欢的素材和场景。':'换个关键词，或者查看全部素材。'}<br><button data-cmd="all">浏览全部素材</button></div>`
+}
+function closeDialogs(){
+ cleanup?.();cleanup=null
+ for(const d of [world,inspect])if(d.open){d.close();d.replaceChildren()}
+ document.body.classList.remove('modal')
+}
+function dismiss(){
+ if(history.state?.inside)history.back()
+ else location.hash=lastRoute||'#assets/tree'
+}
+function route(){
+ const [page,slug]=location.hash.slice(1).split('/')
+ closeDialogs()
+ if((page==='asset'&&Object.hasOwn(byId,slug))||(['scene','refs'].includes(page)&&Object.hasOwn(sceneById,slug))){
+  if(!lastRoute){header();render();lastRoute=page==='asset'?'#assets/'+byId[slug].category:'#scenes'}
+  document.body.classList.add('modal')
+  if(page==='asset')details(byId[slug])
+  else if(page==='refs')related(sceneById[slug])
+  else launch(sceneById[slug])
+  return
+ }
+ const next=Object.hasOwn(tabs,page)?page:'assets'
+ if(lastRoute!==location.hash||!lastRoute){
+  if(mode!==next)source=''
+  mode=next;cat=slug==='all'?'all':key(slug,'tree')
+  group='';query.value=''
+  if(source&&!assets.some(a=>a.category===cat&&matchSource(a))&&cat!=='all')source=''
+  lastRoute=location.hash||'#assets/tree'
+  window.scrollTo(0,0)
+ }
+ header();render()
+}
+function open(to){
+ history.pushState({inside:true},'',to)
+ route()
+}
+function related(s){
+ inspect.className='references'
+ inspect.innerHTML=`<div class="line"><h2>${s.name} · 场景素材</h2>${btn('close','关闭','x')}</div>
+ <div class="links">${s.refs.map(k=>`<a href="${assetUrl(k)}"><img src="${images[k]}" alt=""><span>${byId[k].name}<small>${k}</small></span>${I('right',15)}</a>`).join('')}</div><a class="primary" href="${sceneUrl(s.id)}">进入场景 ${I('arrow',18)}</a>`
+ inspect.showModal()
+}
+function launch(s){
+ world.innerHTML=`<div class="worldbar"><button data-cmd="close">${I('left',18)} 返回图鉴</button><b>${s.name}</b><button id="used">${I('all',17)} 场景素材</button></div><iframe title="${s.name}"></iframe>`
+ const frame=world.querySelector('iframe')
+ frame.srcdoc=demo.replace('<body>','<body data-preset="'+s.id+'">')
+ frame.onload=()=>{
+  const doc=frame.contentDocument
+  const update=()=>$('.worldbar b').textContent=sceneById[doc.getElementById('mode').value].name
+  doc.getElementById('mode')?.addEventListener('change',update)
+  frame.contentWindow.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&!doc.body.matches('.walking,.following,.clean')&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
+  },true)
+  frame.focus()
+ }
+ $('#used').onclick=()=>open('#refs/'+(frame.contentDocument?.getElementById('mode')?.value||s.id))
+ world.showModal()
+}
+function save(name,content,type){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}))
+ a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
+}
+function details(a){
+ const params={...a.defaults}
+ const parents=scenes.filter(s=>s.refs.includes(a.id))
+ inspect.className='details'
+ inspect.innerHTML=`<div class="preview"><img src="${images[a.id]}" alt="${a.name}"><canvas aria-label="拖动旋转，滚轮缩放"></canvas>
+  <div class="controls">${btn('turn','自动旋转','rotate','',22)}${btn('recenter','视角复位','reset')}<span>拖动旋转 · 滚轮缩放</span></div>
+  <div class="loading">载入模型中…</div>
+ </div>
+ <div class="info">
+ <div class="line"><span class="crumb">${categories[a.category]}　/　${a.group}</span>${btn('close','关闭','x','close',22)}</div>
+ <div class="line name"><h2>${a.name}</h2>${heart(a.id)}</div>
+ <div class="ids"><code>${a.id}</code>${btn('copy:'+a.id,'复制素材编号','copy','',15)}<span>${a.license||'程序化生成'}</span></div>
+ <div class="line paramTitle"><h3>${a.license?'模型参数':'生成参数'}</h3><button id="restore">${I('reset',15)}恢复默认</button></div>
+ <div id="params">${Object.entries(params).map(([key,value])=>{
+  const [label,min,max,step]=fields[key]
+  if(key==='seed')return `<div class="row"><label for="seed">${label}</label><input type="number" min="1" max="999999" id="seed" data-key="seed" value="${value}"><button id="random">${I('dice',17)}换一组</button></div>`
+  return `<label class="row"><span>${label}</span><input aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" data-key="${key}" value="${value}"><output></output></label>`
+ }).join('')}</div>
+ ${a.license?`<p class="credit">模型来自 ${a.author} 的 <a href="https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0" target="_blank" rel="noopener">KayKit</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></p>`:''}
+ ${parents.length?`<div class="usage">引用场景　${parents.map(s=>`<a href="${sceneUrl(s.id)}">${s.name} ${I('right',13)}</a>`).join('')}</div>`:''}
+ <div class="actions"><button id="config" class="primary">${I('copy',16)}复制参数引用</button><button id="download" title="下载 JSON 配方">${I('download',17)}下载配方</button></div></div>`
+ inspect.showModal()
+ const box=$('.preview'),canvas=box.querySelector('canvas'),hint=$('.loading')
+ let stage,disposed=false,frame,timer,start,spin=false
+ function display(){
+  for(const el of inspect.querySelectorAll('input[data-key]')){
+   const key=el.dataset.key,v=params[key]
+   el.value=v
+   if(key==='seed')continue
+   const [,lo,hi,,unit]=fields[key]
+   el.style.setProperty('--value',(v-lo)*100/(hi-lo)+'%')
+   el.nextElementSibling.textContent=key==='wind'||key==='density'?Math.round(v*100)+'%':v+(unit||'')
+  }
+ }
+ function read(){
+  const normalized=recipe(a.id,params).params
+  return {id:a.id,version:a.version,params:normalized}
+ }
+ const resize=()=>{
+  const d=Math.min(1.7,devicePixelRatio)
+  stage.resize(Math.round(box.clientWidth*d),Math.round(box.clientHeight*d))
+ }
+ function draw(t){
+  if(disposed)return
+  stage.draw(start?Math.min(.12,(t-start)/1000):0)
+  start=t;frame=requestAnimationFrame(draw)
+ }
+ async function refresh(first=false){
+  if(!stage)return
+  try{
+   await stage.show(a.id,params,!first)
+   if(disposed)return
+   canvas.style.opacity=1;box.querySelector('img').hidden=true;hint.hidden=true
+   if(!frame)frame=requestAnimationFrame(draw)
+  }catch(e){fallback(e)}
+ }
+ function fallback(e){
+  console.error(e)
+  hint.hidden=false;hint.textContent='模型加载失败，当前为静态预览。请检查 WebGL 2。'
+  canvas.style.opacity=0;box.querySelector('img').hidden=false
+ }
+ const observer=new ResizeObserver(()=>{if(stage)resize()})
+ import('../stage.js').then(({stage:make})=>{
+  if(disposed)return
+  stage=make(canvas);resize();observer.observe(box);refresh(true)
+ }).catch(fallback)
+ cleanup=()=>{disposed=true;clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();stage?.dispose()}
+ display()
+ function change(){
+  display();clearTimeout(timer);timer=setTimeout(()=>refresh(),95)
+ }
+ $('#restore').onclick=()=>{Object.assign(params,a.defaults);stage?.reset();change()}
+ if($('#random'))$('#random').onclick=()=>{params.seed=Math.floor(Math.random()*999999)+1;change()}
+ $('#params').oninput=e=>{
+  const input=e.target,k=input.dataset.key
+  if(!k||input.value==='')return
+  params[k]=recipe(a.id,{[k]:+input.value}).params[k]
+  if(k==='seed'){clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
+ }
+ $('#params').onchange=()=>change()
+ $('#config').onclick=()=>copy(JSON.stringify(read()))
+ $('#download').onclick=()=>save(a.id+'.json',JSON.stringify(read(),null,2),'application/json')
+ $('[data-cmd=turn]').onclick=e=>{spin=!spin;stage?.spin(spin);e.currentTarget.classList.toggle('on',spin)}
+ $('[data-cmd=recenter]').onclick=()=>{stage?.reset();spin=false;stage?.spin(false);$('[data-cmd=turn]').classList.remove('on')}
+ const points=new Map()
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e)}
+ const distance=()=>{const [u,v]=points.values();return Math.hypot(u.clientX-v.clientX,u.clientY-v.clientY)||1}
+ canvas.onpointermove=e=>{
+  const old=points.get(e.pointerId)
+  if(!old)return
+  const d=points.size>1?distance():0
+  points.set(e.pointerId,e)
+  if(d)stage?.zoom(distance()/d)
+  else stage?.rotate((old.clientX-e.clientX)*.012,(e.clientY-old.clientY)*.007)
+ }
+ canvas.onlostpointercapture=e=>points.delete(e.pointerId)
+ canvas.onwheel=e=>{e.preventDefault();stage?.zoom(Math.exp(-e.deltaY*.0016))}
+}
+$('#find').innerHTML=I('search',18)
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a'),button=e.target.closest('button')
+ if(a&&a.hash&&a.getAttribute('href').startsWith('#')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+  e.preventDefault()
+  if(/^#(asset|scene|refs)\//.test(a.hash)){open(a.hash);return}
+  if(a.closest('nav,.brand'))source=''
+  group='';query.value=''
+  if(a.hash===location.hash||(!location.hash&&a.hash==='#assets/tree'))route()
+  else location.hash=a.hash
+  return
+ }
+ if(!button?.dataset.cmd)return
+ const [cmd,id]=button.dataset.cmd.split(':')
+ if(cmd==='copy'){copy(id);return}
+ if(cmd==='grid'||cmd==='list'){layout=cmd;storage.set('view',cmd);render()}
+ if(cmd==='filter'){group=id;render()}
+ if(cmd==='all'){source=group=query.value='';location.hash='#assets/all';if(cat==='all')route()}
+ if(cmd==='refs')open('#refs/'+id)
+ if(cmd==='close')dismiss()
+ if(cmd==='like'){
+  if(liked.has(id))liked.delete(id);else liked.add(id)
+  if(!storage.set('hearts',[...liked]))notify('当前浏览器仅支持本次收藏')
+  if(inspect.open)button.outerHTML=heart(id)
+  header();render()
+ }
+})
+for(const d of [inspect,world]){
+ d.oncancel=e=>{e.preventDefault();dismiss()}
+ d.onclick=e=>{if(e.target===d&&d===inspect)dismiss()}
+}
+document.addEventListener('change',e=>{
+ const v=e.target.value
+ if(e.target.matches('.sort select')){sort=v;render()}
+ if(e.target.matches('.sources input')){
+  source=e.target.checked?v:''
+  if(source&&cat!=='all'&&!assets.some(a=>a.category===cat&&matchSource(a))){location.hash='#assets/all';return}
+  render()
+ }
+})
+document.addEventListener('keydown',e=>{
+ if(inspect.open||world.open)return
+ if(e.key==='/'&&document.activeElement!==query){e.preventDefault();query.focus()}
+ if(e.key==='Escape'){query.value='';query.blur();render()}
+})
+query.oninput=()=>{group='';render()}
+window.addEventListener('hashchange',route)
+route()
