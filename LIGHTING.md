@@ -69,15 +69,15 @@ gl_FragColor = vec4(illuminate(ink, world, 0., facing), 1.);
 
 ## 现有能力与补齐顺序
 
-以提交 `339bd6f` 为基线。以下约定适用于所有新增和改造内容，旧素材仍需逐项核验。
+已纳入四季山门的共享光照实现。以下约定适用于所有新增和改造内容，旧素材仍需逐项核验。
 
-- 双树、森林、营地和单株树木预览已支持拖动太阳。单件预览仍按树木分类启用控件，溪石与草场景目前未启用。部分旧石材仍在 [src/land.js](src/land.js) 里按固定方向算明暗，后续改造时要拆出法线和底色。
-- 现有深度图只收集带 `userData.treePart` 标记的树冠和枝干。仅设置 Three.js 的 `castShadow` 或加入 DirectionalLight 不能使自定义着色器自动投影。接入建筑时先扩展投影收集器，按真实几何或低模代理绘制门柱、屋檐等主要轮廓。不要把建筑标成树冠。
+- 双树、森林、营地和四季山门支持拖动太阳。树木、山门和岩石单件预览已启用控件，溪石与草场景目前未启用。部分旧石材仍在 [src/land.js](src/land.js) 里按固定方向算明暗，后续改造时要拆出法线和底色。
+- 深度图收集带 `userData.treePart` 的树冠和枝干，以及带 `userData.solidOccluder = true` 的实体。实体投影优先使用 `userData.draft`，其次用 `userData.full` 或自身几何，见 [山门实现](src/shrine-kit.js)。仅设置 Three.js 的 `castShadow` 或加入 DirectionalLight 不能使自定义着色器自动投影。
 - 灯笼与营火的发光表现不代表已经有通用点光系统。需要局部照明时，显式传入位置、颜色、强度和范围，按距离和表面朝向计算，超出范围不参与着色。
 
-## 山门四季合并时验收
+## 四季山门验收
 
 - 保留一个场景、同一机位和种植位置。按树种切换固有色、花叶与积雪，季节与太阳分别控制。保留旧入口和收藏映射。
 - 固定九点、暂停风动，分别测试左、右、前、后和顶光。检查门柱亮面、檐下遮挡、石狐体积、树冠和石阶投影。切换季节后重复，手动光向不应被重置。
 - 转动相机后，世界空间光向保持不变。拖太阳时，时钟和模型参数保持不变。双击太阳恢复随时间变化。
-- 运行 `npm run build`、`node scripts/check-light.mjs`、`node scripts/check-previews.mjs`。现有光照测试只测双树，预览测试只测导航和切换。新场景需补同机位对照或专用像素检查，不能用双树通过替代山门验收。
+- 运行 `npm run build`、`node scripts/check-light.mjs`、`node scripts/check-previews.mjs`。双树和预览回归通过后，用 `node scripts/check-shrine.mjs` 检查四季山门的五向光照、切季和资源复用。

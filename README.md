@@ -10,9 +10,16 @@
 
 [光源与素材接入](LIGHTING.md) · [性能预算和测试计划](PERFORMANCE.md)
 
-不同对话的云工作区可能都有 `/workspace/mygames/index.html`。本地保存或导出 ZIP 只更新对应副本。对接前用 `git status -sb`、`git rev-parse --short HEAD` 和 `git ls-remote origin refs/heads/main` 对照版本。需要读取共享分支时可用 `git fetch origin refs/heads/main:refs/remotes/origin/main` 更新远端记录，再比较 `git log --oneline --left-right HEAD...origin/main`。这一步不会合并源码。
+不同对话即使都显示 `/workspace/mygames/index.html`，也可能各有一份文件。[多对话交接约定](AGENTS.md#多对话交接)要求每个开发对话在验证后提交并推送自己的分支，由指定的集成对话合入 main。打开旧下载文件不会自动显示合并结果。
 
-并行开发时，先各自保存源码和资源，分支推送后交接分支名及提交号。合并时以源码为准，保留两边功能，按下方构建流程重新生成 HTML 和索引。打开旧下载文件不会自动显示合并结果。
+开工和交付时由对话运行 `npm run sync:status`。命令查询 origin 的全部分支，按需刷新远端跟踪记录，列出本地改动、未推送提交和未进入 main 的分支。它按 Git 提交历史判断，不改工作文件、不提交、不推送、不合并，也看不到其他工作区未推送的内容。常规构建和离线页面不会触发此命令。
+
+旧对话若还没有这条命令，可先执行下面两行，读取最新规则并保留当前工作。只有本地没有待保留的改动且历史允许快进时，才直接快进到相应版本。
+
+```sh
+git fetch origin 'refs/heads/*:refs/remotes/origin/*'
+git show origin/main:AGENTS.md
+```
 
 [跨会话 JSON 索引](library/manifest.json) · [项目约定](AGENTS.md) · [配色和技术参考](REFERENCES.md) · [树木与场景细节](presets/风格化的树/README.md) · [素材目录](library/catalog.js) · [场景配方](library/scenes.js)
 

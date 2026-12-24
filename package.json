@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "sync:status": "node scripts/sync-status.mjs"
   },
   "repository": {
     "type": "git",
