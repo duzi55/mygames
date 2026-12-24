@@ -1,6 +1,7 @@
 import {paletteRow} from '../presets/风格化的树/light.js'
 import {wind} from '../presets/风格化的树/wind.js'
-import {createProceduralAsset} from '../library/create.js'
+import {assemble} from '../library/assemble.js'
+import {scenery} from '../library/scenery.js'
 import {seasonalPaint} from './shrine-seasons.js'
 import {shrinePlan} from '../library/scenes.js'
 import {V,C,scene,tri,solids,r,TAU,sin,cos,sat,resetSeed,palette} from '../presets/风格化的树/common.js'
@@ -113,7 +114,7 @@ export function shrine(){
  register(scene,'meadow')
  register(thickets(brush),'shrubs')
  for(const {id,x,y,z,params} of shrinePlan()){
-  const {root,content}=createProceduralAsset(id,params)
+  const {root,content}=assemble(id,params,scenery)
   // Use the original base pivot for planting, not the visual centre
   // of the canopy used by the single-specimen inspector.
   if(id==='tree.longleaf')content.position.set(0,0,0)

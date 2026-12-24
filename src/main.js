@@ -1,25 +1,17 @@
+import {plans} from './plans.js'
 import {localLights} from '../library/local-lights.js'
 import {soundtrack} from './soundtrack.js'
 import {sceneById} from '../library/scenes.js'
-import {shrine} from './shrine.js'
-import {disposeObject} from '../library/create.js'
-import {roam} from './roam.js'
+import {disposeObject} from '../library/assemble.js'
 import {light} from '../presets/风格化的树/light.js'
 import {treeShadows,paperShadow} from '../presets/风格化的树/shadows.js'
 import {sundial} from './day.js'
 import * as T from 'three'
-import {scene,solids,litSolids,sin,cos,min,max,resetSeed,TAU} from '../presets/风格化的树/common.js'
-import {trees,paint} from '../presets/风格化的树/trees.js'
+import {scene,sin,cos,min,max,resetSeed,TAU} from '../presets/风格化的树/common.js'
 
-import {pathCamera} from './walk.js'
-import {forest} from './grove.js'
-import {identify} from '../presets/风格化的树/forest.js'
 import {miniature} from './lens.js'
 import {cloudControl} from './cloud.js'
-import {camp} from './camp.js'
 import {clock,wind} from '../presets/风格化的树/wind.js'
-import {water} from './water.js'
-import {land,finishStrokes} from './land.js'
 
 const $=id=>document.getElementById(id)
 const canvas=$('view')
@@ -33,9 +25,8 @@ let macro=false,originalTilt=0,originalZoom=1
 const camera=new T.OrthographicCamera(-5,5,4,-4,.1,80)
 const surfaces=[],bounds=new Map()
 const cloud=cloudControl(canvas,camera,bounds,request)
-const walk=pathCamera(request,camera)
+let walk={active:false},animal={active:false},identify
 const day=sundial(request)
-const animal=roam(canvas,request)
 const seasons=$('seasons')
 const selectMusic=soundtrack()
 function photo(on){
@@ -63,9 +54,9 @@ function frameGate(on){
  $('approach').textContent=on?'回到全景':'阶前仰望'
  $('approach').setAttribute('aria-pressed',String(on))
 }
-function loadScene(value){
+export function loadScene(value,plan=plans[value]){
  if(animal.active)follow(false)
- animal.attach(false)
+ animal.attach?.(false)
  if(walk.active)tour(false)
  if(macro)setMacro(false)
  mode=value
@@ -81,26 +72,16 @@ function loadScene(value){
  lightCamp=flow=seasonPaint=null
  resetSeed()
  const pair=mode==='trees',meadow=mode==='meadow'
- let brush
- if(mode==='forest'){
-  const woodland=forest()
-  brush=woodland.brush;lightCamp=woodland.animate
- }else if(atGate){
-  seasonPaint=shrine()
-  seasonPaint.apply(seasons.querySelector(':checked').value)
- }else brush=meadow?paint():trees(pair)
- if(!pair&&!atGate&&mode!=='forest'){
-  resetSeed(82162)
-  land(meadow)
-  if(!meadow){
-   solids()
-   lightCamp=camp()
-   litSolids()
-  }
-  finishStrokes(brush)
-  flow=water(brush)
-  solids()
+ if(mode==='forest'&&!identify){
+  walk=plan.pathCamera(request,camera)
+  animal=plan.roam(canvas,request)
+  identify=plan.identify
  }
+ const built=plan.build(seasons.querySelector(':checked').value)
+ const {brush}=built
+ lightCamp=built.animate
+ seasonPaint=built.seasonPaint
+ flow=built.flow
  surfaces.length=0
  scene.updateMatrixWorld(true)
  scene.traverse(obj=>{if(obj.userData.fixed)surfaces.push(obj)})
@@ -128,8 +109,8 @@ function loadScene(value){
  if(pair)scene.add(paperShadow(8))
  lamps.attach(scene)
  shadows.attach(scene,mode==='forest'?32:atGate?26:16)
- day.attach(mode)
- animal.attach(mode==='forest')
+ day.attach(mode,plan.floorY)
+ animal.attach?.(mode==='forest')
  const {name:title,en}=sceneById[mode],sub=en.toUpperCase()
  $('species').hidden=true
  $('focusHint').textContent=hint()
@@ -501,5 +482,17 @@ window.addEventListener('keydown',e=>{
  if(macro){targetTilt=clamp(targetTilt,.419,1.222);syncTilt()}
 })
 window.addEventListener('resize',resize)
-$('mode').onchange=e=>{loadScene(e.target.value);canvas.focus()}
-loadScene(document.body.dataset.preset||'forest')
+if(plans){
+ const screen=window.frameElement?.groveLoading
+ function open(id){
+  screen?.start(sceneById[id])
+  screen?.update(45,'铺设地形与植被')
+  loadScene(id)
+  if(screen){
+   screen.update(92,'绘制光影')
+   window.parent.requestAnimationFrame(()=>screen.finish())
+  }
+ }
+ $('mode').onchange=e=>{open(e.target.value);canvas.focus()}
+ open(document.body.dataset.preset||'forest')
+}

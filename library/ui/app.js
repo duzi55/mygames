@@ -1,3 +1,4 @@
+import {loadingScreen} from './loading.js'
 import {assets,byId,categories,fields,recipe} from '../catalog.js'
 import {scenes,sceneById} from '../scenes.js'
 import {icon as I} from './icons.js'
@@ -171,6 +172,9 @@ function related(s){
 function launch(s,summerLink=false){
  world.innerHTML=`<div class="worldbar"><button data-cmd="close">${I('left',18)} 返回目录</button><b>${s.name}</b><button id="used">${I('all',17)} 场景素材</button></div><iframe title="${s.name}"></iframe>`
  const frame=world.querySelector('iframe')
+ const screen=loadingScreen(world,id=>images[id])
+ frame.groveLoading=screen
+ screen.start(s)
  const player=scenePlayer(new Audio())
  frame.grovePlayer=player
  player.enter(s.id)
@@ -179,6 +183,10 @@ function launch(s,summerLink=false){
  else frame.src='./scene.html?preset='+encodeURIComponent(s.id)+(summerLink?'&season=summer':'')
  frame.onload=()=>{
   const doc=frame.contentDocument
+  if(!doc?.getElementById('mode')){
+   screen.fail(()=>route(current))
+   return
+  }
   frame.contentWindow.addEventListener('grove-ui',()=>world.classList.toggle('photo',doc.body.classList.contains('clean')))
   const update=()=>$('.worldbar b').textContent=sceneById[doc.getElementById('mode').value].name
   doc.getElementById('mode')?.addEventListener('change',update)

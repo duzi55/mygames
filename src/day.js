@@ -3,7 +3,6 @@ import {clock} from '../presets/风格化的树/wind.js'
 import * as T from 'three'
 import {light,setHour} from '../presets/风格化的树/light.js'
 import {scene,sin,cos,TAU} from '../presets/风格化的树/common.js'
-import {floorY} from './grove.js'
 const $=id=>document.getElementById(id)
 
 export function sundial(request){
@@ -32,12 +31,12 @@ export function sundial(request){
  toggle.onclick=()=>play(!auto)
  paint()
  return {
-  attach(mode){
+  attach(mode,floorY){
    active=mode!=='meadow';light.enabledForest.value=active?1:0
    $('day').hidden=!active
    solar.field.hidden=!active
    if(active)paint()
-   if(mode==='forest')fireflies()
+   if(mode==='forest')fireflies(floorY)
   },
   sync:solar.sync,
   get dragging(){return solar.dragging},
@@ -46,7 +45,7 @@ export function sundial(request){
   }
  }
 }
-function fireflies(){
+function fireflies(floorY){
  const pos=[],phase=[]
  for(let i=0;i<128;i++){
   const a=i*2.4,d=Math.sqrt((i+.4)/128)
