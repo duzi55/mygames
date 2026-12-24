@@ -1,7 +1,7 @@
 // Stable references are independent of labels and gallery order. Shared by
 // the HTML catalogue, Three.js builders, scene plans and offline exports.
 export const categories = {
- tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气',shrine:'山门建筑'
+ tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气',shrine:'山门建筑',music:'音乐'
 }
 export const fields = {
  canopy:['树梢高度',8,16,.1,'m'],green:['青绿叶色',0,1,1],
@@ -54,9 +54,15 @@ add('sky.cloud','流云','Drifting Cloud','云雾','cloud',{width:1,tall:1,seed:
 add('tree.longleaf','高干羽叶树','High Canopy', '阔叶树','longleaf',
  {canopy:11,radius:2.4,density:1,green:0,seed:4141,wind:.3},{source:'presets/风格化的树/longleaf.js'})
 for(const [key,name,en,group] of [
- ['gate','唐破风山门','Gabled Gate','门楼'],['stairs','双层苔石阶','Mossy Steps','铺地'],
+ ['gate','唐破风山门','Gabled Gate','门楼'],['paving','苔青石地板','Mossy Flagstones','铺地'],['stairs','双层苔石阶','Mossy Steps','铺地'],
  ['lantern','木格石灯','Path Lantern','灯具'],['fox','石狐','Fox Guardian','石雕']
-]) add('shrine.'+key,name,en,group,'shrine',{width:1,tall:1,depth:1,...(['gate','stairs'].includes(key)?{seed:219}:{})},{source:'src/shrine-kit.js'})
+]) add('shrine.'+key,name,en,group,'shrine',{width:1,tall:1,depth:1,...(['gate','stairs','paving'].includes(key)?{seed:219}:{})},{source:['stairs','paving'].includes(key)?'src/shrine-stone.js':'src/shrine-kit.js'})
+for(const [key,name,en,scenes,description] of [
+ ['steps','山门小调','Temple Steps',['shrine'],'拨弦、竹笛与轻巧的木拍'],
+ ['brook','溪畔晴日','Sunny Brook',['camp','meadow'],'指弹吉他、手鼓与清脆的钟琴'],
+ ['leaves','叶间圆舞','Leaf Waltz',['trees','forest'],'钢琴、拨奏弦乐与单簧管']
+])add('music.'+key,name,en,'轻快纯音乐','audio',{},
+ {source:'library/music/'+key+'.mp3',author:'Sound',seconds:36,scenes,description})
 export const assets=all
 export const byId=Object.fromEntries(all.map(a=>[a.id,a]))
 export function recipe(id,overrides={}){

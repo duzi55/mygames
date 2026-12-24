@@ -166,13 +166,46 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
  #seasons{top:calc(max(20px,env(safe-area-inset-top)) + 70px)}
  #seasons span{height:33px;width:33px;font-size:15px}
 }
+.extras{position:fixed;top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 77px);left:var(--pad);display:flex;align-items:center;padding:3px 6px;background:#fffef8f2;box-shadow:0 0 0 1px #6457401a,0 3px 12px #2734250d;border-radius:22px;z-index:5}
+.extras button{padding:9px;gap:6px;line-height:1.15;font-size:13px}
+.extras svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.65}
+.extras #music[aria-pressed=true]{color:#b65e24}
+#tracks{position:absolute;top:calc(100% + 9px);left:0;width:218px;background:#fffef8fb;padding:8px 15px 16px;border:1px solid #e8e8df;box-shadow:0 8px 27px #32433020;border-radius:16px}
+#tracks>div:not(#songChoices){display:flex;align-items:center;justify-content:space-between}
+#tracks #closeMusic{font-size:20px}
+#songChoices{margin:3px 0 10px}
+#songChoices button{display:flex;width:100%;border-radius:8px;padding:11px}
+#songChoices button[aria-pressed=true]{background:#e6eedf;color:#294c35}
+#songChoices button[aria-pressed=true]::after{content:'✓';margin-left:auto}
+#playMusic{border-radius:18px;background:#31513f;color:white;padding:9px 14px}
+#loudness{width:110px;height:22px}
+#tracks small{font:12px system-ui;color:#758270;letter-spacing:0;margin:12px 0 0}
+body.clean #focusMark{display:none}
+body.clean #view{cursor:none!important}
+@media(max-width:650px),(max-height:550px){
+ .extras{top:90px;left:var(--pad)}
+ .extras button span{display:none}
+ .extras button{padding:8px 11px}
+}
+@media(max-height:410px){.extras{top:62px}#tracks{top:-40px;left:100%}}
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="溪畔营地"></canvas>
 
 <svg id="focusMark" viewBox="0 0 48 48"><path d="M4 16V6h10m20 0h10v10M4 32v10h10m20 0h10V32"/><circle cx="24" cy="24" r="3"/></svg>
+<audio id="score" preload="none"></audio>
 <div class="interface">
+<div class="extras">
+<button id="hideUI" title="隐藏界面 · 轻点画面或按 H 恢复" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4"/><circle cx="12" cy="12" r="4"/></svg><span>隐藏界面</span></button>
+<button id="music" aria-label="场景音乐" aria-expanded="false" aria-controls="tracks"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg><span>音乐</span></button>
+<div id="tracks" hidden>
+<div><b>场景音乐</b><button id="closeMusic" aria-label="关闭音乐面板">×</button></div>
+<div id="songChoices"></div>
+<div><button id="playMusic">播放</button><input id="loudness" type="range" min="0" max="100" value="45" aria-label="音乐音量"></div>
+<small>选曲和音量按场景保存</small>
+</div>
+</div>
 <div id="species" hidden role="status"><b></b><span></span></div>
 <header class="brand">
 <svg viewBox="0 0 62 58" aria-hidden="true">

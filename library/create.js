@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {audioAsset} from './music.js'
 import {byId,recipe} from './catalog.js'
 import {treeRow} from './scenes.js'
 import {capture,V,r,resetSeed,solids} from '../presets/风格化的树/common.js'
@@ -117,6 +118,7 @@ export function disposeObject(root){
 // Use the same function in other scenes or in the single-asset inspector.
 export async function createAsset(id,options={}){
  const a=byId[id]
+ if(a?.kind==='audio')return audioAsset(a)
  if(a?.kind!=='gltf')return createProceduralAsset(id,options)
  return assemble(id,options,await loadProp(a.file))
 }

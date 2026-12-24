@@ -2,6 +2,7 @@ import {sunHandle} from '../../src/solar.js'
 import {assets,byId,categories,fields,recipe} from '../catalog.js'
 import {scenes,sceneById} from '../scenes.js'
 import {icon as I} from './icons.js'
+import {songURL} from '../music.js'
 import {images,demo} from 'virtual:art'
 const $=s=>document.querySelector(s)
 const query=$('#query'),entries=$('#entries'),inspect=$('#inspect'),world=$('#world')
@@ -56,9 +57,9 @@ function side(){
  const counts=cat=>assets.filter(a=>(cat==='all'||cat===a.category)&&matchSource(a)).length
  $('aside').innerHTML='<h2>素材分类</h2><div class="kinds">'+Object.entries({all:'全部素材',...categories}).map(([id,name])=>
   `<a href="#assets/${id}" class="${cat===id?'sel':''}">${I(id)}${name}<small>${counts(id)}</small></a>`).join('')+'</div>'+
-  '<div class="sources"><h2>素材来源</h2>'+[['own','程序化生成'],['cc0','CC0 开放素材']].map(([k,v])=>`<label><input type="checkbox" value="${k}" ${source===k?'checked':''}>${v}</label>`).join('')+'</div>'
+  '<div class="sources"><h2>素材来源</h2>'+[['own','程序化生成'],['cc0','CC0 开放素材'],['audio','Sound 音乐']].map(([k,v])=>`<label><input type="checkbox" value="${k}" ${source===k?'checked':''}>${v}</label>`).join('')+'</div>'
 }
-function matchSource(a){return !source||(source==='cc0'?!!a.license:!a.license)}
+function matchSource(a){return !source||(source==='audio'?a.kind==='audio':source==='cc0'?!!a.license:!a.license&&a.kind!=='audio')}
 const sortMap={default:'默认排序',name:'名称排序',new:'最近收录'}
 function card(a){
  const isScene=!!a.refs
@@ -98,6 +99,7 @@ function render(){
  entries.innerHTML=list.map(card).join('')||`<div class="empty">${I(fav?'heart':'search',32)}<h3>${fav?'还没有收藏':'没有匹配的素材或场景'}</h3>${fav?'点击卡片上的心形图标，收藏喜欢的素材和场景。':'换个关键词，或者查看全部素材。'}<br><button data-cmd="all">浏览全部素材</button></div>`
 }
 function closeDialogs(){
+ world.classList.remove('photo')
  document.body.append($('#toast'))
  const stop=cleanup;cleanup=null
  for(const d of [world,inspect])if(d.open){d.close();d.replaceChildren()}
@@ -173,10 +175,11 @@ function launch(s,summerLink=false){
  frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
  frame.onload=()=>{
   const doc=frame.contentDocument
+  frame.contentWindow.addEventListener('grove-ui',()=>world.classList.toggle('photo',doc.body.classList.contains('clean')))
   const update=()=>$('.worldbar b').textContent=sceneById[doc.getElementById('mode').value].name
   doc.getElementById('mode')?.addEventListener('change',update)
   frame.contentWindow.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&!doc.body.matches('.walking,.following,.clean')&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
+   if(e.key==='Escape'&&!doc.body.matches('.walking,.following,.clean')&&doc.getElementById('tracks')?.hidden&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
   },true)
   frame.focus()
  }
@@ -187,7 +190,23 @@ function save(name,content,type){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}))
  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
+function listen(a){
+ inspect.className='album info'
+ inspect.innerHTML=`<div class="line"><span class="crumb">音乐　/　${a.group}</span>${btn('close','关闭','x','close',22)}</div>
+ <img alt="" src="${images[a.id]}">
+ <div class="line name"><h2>${a.name}</h2>${heart(a.id)}</div>
+ <div class="ids"><code>${a.id}</code>${btn('copy:'+a.id,'复制素材编号','copy','',15)}<span>Sound · ${a.seconds} 秒</span></div>
+ <p>${a.description}</p><audio controls loop preload="metadata"></audio>
+ <div class="usage">默认选曲　${a.scenes.map(id=>`<a href="${sceneUrl(id)}">${sceneById[id].name}${I('right',15)}</a>`).join('')}</div>
+ <div class="actions"><a class="primary" download="${a.name}.mp3">${I('download',18)}下载 MP3</a></div>`
+ const player=inspect.querySelector('audio')
+ player.src=inspect.querySelector('[download]').href=songURL(a)
+ player.volume=.45
+ cleanup=()=>{player.pause();player.removeAttribute('src');player.load()}
+ inspect.showModal()
+}
 function details(a){
+ if(a.kind==='audio')return listen(a)
  const params={...a.defaults}
  const parents=scenes.filter(s=>s.refs.includes(a.id))
  inspect.className='details'

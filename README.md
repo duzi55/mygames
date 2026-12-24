@@ -82,6 +82,22 @@ npm run build
 
 独轮车、橡木桶、木柴堆和小水桶在 [共享加载流程](library/kaykit/load.js) 中应用[营地风格材质](library/kaykit/paint.js)。保留原模型的网格和 UV 分区，用模型局部坐标绘制木纹、铁箍和水面，补上提手、绳索和铆钉。直接使用 `createAsset("camp.pail")` 等接口即可取得处理过的模型。
 
+## 拍照和场景音乐
+
+进入任意场景，点击场景名下的「隐藏界面」（窄屏显示取景框图标）或按 H，顶部导航、光照手柄和场景控件会一起隐藏。仍可拖动和缩放取景。轻点画面、按 H 或 Esc 可恢复界面。
+
+点击旁边的音符按钮选曲、播放、暂停或调音量。首次进入默认暂停，点击曲名后循环播放。每个场景独立保存选曲、音量和播放状态。浏览器限制自动播放时需要再点一次播放，禁用本地存储时设置只保留到当前页面关闭。
+
+「素材库 → 音乐」支持试听、收藏和下载 MP3。三段 36 秒的轻快纯音乐由 Sound 生成，首尾做了短淡入淡出。构建时曲目嵌入各个独立 HTML，可离线使用。默认配乐如下。
+
+| 素材编号 | 曲名 | 默认场景 ID |
+| --- | --- | --- |
+| `music.steps` | 山门小调 | shrine |
+| `music.brook` | 溪畔晴日 | camp、meadow |
+| `music.leaves` | 叶间圆舞 | forest、trees |
+
+音频素材调用 `await createAsset('music.steps')` 后使用返回的 `element` 播放，结束时调用 `dispose()` 释放。执行 `node scripts/check-soundtrack.mjs` 检查离线试听、隐藏界面和跨场景保存。
+
 ## 四季山门
 
 打开 [index.html](index.html)，在「场景集」中选择「四季山门」，或直接打开 [shrine.html](shrine.html)。默认是秋景。点击右上角风力下方的「春、夏、秋、冬」即可换季。切换约需 1.4 秒，视角、缩放和风力保持不变。过渡中可以再次选择季节。系统开启「减少动态效果」时直接切换。旧链接 `#scene/shrine-green` 仍可进入夏景，原有的两份收藏会合并到 `#scene/shrine`。
@@ -91,12 +107,15 @@ npm run build
 - `library/scenes.js` 的 `shrinePlan()` 记录四季共用的树木与建筑摆位，`src/shrine.js` 装配地面、笔触、花草与模型。使用和 `createAsset` 共用的同步程序化入口，保留离线单帧出图。
 - `src/shrine-seasons.js` 按素材 ID 分配色阶。同种树共用底色，春季高干羽叶树根据枝梢位置渐变出浅粉花色。拖动太阳只改变明暗，花簇位置保持不变。换季时由顶点着色器混合两季的笔触颜色，冬季同步改变瓦面和石阶的霜雪覆盖。
 - `tree.longleaf` 是高干羽叶树。树干沿垂直中轴逐渐收细，连续法线表现圆截面，枝梢叠加弧形长叶。参数为树高、冠幅、密度、青绿叶色开关、种子和风力。生成器在 `presets/风格化的树/longleaf.js`。
-- `shrine.gate`、`shrine.stairs`、`shrine.lantern`、`shrine.fox` 由 `src/shrine-kit.js` 程序化生成。根据用户提供的两张山门截图搭建，纹样、石像和笔触为重新绘制的近似造型。明暗分色与局部树影由着色器绘制。未导入原图、外部模型或 UE 材质。
+- 「山门建筑 → 铺地」中的苔青石地板 `shrine.paving` 和双层苔石阶 `shrine.stairs` 共用 `src/shrine-stone.js`。平台、阶面和引路石采用错缝铺排，复用营地的笔刷遮罩绘制石材色块、磨损和苔斑。
+- `shrine.gate`、`shrine.lantern`、`shrine.fox` 由 `src/shrine-kit.js` 程序化生成。根据用户提供的两张山门截图搭建，纹样、石像和笔触为重新绘制的近似造型。建筑、石阶和石狐共用场景主光与实时阴影图。未导入原图、外部模型或 UE 材质。
 
 更新相关预览时执行以下命令。
 
 ```sh
 npm run build
-node scripts/thumbs.mjs tree.longleaf shrine.gate shrine.stairs shrine.lantern shrine.fox shrine
+node scripts/thumbs.mjs tree.longleaf shrine.gate shrine.paving shrine.stairs shrine.lantern shrine.fox shrine
+node scripts/thumbs.mjs music.steps music.brook music.leaves
 npm run build
+node scripts/check-shrine.mjs
 ```

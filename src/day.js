@@ -40,6 +40,7 @@ export function sundial(request){
    if(mode==='forest')fireflies()
   },
   sync:solar.sync,
+  get dragging(){return solar.dragging},
   tick(dt){
    if(active&&auto&&dt>0){hour=(hour+dt*24/180)%24;paint()}
   }

@@ -1,4 +1,5 @@
 const paths={
+ music:'<path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/>',
  shrine:'<path d="M2 10q4 1 5-6h10q1 7 5 6l-6 1-4-2-4 2-6-1Zm4 2v8m12-8v8M9 20v-6h6v6M3 20h18M6 4h12"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>',
  scenes:'<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><circle cx="8.1" cy="9.2" r="1.55"/><path d="m3 17 4.5-4 3 2.5 5.5-6 5.5 6"/>',

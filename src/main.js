@@ -1,3 +1,4 @@
+import {soundtrack} from './soundtrack.js'
 import {sceneById} from '../library/scenes.js'
 import {shrine} from './shrine.js'
 import {disposeObject} from '../library/create.js'
@@ -34,6 +35,16 @@ const walk=pathCamera(request,camera)
 const day=sundial(request)
 const animal=roam(canvas,request)
 const seasons=$('seasons')
+const selectMusic=soundtrack()
+function photo(on){
+ document.body.classList.toggle('clean',on)
+ $('tracks').hidden=true
+ $('music').setAttribute('aria-expanded','false')
+ window.dispatchEvent(new Event('grove-ui'))
+ if(on)canvas.focus()
+ request()
+}
+$('hideUI').onclick=()=>photo(true)
 let seasonPaint
 if(document.body.dataset.season==='summer')seasons.querySelector('[value=summer]').checked=true
 seasons.onchange=e=>{
@@ -56,6 +67,7 @@ function loadScene(value){
  if(walk.active)tour(false)
  if(macro)setMacro(false)
  mode=value
+ selectMusic(mode)
  atGate=mode==='shrine'
  frameGate(atGate)
  document.body.classList.toggle('atGate',atGate)
@@ -209,8 +221,11 @@ function render(now){
  camera.zoom=zoom*fit;camera.updateProjectionMatrix()
  flow?.(elapsed);lightCamp?.(elapsed,camera)
  const moving=pending||spin
- if(moving&&delta>.067)slowFrames++
- const draft=moving&&slowFrames>=3
+ // Keep the same shadow casters while the main pass uses fewer dabs.
+ // Releasing the sun requests one full-quality frame even when paused.
+ const interacting=moving||atGate&&day.dragging
+ if(interacting&&delta>.067)slowFrames++
+ const draft=interacting&&slowFrames>=3
  for(const m of surfaces)m.geometry=(draft&&m.userData.draft)||m.userData.full
  hints.style.opacity=zoom>1.06?'0':'1'
  document.body.classList.toggle('closeup',zoom>1.15)
@@ -374,7 +389,7 @@ canvas.onpointerdown=e=>{
  $('species').hidden=true
  if(cloud.held)return
  canvas.setPointerCapture(e.pointerId)
- if(!animal.active&&!walk.active&&!pointers.size&&cloud.down(e)){
+ if(!document.body.classList.contains('clean')&&!animal.active&&!walk.active&&!pointers.size&&cloud.down(e)){
   tap=null;setSpin(false)
   if(paused)$('pause').click()
   return
@@ -416,7 +431,9 @@ canvas.onpointermove=e=>{
 }
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
  if(cloud.up(e))return
- if(!animal.active&&tap&&e.type==='pointerup'&&e.pointerId===tap.pointerId){
+ if(tap&&document.body.classList.contains('clean')&&e.type==='pointerup'){
+  photo(false)
+ }else if(!animal.active&&tap&&e.type==='pointerup'&&e.pointerId===tap.pointerId){
   if(walk.active)walk.toggle()
   else if(macro)refocus(e.clientX,e.clientY)
   else if(mode==='forest'){if(animal.hit(e,camera))follow(true);else inspectTree(e)}
@@ -442,8 +459,9 @@ canvas.addEventListener('wheel',e=>{
  request()
 },{passive:false})
 window.addEventListener('keydown',e=>{
- if(e.key==='Escape'){panel(false);document.body.classList.remove('clean');if(animal.active)follow(false);if(walk.active)tour(false);return}
- if(e.key.toLowerCase()==='h'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)document.body.classList.toggle('clean')
+ if(e.key==='Escape'&&document.body.classList.contains('clean')){e.preventDefault();photo(false);return}
+ if(e.key==='Escape'){panel(false);if(animal.active)follow(false);if(walk.active)tour(false);return}
+ if(e.key.toLowerCase()==='h'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)photo(!document.body.classList.contains('clean'))
  if(animal.active){animal.key(e);if(e.key==='Home')animal.home();return}
  if(walk.active){
   if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)walk.toggle()}

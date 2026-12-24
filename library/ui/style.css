@@ -210,3 +210,10 @@ dialog::backdrop{background:#162e25a1;backdrop-filter:blur(5px)}
 }
 .landscape .hit[href^="#scene/shrine"] .picture{background:white}
 .landscape .hit[href^="#scene/shrine"] img{object-fit:contain}
+#world.photo .worldbar{display:none}
+#world.photo iframe{height:100%}
+#inspect.album{width:min(410px,92vw)}
+.album img{width:100%;height:min(25vh,210px);object-fit:contain}
+.album audio{width:100%}
+.album .name{margin-top:4px}
+.album p{font-size:14px;color:var(--green)}

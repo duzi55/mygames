@@ -18,6 +18,10 @@ for(const a of [...assets,...scenes]){
  }else{
   assert.ok(categories[a.category])
   assert.deepEqual(recipe(a.id).params,recipe(a.id,a.defaults).params)
+  if(a.kind==='audio'){
+   assert.ok(existsSync(a.source))
+   for(const key of a.scenes)assert.ok(scenes.some(s=>s.id===key))
+  }
   if(a.license){
    assert.ok(a.author)
    for(const ext of ['.gltf','.bin'])assert.ok(existsSync('library/kaykit/'+a.file+ext))
@@ -29,7 +33,7 @@ export function writeManifest(){
  const output={
   schemaVersion:1,entry:'index.html',guide:'AGENTS.md',factory:'library/create.js',
   categories,parameters:Object.fromEntries(Object.entries(fields).map(([id,[label,min,max,step,unit]])=>[id,{label,min,max,step,unit}])),
-  assets:assets.map(a=>({...a,thumbnail:preview(a),usedBy:scenes.filter(s=>s.refs.includes(a.id)).map(s=>s.id)})),
+  assets:assets.map(a=>({...a,thumbnail:preview(a),usedBy:a.scenes??scenes.filter(s=>s.refs.includes(a.id)).map(s=>s.id)})),
   scenes:scenes.map(s=>({...s,thumbnail:preview(s)})),planting
  }
  writeFileSync('library/manifest.json',JSON.stringify(output,null,2)+'\n')

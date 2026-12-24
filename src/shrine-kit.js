@@ -1,3 +1,4 @@
+import {stonework,paintStone} from './shrine-stone.js'
 // Hand-built joinery, roof courses and stonework. +Z faces the approach.
 // All four specimens use the shared two-sided pigment batch.
 import {V,C,tri as face,r,sin,cos,TAU,solids,scene,choose,retain} from '../presets/风格化的树/common.js'
@@ -292,75 +293,12 @@ function fox(){
  for(let i=0;i<20;i++)oval(...necklace(i/20),.018,.019,.019,i%3?0xc13b21:0xedbf82)
  oval(0,.507,.23,.024,.034,.018,brass)
 }
-const masonry=()=>choose([0x717e78,0x7c8176,0x8d8b7c,0x656e6b,0x778579,0x999684])
-// The stair origin is the centre line. Back z=-2.35, front z=4.35 before paving.
-function stairs(){
- function wall(a,b,y,z,h,d){
-  const count=Math.ceil((b-a)/.56),rows=Math.ceil(h/.32)
-  for(let j=0;j<rows;j++){
-   let last=a
-   for(let i=1;i<=count;i++){
-    const x=i===count?b:a+(b-a)*(i+r(-.29,.29))/count
-    box((last+x)/2,y+(j+.5)*h/rows,z+r(-.025,.025),x-last-.007,h/rows-.009,d,masonry(),.983)
-    last=x
-   }
-  }
- }
- wall(-4.69,4.69,0,-.86,1.43,2.98)
- function cap(a,b,z,d,y){
-  const n=Math.ceil((b-a)/.813),w=(b-a)/n
-  for(let i=0;i<n;i++)box(a+w*(i+.5),y-.063,z,w-.007,.126,d,shade(masonry(),1.08))
- }
- cap(-4.73,4.73,-.854,3.05,1.55)
- wall(-4.75,-4.23,0,1.58,1.55,1.91)
- for(const s of [-1,1]){
-  wall(s<0?-4.33:2.29,s<0?-2.29:4.33,0,1.09,1.428,.96)
-  cap(s<0?-4.39:2.29,s<0?-2.29:4.39,1.09,1.01,1.55)
- }
- for(const [a,b] of [[-3.86,-1.48],[1.31,3.96]]){
-  wall(a,b,0,2.436,.394,1.99);cap(a,b,2.46,2.07,.51)
- }
- cap(-2.25,1.39,2.955,1.02,.51)
- function flight(x,w,top,z,n,step,rise,spines){
-  for(let j=0;j<n;j++){
-   const y=top-j*rise,v=z+(j+.5)*step
-   box(x,y*.5-.029,v,w,y-.058,step+.013,shade(masonry(),.78))
-   const m=Math.ceil(w/1.19),d=w/m
-   for(let k=0;k<m;k++){
-    const u=x-w/2+(k+.5)*d
-    box(u,y-.033,v,d-.005,.066,step+.023,shade(masonry(),r(1,1.25)))
-    for(let l=0;l<5;l++){
-     const u0=u+r(-.47,.47)*d
-     rod(V(u0,y-.018,v+step/2+.013),V(u0+r(.018,.077),y-.017,v+step/2+.014),r(.007,.018),choose([0x777d45,0x6b7945,0x898f58]),.003,5)
-    }
-   }
-  }
-  for(const u of spines){
-   const a=V(x+u,top+.051,z),b=V(x+u,top+.051-n*rise,z+n*step)
-   const dx=V(.097,0,0),dy=V(0,-.145,0)
-   const A=a.clone().sub(dx),B=a.clone().add(dx),D=b.clone().sub(dx),E=b.clone().add(dx)
-   quad(A,B,E,D,C(0x929889),C(0x708584))
-   for(const [u,v] of [[A,D],[B,E]])quad(u,v,v.clone().add(dy),u.clone().add(dy),C(0x52625e))
-  }
- }
- flight(0,4.66,1.55,.659,8,.232,.13,[-2.27,-.986,.986,2.27])
- flight(-.09,2.85,.51,3.45,4,.225,.1275,[-1.39,1.39])
- // Broken paving follows the path as it turns out of the composition.
- // Finish with low, isolated stones that dissolve into the fringe.
- for(let j=0;j<6;j++){
-  const z=4.45+.267*j
-  for(let k=-2;k<=2;k++){
-   if(j>3&&r()<.24)continue
-   const x=-.09-.68*(z-4.32)**1.45+k*.506
-   const top=.107-.009*j+r(-.014,.009)
-   box(x,top-.051,z,.496,.102,.267,masonry(),.97)
-  }
- }
-}
-const pieces={'shrine.gate':gate,'shrine.lantern':lantern,'shrine.fox':fox,'shrine.stairs':stairs}
+const pieces={'shrine.gate':gate,'shrine.lantern':lantern,'shrine.fox':fox}
 export function shrinePiece(id){
  smooth=id==='shrine.fox'?[]:null
- pieces[id]()
+ const stone=id==='shrine.stairs'||id==='shrine.paving'
+ const uv=stone?stonework(id==='shrine.paving'):null
+ if(!stone)pieces[id]()
  solids()
  const mesh=scene.children.at(-1),mat=mesh.material
  mesh.userData.solidOccluder=true
@@ -376,6 +314,7 @@ export function shrinePiece(id){
  mat.vertexShader='varying vec3 surfaceAxis;\n'+mat.vertexShader.replace('void main(){',`
   void main(){
    surfaceAxis=(vec4(normalMatrix*normal,0.)*viewMatrix).xyz;`)
+ if(stone)paintStone(mesh,uv)
  mat.uniforms.frostLevel={value:0}
  // World-space patches cross the joins between stairs, framing and tiles.
  // The edges stay in place as the camera orbits.
@@ -395,23 +334,26 @@ export function shrinePiece(id){
  vec3 faceAxis=cross(dFdx(world),dFdy(world));
  if(dot(axis,faceAxis)<0.)axis=-axis;
  float facing=dot(axis,beam);
+ ${stone?`
+ vec3 pigment=texture2D(paintAtlas,stoneUV).rgb*ink;
+ float grain=.84+.25*pigment.g;`:`
  vec2 fibre=vec2(world.x+world.z+.009*sin(world.y*11.+world.x),world.y+world.z*.37);
  float brush=mottling(fibre*vec2(48.,7.))+.5*mottling(fibre*vec2(52.,78.));
  float grain=.83+.066*floor(brush*4.);
- vec3 pigment=ink*grain;
+ vec3 pigment=ink*grain;`}
  // Mottling controls snow coverage only. Light and occlusion are live.
  if(frostLevel>0.){
   vec2 p=vec2(world.x+world.y*.84,world.z-world.y*.39);
   float a=mottling(p*1.55)+.5*mottling(p*4.6)+.27*mottling(p*11.);
   float tile=smoothstep(.018,.056,ink.b-ink.r);
   float coverage=smoothstep(.27,.84,axis.y)*(.32+.68*smoothstep(.62,1.16,a));
-  coverage*=${id==='shrine.stairs'?'1.':id==='shrine.fox'?'0.':'tile'};
+  coverage*=${stone?'1.':id==='shrine.fox'?'0.':'tile'};
   pigment=mix(pigment,vec3(.78,.87,.96)*grain,coverage*frostLevel);
  }
  vec3 tone=mix(vec3(.55,.66,.83),vec3(.96),smoothstep(-.42,.05,facing));
  tone=mix(tone,vec3(1.58,1.45,1.26),smoothstep(.25,.68,facing));
  vec3 lit=illuminate(pigment*tone,world+.032*axis,0.,facing);
  // Luminous paper retains its colour in shadow without lighting other objects.
- float paper=smoothstep(.89,.98,ink.r)*smoothstep(.59,.72,ink.g);
+ float paper=${stone?'0.':'smoothstep(.89,.98,ink.r)*smoothstep(.59,.72,ink.g)'};
  gl_FragColor=vec4(mix(lit,ink,paper*.82),1.);`)
 }

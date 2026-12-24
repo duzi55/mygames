@@ -61,7 +61,7 @@ export const scenes=[
  {id:'trees',name:'风格化的树',en:'Birch & Pine',refs:[...twins,'sky.cloud'],note:'旋转观察白桦与青松的枝层、叶色和迎风姿态。'},
  {id:'meadow',name:'溪石与草',en:'Stream Meadow',refs:[...meadow,'sky.cloud'],note:'沿溪岸观察草叶、苔石和水面笔触。'},
  {id:'shrine',name:'四季山门',en:'Four Seasons Gate',
-  refs:[...new Set(shrinePlan().map(a=>a.id)),'plant.fern','plant.tuft','plant.lupine','plant.aster'],
+  refs:[...new Set(shrinePlan().map(a=>a.id)),'shrine.paving','plant.fern','plant.tuft','plant.lupine','plant.aster'],
   note:'立在石阶前，看春花、夏荫、秋枫和冬雪。'}
 ]
 export const sceneById=Object.fromEntries(scenes.map(s=>[s.id,s]))

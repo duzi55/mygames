@@ -93,7 +93,7 @@ export function sunHandle(parent,request,compact=false){
   const b=field.getBoundingClientRect()
   place(2*(e.clientX-dx-b.left)/b.width-1,2*(e.clientY-dy-b.top)/b.height-1)
  }
- orb.onlostpointercapture=()=>{pointer=null;field.classList.remove('dragging')}
+ orb.onlostpointercapture=()=>{pointer=null;field.classList.remove('dragging');request()}
  orb.ondblclick=reset
  field.querySelector('.reset-light').onclick=reset
  orb.onkeydown=e=>{
@@ -102,5 +102,5 @@ export function sunHandle(parent,request,compact=false){
   if(e.key==='Home'){e.preventDefault();e.stopPropagation();reset()}
  }
  sync()
- return {field,sync,reset}
+ return {field,sync,reset,get dragging(){return pointer!==null}}
 }

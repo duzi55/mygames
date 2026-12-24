@@ -10,7 +10,8 @@
     "nature": "山石与水",
     "camp": "露营",
     "sky": "天气",
-    "shrine": "山门建筑"
+    "shrine": "山门建筑",
+    "music": "音乐"
   },
   "parameters": {
     "canopy": {
@@ -795,6 +796,26 @@
       ]
     },
     {
+      "id": "shrine.paving",
+      "category": "shrine",
+      "name": "苔青石地板",
+      "en": "Mossy Flagstones",
+      "group": "铺地",
+      "kind": "shrine",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1,
+        "seed": 219
+      },
+      "version": 1,
+      "source": "src/shrine-stone.js",
+      "thumbnail": "library/thumbs/shrine.paving.webp",
+      "usedBy": [
+        "shrine"
+      ]
+    },
+    {
       "id": "shrine.stairs",
       "category": "shrine",
       "name": "双层苔石阶",
@@ -808,7 +829,7 @@
         "seed": 219
       },
       "version": 1,
-      "source": "src/shrine-kit.js",
+      "source": "src/shrine-stone.js",
       "thumbnail": "library/thumbs/shrine.stairs.webp",
       "usedBy": [
         "shrine"
@@ -850,6 +871,73 @@
       "thumbnail": "library/thumbs/shrine.fox.webp",
       "usedBy": [
         "shrine"
+      ]
+    },
+    {
+      "id": "music.steps",
+      "category": "music",
+      "name": "山门小调",
+      "en": "Temple Steps",
+      "group": "轻快纯音乐",
+      "kind": "audio",
+      "defaults": {},
+      "version": 1,
+      "source": "library/music/steps.mp3",
+      "author": "Sound",
+      "seconds": 36,
+      "scenes": [
+        "shrine"
+      ],
+      "description": "拨弦、竹笛与轻巧的木拍",
+      "thumbnail": "library/thumbs/music.steps.webp",
+      "usedBy": [
+        "shrine"
+      ]
+    },
+    {
+      "id": "music.brook",
+      "category": "music",
+      "name": "溪畔晴日",
+      "en": "Sunny Brook",
+      "group": "轻快纯音乐",
+      "kind": "audio",
+      "defaults": {},
+      "version": 1,
+      "source": "library/music/brook.mp3",
+      "author": "Sound",
+      "seconds": 36,
+      "scenes": [
+        "camp",
+        "meadow"
+      ],
+      "description": "指弹吉他、手鼓与清脆的钟琴",
+      "thumbnail": "library/thumbs/music.brook.webp",
+      "usedBy": [
+        "camp",
+        "meadow"
+      ]
+    },
+    {
+      "id": "music.leaves",
+      "category": "music",
+      "name": "叶间圆舞",
+      "en": "Leaf Waltz",
+      "group": "轻快纯音乐",
+      "kind": "audio",
+      "defaults": {},
+      "version": 1,
+      "source": "library/music/leaves.mp3",
+      "author": "Sound",
+      "seconds": 36,
+      "scenes": [
+        "trees",
+        "forest"
+      ],
+      "description": "钢琴、拨奏弦乐与单簧管",
+      "thumbnail": "library/thumbs/music.leaves.webp",
+      "usedBy": [
+        "trees",
+        "forest"
       ]
     }
   ],
@@ -941,6 +1029,7 @@
         "tree.pine",
         "nature.boulder",
         "nature.shale",
+        "shrine.paving",
         "plant.fern",
         "plant.tuft",
         "plant.lupine",
