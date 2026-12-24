@@ -20,6 +20,14 @@ float currentAt(vec3 p){
  float front=.5+.5*sin(.93*seconds-.71*travel+.4*sin(p.z*1.2));
  return .19+.41*front+wave*(.36+.48*front);
 }
+// Measure a local length on the screen. Only independent tip flutter
+// fades with footprint, never the common branch sway or directed gusts.
+uniform float canvasHeight;
+float windDetail(vec3 world,float size){
+ float depth=projectionMatrix[2].w<0.?max(.1,-(viewMatrix*vec4(world,1.)).z):1.;
+ float pixels=.5*canvasHeight*projectionMatrix[1].y*size/depth;
+ return mix(.22,1.,smoothstep(3.,18.,pixels));
+}
 vec3 treeBend(vec3 p){
  float h=clamp((p.y-.87)/5.3,0.,1.1);
  float flex=p.x<0.?1.:.77;
@@ -30,7 +38,7 @@ vec3 treeBend(vec3 p){
 vec3 bladeBend(vec3 p,float h){
  float gust=currentAt(p);
  float b=gust*.35+.085*sin(4.1*seconds-2.16*p.x+p.z*2.4);
- float angle=windPower*1.24*b*smoothstep(.0,.245,h);
+ float angle=windPower*1.24*b*smoothstep(.0,.245,h)*windDetail(p,h);
  float lean=puff(p)*min(h*5.,1.)*.52;
  return (vec3(.90*sin(angle),cos(angle)+cos(lean)-2.,.43*sin(angle))+vec3(.925,0.,.38)*sin(lean))*h;
 }

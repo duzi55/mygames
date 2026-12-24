@@ -1,3 +1,4 @@
+import {brushEdges,coverageGLSL} from './coverage.js'
 import {light,shadowGLSL,dyeGLSL,paletteRow,occlusionVertex,occlusionFragment} from './light.js'
 import * as T from 'three'
 import {clock,breeze,wind,gust} from './wind.js'
@@ -234,7 +235,8 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
  if(normals)g.setAttribute('leafNormal',new T.InstancedBufferAttribute(new Float32Array(normals),4))
  g.instanceCount=offsets.length/3
  const mat=new T.ShaderMaterial({
-  uniforms:{...light,air,brush:{value:brush},seconds:clock,windPower:wind,gustPoint:gust},
+  ...brushEdges,
+  uniforms:{...light,air,brushSamples:{value:0},brush:{value:brush},seconds:clock,windPower:wind,gustPoint:gust},
   vertexShader:`
    ${breeze}
    attribute vec3 anchor, ink;
@@ -255,7 +257,7 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
      float lit=leafLight((modelMatrix*vec4(anchor,1.)).xyz,shape.x*.19);
      float level=ink.y+lit*${layered?'.36':'.375'}+.108*facingLight+side*${layered?'.228':'.197'};
      float band=level*9.;
-     float paint=(floor(band)+smoothstep(.33,.67,fract(band)))*.11;
+     float paint=(floor(band)+smoothstep(.13,.87,fract(band)))*.11;
      col=dye(ink.x,paint+ink.z);
     `:'col=ink;'}
     coord=(vec2(mod(shape.w,4.),floor(shape.w*.25))+uv)*.25;
@@ -266,7 +268,7 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
      // Nearby marks follow a single spray. Atlas tile IDs are unrelated
      // to branch position and should not give adjacent leaves opposite rolls.
      float flutter=windPower*sin(3.6*seconds-1.7*anchor.x+anchor.y*2.15+anchor.z*1.6);
-     float scale=mix(1.,.74,direction.w);
+     float scale=mix(1.,.74,direction.w)*windDetail((modelMatrix*vec4(anchor,1.)).xyz,shape.y);
      place+=treeBend(anchor)+scale*vec3(.032*gust+.011*flutter,.019*flutter-.008*gust,.015*gust);
      roll=scale*(.088*gust+.061*flutter);
     `:`
@@ -274,11 +276,12 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
      if(h>0.){
       float gust=windPower*currentAt(anchor)+puff(anchor);
       place+=bladeBend(anchor,h);
-      roll=-.27*gust*smoothstep(0.,.185,h);
-      col*=1.+.09*gust;
+      roll=-.27*gust*smoothstep(0.,.185,h)*windDetail((modelMatrix*vec4(anchor,1.)).xyz,h);
      }
     `}
-    world=(modelMatrix*vec4(place,1.)).xyz;
+    // Keep the lighting sample attached to the rooted pigment as the tip
+    // moves through neighbouring texels of the solar depth map.
+    world=(modelMatrix*vec4(anchor,1.)).xyz;
 
     vec4 p=modelViewMatrix*vec4(place,1.);
     ${foliage?`
@@ -303,6 +306,7 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
    }`,
   fragmentShader:`
    ${depthTint}
+   ${coverageGLSL}
    ${layered?occlusionFragment:''}
    uniform sampler2D brush;
    varying vec3 col;
@@ -310,7 +314,7 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
    varying vec3 world;varying float facingLight;
    void main(){
     vec4 mark=texture2D(brush,coord);
-    if(mark.a<.42)discard;
+    float coverage=brushCoverage(mark.a,.42);
     vec3 c=col;
     ${layered?`
      float nearLeaf=air*(1.-smoothstep(2.5,11.,1./gl_FragCoord.w));
@@ -319,7 +323,7 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
      c+=vec3(.031,.017,.006)*max(0.,value)*nearLeaf;
     `:''}
     ${layered?'revealWolf();':''}
-    gl_FragColor=vec4(illuminate(c,world,${foliage?'1.':'0.'},facingLight),1.);
+    gl_FragColor=vec4(illuminate(c,world,${foliage?'1.':'0.'},facingLight),coverage);
     #include <colorspace_fragment>
     gl_FragColor.rgb=aerial(gl_FragColor.rgb);
    }`

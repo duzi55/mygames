@@ -23,6 +23,7 @@ import {land,finishStrokes} from './land.js'
 
 const $=id=>document.getElementById(id)
 const canvas=$('view')
+const paper=!document.body.hasAttribute('data-transparent')
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 if(!gl){$('message').hidden=false;throw Error('WebGL 2 unavailable')}
 const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
@@ -157,6 +158,7 @@ function resize(){
  camera.top=h/2;camera.bottom=-h/2
  renderer.setPixelRatio(min(devicePixelRatio,2,Math.sqrt(3700000/(innerHeight*innerWidth))))
  renderer.setSize(innerWidth,innerHeight,false)
+ light.canvasHeight.value=canvas.height
  request()
 }
 // Preserve the eye point and perspective. Fit the painted silhouette into
@@ -194,7 +196,8 @@ function render(now){
  const walker=walk.active&&walk.update(dt)
  const followCamera=mode==='forest'&&animal.update(paused?0:dt,elapsed,walker)
  const night=(walk.active||animal.active)?light.sky.value.z:0
- renderer.setClearColor(0x14233c,night)
+ if(paper&&!portrait&&!macro&&!night)renderer.setClearColor(0xffffff,1)
+ else renderer.setClearColor(0x14233c,night)
  if(walk.active||animal.active){
   const eye=animal.active?followCamera:walker
   lightCamp(elapsed,eye)

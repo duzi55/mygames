@@ -85,7 +85,6 @@ export function solids(branches=false){
     ink=color;world=p;stone=flex<0.?1.:0.;
     ${branches?'hideTree=transmission[int(flex)];p+=treeBend(p);vec3 axis=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);ink=dye(color.r,color.g+color.b*dot(axis,beam));':`if(flex>0.){
      p+=bladeBend(p,flex);
-     ink*=1.+clamp(flex*2.,0.,1.)*.105*(windPower*currentAt(p)+puff(p));
     }`}
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,

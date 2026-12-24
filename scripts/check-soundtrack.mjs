@@ -8,6 +8,7 @@ const browser=await chromium.launch({
 })
 try{
  const p=await browser.newPage({offline:true,viewport:{width:1120,height:788}})
+ p.setDefaultTimeout(100000) // A scene switch builds the full forest even when RAF is paused.
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.log('error',e.message)})
  p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(-450))})
@@ -29,7 +30,9 @@ try{
  const f=p.frameLocator('#world iframe')
  await f.locator('#music').waitFor({timeout:80000})
  const hit=async id=>f.locator(id).evaluate(b=>b.click())
- const waitForPlayback=()=>f.locator('#score').evaluate(a=>{
+ const score=p.locator('#world iframe')
+ const waitForPlayback=()=>score.evaluate(frame=>{
+  const a=frame.grovePlayer.audio
   if(!a.paused&&a.readyState>=3)return
   return new Promise((resolve,reject)=>{
    a.onplaying=()=>resolve()
@@ -37,7 +40,19 @@ try{
    setTimeout(()=>reject(Error('Timed out starting playback')),10000)
   })
  })
- const playing=()=>f.locator('#score').evaluate(a=>[a.dataset.track,!a.paused,a.volume])
+ const playing=()=>score.evaluate(({grovePlayer:{audio:a}})=>[a.dataset.track,!a.paused,a.volume])
+ await waitForPlayback()
+ assert.deepEqual(await playing(),['music.steps',true,.45])
+ assert.equal(await f.locator('#player #hideUI').count(),0)
+ await hit('#nextMusic')
+ await waitForPlayback()
+ assert.deepEqual(await playing(),['music.brook',true,.45])
+ await hit('#prevMusic')
+ await waitForPlayback()
+ assert.deepEqual(await playing(),['music.steps',true,.45])
+ await f.locator('#seekMusic').evaluate(e=>{e.value=50;e.dispatchEvent(new Event('input'))})
+ assert(await score.evaluate(frame=>frame.grovePlayer.audio.currentTime>15))
+ console.log('autoplay, next, previous, seek passed')
  await hit('#music');await hit('[data-id="music.leaves"]')
  await waitForPlayback()
  assert.deepEqual(await playing(),['music.leaves',true,.45])
@@ -57,7 +72,8 @@ try{
  console.log('photo passed')
  const mode=async id=>f.locator('#mode').selectOption(id,{timeout:100000})
  await mode('trees')
- assert.equal((await playing())[1],false)
+ await waitForPlayback()
+ assert.deepEqual(await playing(),['music.leaves',true,.45])
  await hit('#music');await hit('[data-id="music.brook"]')
  await waitForPlayback()
  assert.deepEqual(await playing(),['music.brook',true,.45])
@@ -66,6 +82,9 @@ try{
  assert.deepEqual(await playing(),['music.leaves',true,.23])
  console.log('per-scene passed')
  await p.setViewportSize({width:375,height:810})
+ const box=async id=>f.locator('#'+id).boundingBox()
+ const bar=await box('player'),seasons=await box('seasons')
+ assert(bar.x+bar.width<seasons.x)
  await hit('#music');await hit('#playMusic')
  assert.equal((await playing())[1],false)
  await hit('#closeMusic')

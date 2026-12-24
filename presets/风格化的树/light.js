@@ -5,6 +5,7 @@ import * as T from 'three'
 const ramps=new Map(),data=new Uint8Array(256*32*4)
 const swatches=new T.DataTexture(data,256,32)
 swatches.colorSpace=T.SRGBColorSpace
+swatches.magFilter=swatches.minFilter=T.LinearFilter
 export function paletteRow(ramp){
  if(ramps.has(ramp))return ramps.get(ramp)
  const row=ramps.size
@@ -46,7 +47,7 @@ export const dyeGLSL=`
   return texture2D(swatches,vec2(clamp(t,0.,1.),(row+.5)/32.)).rgb;
  }`
 export const light={
- ...localUniforms,
+ ...localUniforms,canvasHeight:{value:900},
  enabledForest:{value:0},crownMap:{value:null},sunView:{value:new T.Matrix4()},shadowScale:{value:0},swatches:{value:swatches},beam:{value:new T.Vector3(-.85,.68,.25)},
  sky:{value:new T.Vector3(1,0,0)},pelt:{value:new T.Vector4(0,0,0,0)},
  paws:{value:Array.from({length:4},()=>new T.Vector3())},transmission:{value:new Float32Array(32)},wolfAxis:{value:new T.Vector2(1,0)}

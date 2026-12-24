@@ -1,3 +1,4 @@
+import {brushEdges,coverageGLSL} from '../presets/风格化的树/coverage.js'
 import {light} from '../presets/风格化的树/light.js'
 import * as T from 'three'
 import {scene,texture,air,depthTint,sin,cos,TAU,floor,sat,r} from '../presets/风格化的树/common.js'
@@ -158,8 +159,8 @@ export function understory(grass){
   // World-space, arched strips with cupped side edges. They keep their
   // orientation while walking around them. The same wind moves all sections.
   const mat=new T.ShaderMaterial({
-   side:T.DoubleSide,alphaToCoverage:false,
-   uniforms:{...light,air,brush:{value:impressions()},seconds:clock,windPower:wind,gustPoint:gust},
+   side:T.DoubleSide,...brushEdges,
+   uniforms:{...light,air,brushSamples:{value:0},brush:{value:impressions()},seconds:clock,windPower:wind,gustPoint:gust},
    vertexShader:`
     ${breeze}
     attribute vec3 anchor,shade,light;
@@ -176,26 +177,27 @@ export function understory(grass){
      h+=t*width*(facing.z+.34*abs(span));
      vec3 p=anchor+vec3(xz.x,h,xz.y);
      float bend=(dims.y+.53*dims.z)*t;
-     p+=bladeBend(anchor,bend)*.62;
      world=p; base=shade;glow=light;
+     p+=bladeBend(anchor,bend)*.62;
      rise=t;
      tex=(vec2(mod(facing.w,4.),3.-floor(.25*facing.w))+vec2(.018+.964*uv.x,.018+.964*t))*.25;
      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
     }`,
    fragmentShader:`
     ${depthTint}
+    ${coverageGLSL}
     uniform sampler2D brush;
     varying vec2 tex;
     varying vec3 base,glow;
     varying float rise; varying vec3 world;
     void main(){
      vec4 paint=texture2D(brush,tex);
-     if(paint.a<.36)discard;
+     float coverage=brushCoverage(paint.a,.36);
      float v=clamp(paint.r/max(.38,paint.a),.07,.98);
      float lightness=clamp(.12+.83*rise+.82*(v-.50),.01,1.);
      lightness=mix(lightness,floor(lightness*6.+.5)/6.,.57);
      vec3 color=mix(base,glow,lightness)*(.79+.41*v);
-     gl_FragColor=vec4(illuminate(color,world,0.,.68),1.);
+     gl_FragColor=vec4(illuminate(color,world,0.,.68),coverage);
      #include <colorspace_fragment>
      gl_FragColor.rgb=aerial(gl_FragColor.rgb);
     }`

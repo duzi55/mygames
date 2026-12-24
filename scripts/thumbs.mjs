@@ -41,7 +41,7 @@ try{
   if(errors.length)throw errors[0]
  }
  for(const id of sceneIds.filter(want)){
-  const html=readFileSync('demo.html','utf8').replace('<body>','<body data-preset="'+id+'">').replace('<head>','<head><script>window.framesToDraw=[];requestAnimationFrame=f=>framesToDraw.push(f)</script>')
+  const html=readFileSync('demo.html','utf8').replace('<body>','<body data-transparent data-preset="'+id+'">').replace('<head>','<head><script>window.framesToDraw=[];requestAnimationFrame=f=>framesToDraw.push(f)</script>')
   await page.goto('about:blank')
   await page.setContent(html)
   save(id,await page.evaluate(()=>{

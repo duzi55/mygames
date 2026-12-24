@@ -166,28 +166,51 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
  #seasons{top:calc(max(20px,env(safe-area-inset-top)) + 70px)}
  #seasons span{height:33px;width:33px;font-size:15px}
 }
-.extras{position:fixed;top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 77px);left:var(--pad);display:flex;align-items:center;padding:3px 6px;background:#fffef8f2;box-shadow:0 0 0 1px #6457401a,0 3px 12px #2734250d;border-radius:22px;z-index:5}
-.extras button{padding:9px;gap:6px;line-height:1.15;font-size:13px}
-.extras svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.65}
-.extras #music[aria-pressed=true]{color:#b65e24}
-#tracks{position:absolute;top:calc(100% + 9px);left:0;width:218px;background:#fffef8fb;padding:8px 15px 16px;border:1px solid #e8e8df;box-shadow:0 8px 27px #32433020;border-radius:16px}
+#player,#hideUI,#tracks{background:#fffef9f5;border-radius:22px;box-shadow:0 0 0 1px #473c2119,0 3px 12px #1b261612}
+#player,#hideUI{position:fixed;z-index:5}
+#hideUI{right:var(--pad);bottom:calc(var(--bottom) + 72px);padding:12px 16px;letter-spacing:.06em}
+#player{left:var(--pad);top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 78px);display:grid;grid-template-columns:46px 1fr auto;align-items:center;column-gap:10px;width:274px;padding:9px 13px 9px 10px;border-radius:34px}
+#player svg,#hideUI svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7}
+#player .record{grid-row:span 2;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#fffae9 0 5%,#e68b40 6% 26%,transparent 27%),repeating-radial-gradient(circle,#27493f 0 2px,#416254 2px 3px);box-shadow:inset 2px 2px 5px #192e2970}
+.record::before{content:'';display:block;height:100%;border-radius:50%;background:conic-gradient(transparent,#fff4 18%,transparent 25% 60%,#fff3 70%,transparent 80%);animation:turnRecord 6s linear infinite paused}
+.playing .record::before{animation-play-state:running}
+@keyframes turnRecord{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.record::before{animation:none}}
+#music{gap:4px;font:600 15px var(--serif);white-space:nowrap}
+#music svg{width:15px;height:15px}
+#music[aria-expanded=true] svg{transform:rotate(180deg)}
+.transport,.musicLine{display:flex;align-items:center;justify-content:space-between}
+.transport button{width:31px;height:32px;justify-content:center}
+#playMusic{width:32px;border-radius:50%;background:#315541;color:#fff}
+#playMusic:hover{background:#b65e24}
+#player .transport svg{fill:currentColor;stroke:none;width:17px;height:17px}
+.playing .startSong,#player:not(.playing) .stopSong{display:none}
+.musicLine{grid-column:2/-1;gap:8px;font:11px system-ui;color:#667868;font-variant-numeric:tabular-nums}
+#seekMusic{flex:1;width:0;min-width:0;height:16px;margin:0}
+#seekMusic::-webkit-slider-thumb{width:8px;height:8px;margin-top:-2.5px}
+#tracks{position:absolute;top:calc(100% + 9px);left:0;width:218px;padding:8px 15px 14px;border-radius:16px}
 #tracks>div:not(#songChoices){display:flex;align-items:center;justify-content:space-between}
-#tracks #closeMusic{font-size:20px}
+#closeMusic{font-size:21px;padding:5px}
 #songChoices{margin:3px 0 10px}
 #songChoices button{display:flex;width:100%;border-radius:8px;padding:11px}
 #songChoices button[aria-pressed=true]{background:#e6eedf;color:#294c35}
 #songChoices button[aria-pressed=true]::after{content:'✓';margin-left:auto}
-#playMusic{border-radius:18px;background:#31513f;color:white;padding:9px 14px}
-#loudness{width:110px;height:22px}
-#tracks small{font:12px system-ui;color:#758270;letter-spacing:0;margin:12px 0 0}
+#loudness{width:145px;height:22px}
 body.clean #focusMark{display:none}
 body.clean #view{cursor:none!important}
 @media(max-width:650px),(max-height:550px){
- .extras{top:90px;left:var(--pad)}
- .extras button span{display:none}
- .extras button{padding:8px 11px}
+ #player{top:calc(max(20px,env(safe-area-inset-top)) + 70px);width:142px;padding:6px 10px;border-radius:17px;grid-template-columns:28px 1fr;gap:0 7px}
+ #player .record{width:28px;height:28px;grid-row:auto}
+ #music{font-size:13px}
+ .transport,.musicLine{grid-column:1/-1}
+ .transport{margin-top:4px}
+ .transport button{width:40px}
+ #hideUI{padding:10px;bottom:calc(var(--bottom) + 58px)}
+ #hideUI span{display:none}
 }
-@media(max-height:410px){.extras{top:62px}#tracks{top:-40px;left:100%}}
+@media(max-width:370px){#player{width:122px;padding:6px 8px}#music{font-size:12px}}
+@media(max-height:550px){#player{top:64px}#tracks{top:-48px;left:calc(100% + 6px)}#hideUI{bottom:62px}}
+@media(max-width:420px) and (max-height:550px){#tracks{left:0;top:100%}}
 </style>
 </head>
 <body>
@@ -196,16 +219,22 @@ body.clean #view{cursor:none!important}
 <svg id="focusMark" viewBox="0 0 48 48"><path d="M4 16V6h10m20 0h10v10M4 32v10h10m20 0h10V32"/><circle cx="24" cy="24" r="3"/></svg>
 <audio id="score" preload="none"></audio>
 <div class="interface">
-<div class="extras">
 <button id="hideUI" title="隐藏界面 · 轻点画面或按 H 恢复" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4"/><circle cx="12" cy="12" r="4"/></svg><span>隐藏界面</span></button>
-<button id="music" aria-label="场景音乐" aria-expanded="false" aria-controls="tracks"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg><span>音乐</span></button>
+<section id="player" aria-label="场景音乐播放器">
+<div class="record" aria-hidden="true"></div>
+<button id="music" title="选曲与音量" aria-expanded="false" aria-controls="tracks"><span id="songTitle"></span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
+<div class="transport">
+<button id="prevMusic" aria-label="上一曲"><svg viewBox="0 0 20 20"><path d="M3 4h2v12H3zm13 0L6 10l10 6z"/></svg></button>
+<button id="playMusic" aria-label="播放音乐"><svg viewBox="0 0 20 20"><path class="startSong" d="M6 3v14l11-7z"/><path class="stopSong" d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg></button>
+<button id="nextMusic" aria-label="下一曲"><svg viewBox="0 0 20 20"><path d="M15 4h2v12h-2zM4 4l10 6-10 6z"/></svg></button>
+</div>
+<div class="musicLine"><input id="seekMusic" type="range" min="0" max="100" step="0.1" value="0" aria-label="音乐进度"><span id="elapsedMusic">0:00</span></div>
 <div id="tracks" hidden>
 <div><b>场景音乐</b><button id="closeMusic" aria-label="关闭音乐面板">×</button></div>
 <div id="songChoices"></div>
-<div><button id="playMusic">播放</button><input id="loudness" type="range" min="0" max="100" value="45" aria-label="音乐音量"></div>
-<small>选曲和音量按场景保存</small>
+<div>音量<input id="loudness" type="range" min="0" max="100" value="45" aria-label="音乐音量"></div>
 </div>
-</div>
+</section>
 <div id="species" hidden role="status"><b></b><span></span></div>
 <header class="brand">
 <svg viewBox="0 0 62 58" aria-hidden="true">

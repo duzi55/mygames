@@ -51,6 +51,7 @@ export function stage(canvas){
   width=w;height=h
   margin=canvas.clientHeight>0?1+Math.min(.26,65/canvas.clientHeight):1
   renderer.setSize(w,h,false)
+  light.canvasHeight.value=canvas.height
  }
  function reset(){
   if(!base)return

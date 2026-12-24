@@ -73,6 +73,12 @@ export function water(brush,stones=streamStones){
    float ink=textureLod(paintAtlas,(tile+clamp(local,0.,1.))*.25,lod).a;
    return smoothstep(.31,.6,ink)*step(s,fill);
   }
+  // Keep the painted colour bands. A travelling boundary smaller than a
+  // pixel gets a short transition instead of toggling the entire highlight.
+  float wash(float edge,float level){
+   float w=clamp(.65*fwidth(level),.018,.055);
+   return smoothstep(edge-w,edge+w,level);
+  }
   void main(){
    float x=q.x,z=q.y;
    float drop=min(abs(z+1.76),min(abs(z-.57),abs(z-2.82)));
@@ -86,26 +92,26 @@ export function water(brush,stones=streamStones){
    pool-=.235*(1.-smoothstep(.0,.155,shore));
    // Broad blocks of teal. Darker patches collect beneath the banks.
    vec3 col=vec3(.118,.248,.245);
-   col=mix(col,vec3(.159,.335,.322),step(.222,pool));
-   col=mix(col,vec3(.205,.422,.398),step(.361,pool));
-   col=mix(col,vec3(.26,.525,.485),step(.483,pool));
-   col=mix(col,vec3(.332,.619,.548),step(.618,pool));
-   col=mix(col,vec3(.459,.704,.608),step(.738,pool));
+   col=mix(col,vec3(.159,.335,.322),wash(.222,pool));
+   col=mix(col,vec3(.205,.422,.398),wash(.361,pool));
+   col=mix(col,vec3(.26,.525,.485),wash(.483,pool));
+   col=mix(col,vec3(.332,.619,.548),wash(.618,pool));
+   col=mix(col,vec3(.459,.704,.608),wash(.738,pool));
    vec2 stroke=vec2(x+.032*sin(z*4.+x*2.),z+.012*sin(x*6.+z*3.+t));
    float a=dab(stroke*vec2(3.1,4.25)+vec2(2.7,-1.93*t),.82);
    float b=dab(stroke*vec2(5.6,9.)+vec2(.22,-4.18*t),.73);
    col+=.048*a-.027*b;
    // Short mint reflections, interrupted by a handful of warm coloured marks.
    float lit=dab(vec2(p.x*2.48+brush*.17,stroke.y*13.-3.2*t),.34);
-   col=mix(col,vec3(.673,.833,.695),lit*.57*step(.46,pool));
+   col=mix(col,vec3(.673,.833,.695),lit*.57*wash(.46,pool));
    float froth=dab(vec2(x*5.72,drift*8.3)+vec2(7.8,.22),.84);
    float foam=.37*eddy+.18*grain+.23*brush+.24*rapids+.135*froth;
-   col=mix(col,vec3(.694,.859,.756),step(.75,foam));
-   col=mix(col,vec3(.941,.962,.837),step(.849,foam));
+   col=mix(col,vec3(.694,.859,.756),wash(.75,foam));
+   col=mix(col,vec3(.941,.962,.837),wash(.849,foam));
    float rim=1.-smoothstep(.001,.021,abs(shore-.024-.014*grain));
    col=mix(col,vec3(.796,.889,.754),rim*smoothstep(.38,.56,eddy)*.84);
    float flash=dab(vec2(p.x*3.93+sin(z*5.)*.21,stroke.y*17.-3.92*t),.096);
-   col=mix(col,vec3(.994,.968,.824),flash*step(.43,pool)*.86);
+   col=mix(col,vec3(.994,.968,.824),flash*wash(.43,pool)*.86);
    float tail=clamp((abs(z)-4.03)/1.56,0.,1.);
    float bristle=n(vec2(x*7.5,z*2.7))*.52+n(vec2(x*21.,z*6.))*.32+n(vec2(x*66.,z*29.))*.16;
    float veil=tail*(1.04+.71*abs(x))-.99*bristle-.12*cos(12.*x+z*1.7);

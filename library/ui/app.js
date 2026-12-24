@@ -1,7 +1,7 @@
 import {assets,byId,categories,fields,recipe} from '../catalog.js'
 import {scenes,sceneById} from '../scenes.js'
 import {icon as I} from './icons.js'
-import {songURL} from '../music.js'
+import {songURL,scenePlayer} from '../music.js'
 import {images,demo} from 'virtual:art'
 const $=s=>document.querySelector(s)
 const query=$('#query'),entries=$('#entries'),inspect=$('#inspect'),world=$('#world')
@@ -171,6 +171,10 @@ function related(s){
 function launch(s,summerLink=false){
  world.innerHTML=`<div class="worldbar"><button data-cmd="close">${I('left',18)} 返回目录</button><b>${s.name}</b><button id="used">${I('all',17)} 场景素材</button></div><iframe title="${s.name}"></iframe>`
  const frame=world.querySelector('iframe')
+ const player=scenePlayer(new Audio())
+ frame.grovePlayer=player
+ player.enter(s.id)
+ cleanup=()=>player.dispose()
  if(demo)frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
  else frame.src='./scene.html?preset='+encodeURIComponent(s.id)+(summerLink?'&season=summer':'')
  frame.onload=()=>{
