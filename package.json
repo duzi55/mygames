@@ -4,7 +4,8 @@
   "description": "",
   "scripts": {
     "build": "node build.mjs",
-    "sync:status": "node scripts/sync-status.mjs"
+    "sync:status": "node scripts/sync-status.mjs",
+    "test": "node scripts/check-previews.mjs && node scripts/check-light.mjs && node scripts/check-shrine.mjs && node scripts/check-soundtrack.mjs"
   },
   "repository": {
     "type": "git",
@@ -22,6 +23,7 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
-    "esbuild": "^0.25.12"
+    "esbuild": "^0.25.12",
+    "playwright": "1.62.1"
   }
 }

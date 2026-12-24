@@ -1,0 +1,114 @@
+name: Verify and merge MyGames
+on:
+  push:
+    branches: ['feat/**', 'fix/**', 'chore/**', 'ready/**']
+
+# Serialize the entire test/merge transaction across workspaces.
+concurrency:
+  group: mygames-integrate-main
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: >-
+      github.repository == 'duzi55/mygames' && github.actor == 'duzi55' &&
+      github.triggering_actor == 'duzi55' && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      base: ${{ steps.preview.outputs.base }}
+      tree: ${{ steps.preview.outputs.tree }}
+      eligible: ${{ steps.preview.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - id: preview
+        name: Prepare an exact candidate on the latest main
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "refs/remotes/origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          if git merge-base --is-ancestor "$GITHUB_SHA" HEAD; then
+            echo "Already on main" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git -c user.name=CI -c user.email=ci@example.invalid merge --no-commit --no-ff "$GITHUB_SHA"
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+          if git diff --cached --quiet HEAD -- .github; then
+            echo 'eligible=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "Changes to GitHub automation require review. Tests only." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.preview.outputs.tree
+        with:
+          node-version: '22'
+      - name: Build and run browser regressions without write credentials
+        if: steps.preview.outputs.tree
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          git diff --exit-code --stat -- '*.html' library/manifest.json
+          export CHROME_BIN="$(command -v google-chrome)"
+          npm test
+
+  integrate:
+    needs: verify
+    if: needs.verify.outputs.eligible == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Promote only the exact tested tree
+        env:
+          BASE: ${{ needs.verify.outputs.base }}
+          TESTED_TREE: ${{ needs.verify.outputs.tree }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test "$(git rev-parse "refs/remotes/origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          tree=$(git merge-tree --write-tree "$BASE" "$GITHUB_SHA")
+          test "$tree" = "$TESTED_TREE"
+          git diff --quiet "$BASE" "$tree" -- .github
+          target="$GITHUB_SHA"
+          if ! git merge-base --is-ancestor "$BASE" "$GITHUB_SHA"; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            target=$(git commit-tree "$tree" -p "$BASE" -p "$GITHUB_SHA" -m "Merge tested $GITHUB_REF_NAME")
+          fi
+          test "$(git rev-parse "$target^{tree}")" = "$tree"
+          test "$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$BASE"
+          git push origin "$target:refs/heads/main"
+          echo "Merged $GITHUB_SHA into main at $target" >> "$GITHUB_STEP_SUMMARY"
+
+  # GITHUB_TOKEN pushes do not trigger the usual push-to-main deployment.
+  publish:
+    needs: integrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pages: read
+      actions: write
+    steps:
+      - name: Dispatch the existing Pages workflow when configured
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
+            gh workflow run mygames-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          else
+            echo "::warning::Main is merged. Pages unavailable, deployment skipped."
+          fi
