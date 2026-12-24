@@ -6,7 +6,13 @@
 
 ## 在另一个会话里复用
 
-> 请读取 duzi55/mygames 仓库 main 分支的 AGENTS.md、README.md、presets/风格化的树/README.md、library/catalog.js 和 library/scenes.js。以 library/thumbs/camp.webp 为配色基准，复用现有 Three.js 生成器和素材 ID，按我给的参考图组装新场景。
+> 请先核对 duzi55/mygames 仓库 main 最新提交与当前工作区的差异，保留未推送的改动。读取 AGENTS.md、LIGHTING.md、PERFORMANCE.md、library/catalog.js 和 library/scenes.js。沿用溪畔营地的配色和笔触，复用现有素材 ID。所有新增或改造的三维素材接入共享光源，禁止画死方向性明暗与投影。固定九点换向验光，并说明性能测试结果。
+
+[光源与素材接入](LIGHTING.md) · [性能预算和测试计划](PERFORMANCE.md)
+
+不同对话的云工作区可能都有 `/workspace/mygames/index.html`。本地保存或导出 ZIP 只更新对应副本。对接前用 `git status -sb`、`git rev-parse --short HEAD` 和 `git ls-remote origin refs/heads/main` 对照版本。需要读取共享分支时可用 `git fetch origin refs/heads/main:refs/remotes/origin/main` 更新远端记录，再比较 `git log --oneline --left-right HEAD...origin/main`。这一步不会合并源码。
+
+并行开发时，先各自保存源码和资源，分支推送后交接分支名及提交号。合并时以源码为准，保留两边功能，按下方构建流程重新生成 HTML 和索引。打开旧下载文件不会自动显示合并结果。
 
 [跨会话 JSON 索引](library/manifest.json) · [项目约定](AGENTS.md) · [配色和技术参考](REFERENCES.md) · [树木与场景细节](presets/风格化的树/README.md) · [素材目录](library/catalog.js) · [场景配方](library/scenes.js)
 
