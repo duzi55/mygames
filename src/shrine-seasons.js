@@ -46,7 +46,9 @@ export function seasonalPaint(){
     vec3 buds=${swatch('spring')};
     ${id==='tree.longleaf'?`
      float spray=.12*sin(3.*anchor.x+2.*anchor.y-anchor.z)+.09*sin(4.*anchor.z-3.*anchor.y+anchor.x);
-     buds=mix(buds,dye(${paletteRow(blossom.sample)}.0,tone),smoothstep(.51,.79,tone+spray));
+     // Keep flowers attached to the same sprays as the sun moves.
+     float bloom=smoothstep(.32,.58,ink.y+ink.z+spray);
+     buds=mix(buds,dye(${paletteRow(blossom.sample)}.0,tone),bloom);
     `:''}
     col=seasonWeights.x*buds+seasonWeights.y*${swatch('summer')}+
         seasonWeights.z*col+seasonWeights.w*${swatch('winter')};
@@ -61,11 +63,10 @@ export function seasonalPaint(){
   if(!attribute||channels.has(attribute))return
   const source=attribute.array.slice()
   const values=new Uint8Array(attribute.count)
-  const broad=role==='shrubs'
   for(let i=0;i<values.length;i++){
    const j=i*3
    const lum=Math.sqrt(.38*source[j]+.49*source[j+1]+.13*source[j+2])
-   values[i]=Math.round(255*sat(broad?(lum-.18)/.69:(lum-.10)/.77))
+   values[i]=Math.round(255*sat((lum-.10)/.77))
   }
   channels.set(attribute,{source,values,role,target:attribute.clone()})
  }

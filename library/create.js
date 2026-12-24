@@ -57,8 +57,9 @@ const builders={
   const flow=water(false,paint(),[])
   return t=>flow(t*p.speed)
  },
- rock:(a,p)=>{
-  sampleLand(paint(),({rock})=>{
+ rock:(a,p,root)=>{
+  sampleLand(paint(),({rock:stone})=>{
+   const rock=(x,y,z,w,h,d,cap)=>stone(x,y,z,w,h,d,cap,false,true)
    if(a.id==='nature.boulder'){
     rock(0,.4,0,.85,.59,.63,true)
     rock(.66,.16,.3,.34,.23,.26,true)
@@ -69,6 +70,14 @@ const builders={
    }
   })
   solids()
+  const mesh=root.children.at(-1)
+  mesh.userData.solidOccluder=true
+  mesh.material.fragmentShader=mesh.material.fragmentShader.replace(
+   'gl_FragColor=vec4(illuminate(ink,world,0.,.68),1.);',`
+   vec3 axis=normalize(cross(dFdx(world),dFdy(world)));
+   float f=dot(axis,beam);
+   vec3 tone=mix(vec3(.62,.74,.85),vec3(1.58,1.49,1.25),smoothstep(-.3,.78,f));
+   gl_FragColor=vec4(illuminate(ink*tone,world+.025*axis,0.,f),1.);`)
  }
 }
 export function boundsOf(root){

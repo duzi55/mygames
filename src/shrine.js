@@ -1,9 +1,10 @@
+import {paletteRow} from '../presets/风格化的树/light.js'
 import {wind} from '../presets/风格化的树/wind.js'
 import {createProceduralAsset} from '../library/create.js'
 import {seasonalPaint} from './shrine-seasons.js'
 import {shrinePlan} from '../library/scenes.js'
 import {V,C,scene,tri,solids,r,TAU,sin,cos,sat,resetSeed,palette} from '../presets/风格化的树/common.js'
-import {paint,renderMarks,autumn,pigment} from '../presets/风格化的树/trees.js'
+import {paint,renderMarks,autumn,fir} from '../presets/风格化的树/trees.js'
 import {dryBrush} from './fringe.js'
 import {meadowGreen,sampleLand} from './land.js'
 import {understory} from './understory.js'
@@ -15,8 +16,7 @@ const rim=t=>{
  return V(6.34*d*cos(a),0,.52+5.69*d*sin(a))
 }
 function level(x,z){
- const shadow=.36*sat((4.41-z)*1.4)*sat(5.34-Math.abs(x))
- return .57+.124*sin(1.65*x+z)+.107*cos(3.46*z-x)+.06*sin(x*3-z*5)-shadow
+ return .57+.124*sin(1.65*x+z)+.107*cos(3.46*z-x)+.06*sin(x*3-z*5)
 }
 const trail=palette('574f43 777264 ac9d77 d1be8c e1cc95')
 function tint(x,z){
@@ -75,9 +75,9 @@ function meadow(brush){
  solids()
 }
 // Mounded undergrowth is kept low beside the lamps and broken up into
-// small, irregular brush patches, with the sunny tips facing left.
+// small patches. Local normals and offsets drive the shared crown shader.
 function thickets(brush){
- const batch=[[],[],[],[]]
+ const batch=[[],[],[],[]],normals=[],radials=[]
  for(const [x,y,z,w,h] of [
   [-3.48,.47,2,1.03,.82],[-4.43,.08,1.95,1.28,1.16],[-5.17,.13,2.35,.61,.79],
   [3.21,.45,2.03,.87,1.58],[3.02,1.44,1.97,.79,1.54],[3.2,2.38,1.85,.85,1.22],[4.72,.11,1.86,.93,.88],
@@ -93,16 +93,17 @@ function thickets(brush){
     const v=V(r(-1,1),r(-1,1),r(-1,1)).normalize()
     const p=center.clone().addScaledVector(v,size*r(.57,1.04))
     if(p.y<ground(p.x,p.z))continue
-    const l=.3+.39*(p.y-y)/h-.18*(p.x-x)/w+.11*v.y-.12*v.x+bias
-    const ink=pigment(autumn,l)
-    if(l>.65)ink.lerp(C(0xffab22),.23)
-    ink.lerp(meadowGreen(l),.69*sat(1-(p.y-y)/h*1.41))
-    batch[0].push(...p);batch[1].push(...ink);batch[2].push(1,.084,0,0)
+    const height=(p.y-y)/h
+    batch[0].push(...p)
+    batch[1].push(paletteRow(height<.23?fir:autumn),.24+.24*height+.07*v.y+bias,r(-.018,.018))
+    batch[2].push(1,.084,0,0)
+    normals.push(...v,0)
+    radials.push(.65*(p.x-x)/w,.65*(p.z-z)/w)
     batch[3].push(r(.081,.192),r(.051,.137),r(-.86,.86),Math.floor(r(0,16)))
    }
   }
  }
- return renderMarks(...batch,brush)
+ return renderMarks(...batch,brush,true,false,normals,radials)
 }
 export function shrine(){
  resetSeed(82162)

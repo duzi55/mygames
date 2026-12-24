@@ -83,12 +83,13 @@ export function stage(canvas){
   if(a.kind==='water')scale=11.4
   if(a.kind==='plant')scale*=1.06
   focus=bounds.getCenter(new T.Vector3())
-  light.enabledForest.value=tree?1:0
+  const lit=tree||a.category==='shrine'||a.kind==='rock'
+  light.enabledForest.value=lit?1:0
   if(!keep)setHour(9)
-  if(tree){
-   focus.y*=.97
+  if(lit){
+   if(tree)focus.y*=.97
    shadows.attach(root,Math.max(dim.y*1.55,dim.x*1.7,dim.z*1.7))
-   shadow=paperShadow(dim.y*.68)
+   shadow=paperShadow(tree?dim.y*.68:Math.max(dim.x,dim.y,dim.z)*.85)
    scene.add(shadow)
   }
   if(a.kind==='fire')focus.set(0,.47,0)

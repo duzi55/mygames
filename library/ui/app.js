@@ -211,7 +211,7 @@ function details(a){
  const box=$('.preview'),hint=$('.loading')
  canvas.style.opacity=0
  box.querySelector('img').after(canvas)
- const solar=a.category==='tree'?sunHandle(box,()=>{},true):null
+ const solar=(['tree','shrine'].includes(a.category)||a.kind==='rock')?sunHandle(box,schedule,true):null
  inspect.showModal()
  let stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
  function display(){
@@ -232,11 +232,16 @@ function details(a){
   const d=Math.min(1.7,devicePixelRatio)
   stage.resize(Math.round(box.clientWidth*d),Math.round(box.clientHeight*d))
  }
+ function schedule(){
+  if(!disposed&&ready&&!frame)frame=requestAnimationFrame(draw)
+ }
  function draw(t){
+  frame=0
   if(disposed)return
   stage.draw(start?Math.min(.12,(t-start)/1000):0)
   solar?.sync(stage.yaw)
-  start=t;frame=requestAnimationFrame(draw)
+  start=t
+  if(spin||!['shrine','rock'].includes(a.kind))schedule()
  }
  async function refresh(first=false){
   if(!stage||disposed)return
@@ -246,7 +251,7 @@ function details(a){
    if(disposed||current!==generation)return
    ready=true
    canvas.style.opacity=1;box.querySelector('img').hidden=true;hint.hidden=true
-   if(!frame)frame=requestAnimationFrame(draw)
+   schedule()
   }catch(e){if(current===generation)fallback(e)}
  }
  function fallback(e){
@@ -255,7 +260,7 @@ function details(a){
   hint.hidden=false;hint.textContent='模型加载失败，当前为静态预览。请检查 WebGL 2。'
   canvas.style.opacity=0;box.querySelector('img').hidden=false
  }
- const observer=new ResizeObserver(()=>{if(stage)resize()})
+ const observer=new ResizeObserver(()=>{if(stage){resize();schedule()}})
  import('../stage.js').then(({stage:make})=>{
   if(disposed)return
   stage=previewStage??=make(canvas)
@@ -283,21 +288,22 @@ function details(a){
  $('#params').onchange=()=>display()
  $('#config').onclick=()=>copy(JSON.stringify(read()))
  $('#download').onclick=()=>save(a.id+'.json',JSON.stringify(read(),null,2),'application/json')
- $('[data-cmd=turn]').onclick=e=>{spin=!spin;stage?.spin(spin);e.currentTarget.classList.toggle('on',spin)}
- $('[data-cmd=recenter]').onclick=()=>{stage?.reset();spin=false;stage?.spin(false);$('[data-cmd=turn]').classList.remove('on')}
+ $('[data-cmd=turn]').onclick=e=>{spin=!spin;stage?.spin(spin);schedule();e.currentTarget.classList.toggle('on',spin)}
+ $('[data-cmd=recenter]').onclick=()=>{stage?.reset();schedule();spin=false;stage?.spin(false);$('[data-cmd=turn]').classList.remove('on')}
  const points=new Map()
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e)}
  const distance=()=>{const [u,v]=points.values();return Math.hypot(u.clientX-v.clientX,u.clientY-v.clientY)||1}
  canvas.onpointermove=e=>{
   const old=points.get(e.pointerId)
   if(!old)return
+  schedule()
   const d=points.size>1?distance():0
   points.set(e.pointerId,e)
   if(d)stage?.zoom(distance()/d)
   else stage?.rotate((old.clientX-e.clientX)*.012,(e.clientY-old.clientY)*.007)
  }
  canvas.onlostpointercapture=e=>points.delete(e.pointerId)
- canvas.onwheel=e=>{e.preventDefault();stage?.zoom(Math.exp(-e.deltaY*.0016))}
+ canvas.onwheel=e=>{e.preventDefault();stage?.zoom(Math.exp(-e.deltaY*.0016));schedule()}
 }
 $('#find').innerHTML=I('search',18)
 document.addEventListener('click',e=>{

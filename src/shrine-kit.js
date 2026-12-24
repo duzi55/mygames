@@ -1,9 +1,19 @@
 // Hand-built joinery, roof courses and stonework. +Z faces the approach.
 // All four specimens use the shared two-sided pigment batch.
-import {V,C,tri,r,sin,cos,TAU,solids,scene,choose,sun} from '../presets/风格化的树/common.js'
+import {V,C,tri as face,r,sin,cos,TAU,solids,scene,choose,retain} from '../presets/风格化的树/common.js'
 const dark=0x39242a,oak=0x73422f,red=0x9c4729,trim=0xc4894e,brass=0xe7ad50
 const indigo=0x2b4165,slate=0x456491,grey=0x969887,paper=0xffe5a6
 const shade=(c,k)=>C(c).multiplyScalar(k)
+// Preserve continuous sculpted normals on the fox. Flat joinery uses
+// the transformed face normal. Small trim stays out of the depth pass.
+let smooth
+function tri(a,b,c,...ink){
+ if(smooth)for(const p of [a,b,c]){
+  if(p.axis)smooth.push(...p.axis)
+  else smooth.push(0,0,0)
+ }
+ face(a,b,c,...ink)
+}
 function quad(a,b,c,d,col,end=col){
  tri(a,b,c,col,col,end);tri(a,c,d,col,end,end)
 }
@@ -11,12 +21,13 @@ function box(x,y,z,w,h,d,c,taper=1){
  const ring=(Y,s)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>V(x+i*w*s/2,Y,z+j*d*s/2))
  const low=ring(y-h/2,1),top=ring(y+h/2,taper)
  for(let j=0;j<4;j++){
-  const k=(j+1)%4,f=[.49,.55,.9,1.17][j]
-  quad(low[j],low[k],top[k],top[j],shade(c,.72*f),shade(c,1.13*f))
+  const k=(j+1)%4
+  quad(low[j],low[k],top[k],top[j],shade(c,.88),C(c))
  }
- quad(...top,shade(c,1.51));quad(...low,shade(c,.42))
+ quad(...top,C(c));quad(...low,C(c))
 }
 function rod(a,b,w,col,end=w,n=7){
+ if(w<.04)retain(false)
  const t=b.clone().sub(a).normalize()
  const u=t.clone().cross(Math.abs(t.z)>.96?V(0,1,0):V(0,0,1)).normalize()
  const v=t.clone().cross(u)
@@ -25,9 +36,10 @@ function rod(a,b,w,col,end=w,n=7){
   const l=axis(i),q=axis(i+1)
   const A=a.clone().addScaledVector(l,w),B=a.clone().addScaledVector(q,w)
   const D=b.clone().addScaledVector(l,end),E=b.clone().addScaledVector(q,end)
-  const tint=shade(col,.88+.45*l.dot(sun))
+  const tint=C(col)
   quad(A,B,E,D,tint);tri(A,B,a,tint);tri(E,D,b,tint)
  }
+ if(w<.04)retain(true)
 }
 function arc(f,count,w,col){
  let p=f(0)
@@ -37,15 +49,16 @@ function arc(f,count,w,col){
  }
 }
 function oval(x,y,z,w,h,d,c){
+ if(w<.04)retain(false)
  const point=(i,j)=>{
   const a=i*TAU/16,b=(j/9-.5)*Math.PI
   return V(x+w*cos(a)*cos(b),y+h*sin(b),z+d*sin(a)*cos(b))
  }
  for(let j=0;j<9;j++)for(let i=0;i<16;i++){
   const a=point(i,j),b=point(i+1,j),e=point(i,j+1),f=point(i+1,j+1)
-  const n=a.clone().sub(V(x,y,z)).divide(V(w,h,d)).normalize()
-  quad(a,b,f,e,shade(c,.79+.51*n.dot(sun)))
+  quad(a,b,f,e,C(c))
  }
+ if(w<.04)retain(true)
 }
 // Each pitched roof has a shallow concave slope and a swept ridge. A second
 // raised bell over the central bay pulls the front eave into a karahafu.
@@ -62,7 +75,7 @@ function roof(x,y,z,w,d,h,main=false){
    const band=(s,p,q,color)=>quad(point(a,s,p),point(b,s,p),point(b,s,q),point(a,s,q),C(color))
    for(let j=0;j<rows;j++){
     const u=j/rows,v=(j+1)/rows
-    const c=shade(slate,r(.76,1.1)*(sign>0?1:.72)*(.65+.37*cos(3*a+u*2))+.15)
+    const c=shade(slate,r(.76,1.1))
     quad(point(a,u),point(b,u),point(b,v,.018),point(a,v,.018),c,shade(c,.75))
     band(v,0,.018,indigo)
     if(main&&j>9&&r()<.16){
@@ -235,8 +248,8 @@ function fox(){
    const tangent=row[(i+1)%n].clone().sub(row[(i+n-1)%n])
    const axis=rows[Math.min(j+1,rows.length-1)][i].clone().sub(rows[Math.max(j-1,0)][i])
    const normal=axis.cross(tangent).normalize().multiplyScalar(forward?-1:1)
-   const sunlit=.78+.51*normal.dot(sun)+.17*normal.y
-   return shade(col,sunlit*(.65+.4*p.y))
+   p.axis=normal
+   return shade(col,.81+.19*p.y)
   }))
   for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){
    const k=(i+1)%n,a=rows[j-1],b=rows[j],A=ink[j-1],B=ink[j]
@@ -346,13 +359,28 @@ function stairs(){
 }
 const pieces={'shrine.gate':gate,'shrine.lantern':lantern,'shrine.fox':fox,'shrine.stairs':stairs}
 export function shrinePiece(id){
+ smooth=id==='shrine.fox'?[]:null
  pieces[id]()
  solids()
- const mat=scene.children.at(-1).material
+ const mesh=scene.children.at(-1),mat=mesh.material
+ mesh.userData.solidOccluder=true
+ mesh.geometry.computeVertexNormals()
+ const normals=mesh.geometry.attributes.normal
+ if(smooth){
+  for(let i=0;i<smooth.length;i+=3){
+   if(smooth[i]||smooth[i+1]||smooth[i+2])normals.setXYZ(i/3,smooth[i],smooth[i+1],smooth[i+2])
+  }
+  smooth=null
+ }
+ mesh.userData.draft.setAttribute('normal',normals)
+ mat.vertexShader='varying vec3 surfaceAxis;\n'+mat.vertexShader.replace('void main(){',`
+  void main(){
+   surfaceAxis=(vec4(normalMatrix*normal,0.)*viewMatrix).xyz;`)
  mat.uniforms.frostLevel={value:0}
  // World-space patches cross the joins between stairs, framing and tiles.
  // The edges stay in place as the camera orbits.
  mat.fragmentShader=mat.fragmentShader.replace('void main(){',`
+ varying vec3 surfaceAxis;
  uniform float frostLevel;
  float mottling(vec2 p){
   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -360,33 +388,30 @@ export function shrinePiece(id){
   vec4 a=fract(sin(k)*1457.14);
   return mix(mix(a.x,a.y,f.x),mix(a.z,a.w,f.x),f.y);
  }
- void main(){`).replace('#include <colorspace_fragment>',`
- vec2 p=vec2(world.x+world.y*.84,world.z-world.y*.39);
- float a=mottling(p*1.55)+.5*mottling(p*4.6)+.27*mottling(p*11.);
- float patchLight=smoothstep(.78,1.01,a);
+ void main(){`).replace('gl_FragColor=vec4(illuminate(ink,world,0.,.68),1.);',`
+ // Double-sided roof strips and boxes use both winding orders. Orient
+ // their normals toward the visible side, including perspective views.
+ vec3 axis=normalize(surfaceAxis);
+ vec3 faceAxis=cross(dFdx(world),dFdy(world));
+ if(dot(axis,faceAxis)<0.)axis=-axis;
+ float facing=dot(axis,beam);
  vec2 fibre=vec2(world.x+world.z+.009*sin(world.y*11.+world.x),world.y+world.z*.37);
- float brush=mottling(fibre*vec2(48.,7.))+.5*mottling(p*vec2(52.,78.));
- vec3 tone=mix(vec3(.37,.49,.63),vec3(1.47,1.37,1.14),patchLight);
- float stepLight=smoothstep(1.,1.84,world.z)*(1.-smoothstep(1.46,1.68,world.y));
- float sunspot=smoothstep(.91,1.10,a+.07*sin(p.x*8.+p.y*5.));
- sunspot=max(sunspot,.91*smoothstep(.31,.71,mottling(p*2.3))*exp(-.9*pow(abs(p.x-1.16),2.)));
- vec3 dapple=mix(vec3(.38,.56,.69),vec3(2.43,2.28,1.91),sunspot);
- gl_FragColor.rgb*=mix(tone,dapple,stepLight)*(.81+.069*floor(brush*4.));
- gl_FragColor.rgb+=vec3(.007,.009,.015);
- if(world.y>1.54 && world.y<5.37) gl_FragColor.rgb*=vec3(.72,.77,.85);
- if(world.y>5.59 && world.z>-.77){
-  float glow=exp(-1.3*dot(vec2(world.x-.82,world.z-.12),vec2(world.x-.82,world.z-.12)));
-  gl_FragColor.rgb+=vec3(.119,.129,.20)*glow*(.56+sunspot);
- }
- // Snow sits on upward-facing tile courses and stair treads. Keep
- // vertical timbers, the carved guardian and glowing paper warm.
+ float brush=mottling(fibre*vec2(48.,7.))+.5*mottling(fibre*vec2(52.,78.));
+ float grain=.83+.066*floor(brush*4.);
+ vec3 pigment=ink*grain;
+ // Mottling controls snow coverage only. Light and occlusion are live.
  if(frostLevel>0.){
-  vec3 normal=normalize(cross(dFdx(world),dFdy(world)));
-  float facing=smoothstep(.32,.89,abs(normal.y));
+  vec2 p=vec2(world.x+world.y*.84,world.z-world.y*.39);
+  float a=mottling(p*1.55)+.5*mottling(p*4.6)+.27*mottling(p*11.);
   float tile=smoothstep(.018,.056,ink.b-ink.r);
-  float coverage=${id==='shrine.stairs'?'facing*(.33+.65*smoothstep(.62,1.16,a))':id==='shrine.fox'?'0.':'tile*(.32+.63*facing)*smoothstep(.34,.86,a)'};
-  vec3 ice=mix(vec3(.27,.41,.55),vec3(.96,.99,1.),patchLight);
-  gl_FragColor.rgb=mix(gl_FragColor.rgb,ice,coverage*frostLevel);
+  float coverage=smoothstep(.27,.84,axis.y)*(.32+.68*smoothstep(.62,1.16,a));
+  coverage*=${id==='shrine.stairs'?'1.':id==='shrine.fox'?'0.':'tile'};
+  pigment=mix(pigment,vec3(.78,.87,.96)*grain,coverage*frostLevel);
  }
- #include <colorspace_fragment>`)
+ vec3 tone=mix(vec3(.55,.66,.83),vec3(.96),smoothstep(-.42,.05,facing));
+ tone=mix(tone,vec3(1.58,1.45,1.26),smoothstep(.25,.68,facing));
+ vec3 lit=illuminate(pigment*tone,world+.032*axis,0.,facing);
+ // Luminous paper retains its colour in shadow without lighting other objects.
+ float paper=smoothstep(.89,.98,ink.r)*smoothstep(.59,.72,ink.g);
+ gl_FragColor=vec4(mix(lit,ink,paper*.82),1.);`)
 }

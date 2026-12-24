@@ -87,7 +87,7 @@ export function dab(p,w,h,angle,col,tile=Math.floor(r(0,16))){
 // The small river stones are broken slabs, with an offset crown, a chipped
 // shoulder and a dark waterline. Keep the original seed allocation per stone
 // so changing the detail here doesn't move the meadow, camp or large boulders.
-function shard(x,y,z,w,h,d,cap,fire){
+function shard(x,y,z,w,h,d,cap,fire,relight){
  const large=w>.24
  const count=19+(large?190:54)+(fire?0:8*(large?112:13))
  const noise=Array.from({length:count},()=>r())
@@ -133,7 +133,7 @@ function shard(x,y,z,w,h,d,cap,fire){
  function plane(a,b,c,level,variation){
   const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize()
   const glow=fire?max(0,normal.x*(.81-x)+normal.z*(2.11-z)+.26*normal.y):0
-  const light=level+.255*normal.dot(sun)+tone+variation+glow*.54
+  const light=level+(relight?0:.255*normal.dot(sun))+tone+variation+glow*.54
   chips.push({a,b,c,normal,light,level})
  }
  for(let i=0;i<top.length;i++){
@@ -189,10 +189,10 @@ function shard(x,y,z,w,h,d,cap,fire){
 
 // Work on a rounded shape, then take broad cuts from selected sides.
 // Keep river contact positions for the current and foam.
-function rock(x,y,z,w,h,d,cap=false,fire=false){
+function rock(x,y,z,w,h,d,cap=false,fire=false,relight=false){
  if(w>.176&&!fire)stones.push({x,z,w,d})
  if(!fire&&bank(x,z)<w)streamStones.push({x,z,w,d})
- if(w<.30)return shard(x,y,z,w,h,d,cap,fire)
+ if(w<.30)return shard(x,y,z,w,h,d,cap,fire,relight)
  mineral(true)
  const lon=19,lat=9
  const a=r(0,TAU),lean=r(-.19,.27),skew=r(-.14,.14),sunny=r(-.09,.07)
@@ -214,7 +214,7 @@ function rock(x,y,z,w,h,d,cap=false,fire=false){
   }
   const p=V(x+w*(v.x+.17*v.y),y+h*v.y,z+d*(v.z-.08*v.y))
   const normal=n.normalize()
-  const incidence=normal.dot(sun)
+  const incidence=relight?.15:normal.dot(sun)
   const value=.28+.39*incidence+.261*v.y+sunny
   const mossy=cap&&v.y>.49+.175*cos(5*theta)+.17*sin(8*v.x-3*v.z)-.15*v.x
   const col=mossy?pigment(fir,value-.14):pigment(stone,value)

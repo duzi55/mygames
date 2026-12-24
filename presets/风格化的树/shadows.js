@@ -33,8 +33,12 @@ export function treeShadows(renderer){
   if(!root)return
   root.updateWorldMatrix(true,true)
   root.traverse(obj=>{
-   if(!obj.userData.treePart)return
-   const proxy=new T.Mesh(obj.userData.full||obj.geometry,obj.userData.treePart==='crown'?leaves:branches)
+   // Solid occluders use their own simplified silhouette. Only foliage
+   // needs the light-facing dab shader.
+   const {treePart,solidOccluder,draft,full}=obj.userData
+   if(!treePart&&!solidOccluder)return
+   const geometry=solidOccluder&&draft?draft:full||obj.geometry
+   const proxy=new T.Mesh(geometry,treePart==='crown'?leaves:branches)
    proxy.matrixAutoUpdate=false;proxy.frustumCulled=false
    proxy.matrix.copy(obj.matrixWorld)
    proxy.userData.source=obj
