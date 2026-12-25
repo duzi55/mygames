@@ -58,9 +58,9 @@ export function shrinePlan(){
 // Local drawing units relative to the centre of the trail. The entry eye is at z=8.87.
 export function giantPlan(){
  const trees=[
-  [-1.81,-3.48,.36,26,.35,712],[-1.69,-11.45,.263,27,.51,913],
-  [1.55,-8.67,.34,26,.45,122],[2.46,-9.4,.21,24,.49,42],
-  [1.89,.41,.315,22,.26,683],[-2.07,-.35,.285,20,.28,801]
+  [-1.82,-3.48,.475,26,.35,712],[-1.72,-11.45,.218,27,.51,913],
+  [1.62,-8.67,.425,26,.45,122],[2.85,-9.4,.166,24,.49,42],
+  [1.86,.41,.448,22,.26,683],[-2.23,-.35,.37,20,.28,801]
  ].map(([x,z,girth,stature,skirt,seed])=>({id:'tree.redwood',x,z,params:{girth,stature,skirt,seed,spread:x<0?1.69:2.32}}))
  return [...trees,
   {id:'tree.sun-pine',x:1.03,z:-16.55},

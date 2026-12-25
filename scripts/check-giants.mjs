@@ -20,6 +20,7 @@ try{
  // Project a ruler at the reference hiker's station, without adding a mesh.
  const ruler=await build({...options,stdin:{resolveDir:process.cwd(),contents:`
   import {pathCamera,trail,floorY,metresPerUnit} from './src/plans/giants.js'
+  import {giantPlan} from './library/scenes.js'
   import {OrthographicCamera,Vector3} from 'three'
   const walk=pathCamera(()=>{},new OrthographicCamera())
   walk.open(true)
@@ -27,13 +28,22 @@ try{
   const z=eye.position.z-9.3,x=trail(z),y=floorY(x,z)
   const base=new Vector3(x,y,z).project(eye)
   const top=new Vector3(x,y+1.7/metresPerUnit,z).project(eye)
-  window.scaleCheck={height:(top.y-base.y)/2,left:.5+.5*base.x,foot:.5-.5*base.y}
+  const trunks=giantPlan().slice(0,4).map(({x,z,params})=>{
+   const p=new Vector3(x,floorY(x,z)+1.7/metresPerUnit,z)
+   const center=p.clone().project(eye)
+   p.x+=params.girth
+   return {centerX:(center.x+1)/2,width:p.project(eye).x-center.x}
+  })
+  window.scaleCheck={trunks,height:(top.y-base.y)/2,left:.5+.5*base.x,foot:.5-.5*base.y}
  `}})
  await page.setContent(readFileSync('src/page.html','utf8'))
  await page.addScriptTag({content:ruler.outputFiles[0].text})
  const scale=await page.evaluate(()=>window.scaleCheck)
  console.log('Reference scale',scale)
  assert(Math.abs(scale.height-.073)<.002&&Math.abs(scale.left-.36)<.02&&Math.abs(scale.foot-.90)<.025)
+ const [left,inner,right,rear]=scale.trunks
+ assert(Math.abs(left.centerX-.18)<.025&&Math.abs(right.centerX-.70)<.025)
+ assert(left.width>.16&&right.width>.10&&left.width>inner.width*3&&right.width>rear.width*2)
  const web=process.argv.includes('--web')
  const base='https://gallery.invalid/mygames/'
  if(web)await page.route('**/*',route=>{

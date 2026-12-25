@@ -109,14 +109,14 @@ export function highlandTrees(plan,floorY=()=>0,brush=needleAtlas()){
  function redwood(x,z,{stature:H,spread:R,girth:w,skirt},far){
   const y=floorY(x,z),phase=r(0,TAU)
   // Concentric rings with no jitter or wind displacement on the bole.
-  const line=[[-.28,1.56],[0,1.46],[.57,1.13],[Math.min(1.42,H*.135),1.02]]
+  const line=[[-.28,1.68],[0,1.51],[Math.min(w*1.48,.66),1.15],[Math.min(1.89,H*.145),1.02]]
    .map(([h,k])=>[x,y+h,z,w*k])
   for(const t of [.16,.3,.44,.58,.72,.88,1])line.push([x,y+H*t,z,w*(1-.95*t*t)])
   wood(line,false,24,0,cedar)
   for(let i=0;i<8;i++){
-   const a=phase+i*2.4,u=cos(a),v=sin(a),reach=w*r(1.7,2.55)
+   const a=phase+i*2.4,u=cos(a),v=sin(a),reach=w*r(1.97,2.61)
    const X=x+.54*reach*u,Z=z+.54*reach*v,endX=x+reach*u,endZ=z+reach*v
-   wood([[x,y+w*r(1.4,2.8),z,w*.76],[X,floorY(X,Z)+.06,Z,w*.38],[endX,floorY(endX,endZ)-.08,endZ,.025]],false)
+   wood([[x,y+w*r(2.2,3.4),z,w*.68],[X,floorY(X,Z)+w*.19,Z,w*.33],[endX,floorY(endX,endZ)-.045,endZ,.025]],false,7,.04,cedar)
   }
   const base=H*skirt
   // Stagger old branches along the bare trunk. Start just below
@@ -125,7 +125,7 @@ export function highlandTrees(plan,floorY=()=>0,brush=needleAtlas()){
    const a=phase+j*2.4+r(-.39,.39),t=(j+r(.1,.84))/7
    const h=base*(.29+.69*t),radius=w*(1-.95*(h/H)**2)
    const root=V(x+cos(a)*radius*.75,y+h,z+sin(a)*radius*.75)
-   deadwood(root,a,w,w*r(1.49,4.51)*(.57+.68*t),far)
+   deadwood(root,a,w,Math.min(w,.355)*r(1.49,4.51)*(.57+.68*t),far)
   }
   for(let j=0;j<36;j++){
    const f=j/36,a=phase+j*2.4,u=cos(a),v=sin(a)
@@ -151,6 +151,17 @@ export function highlandTrees(plan,floorY=()=>0,brush=needleAtlas()){
      dab(q,V(du,r(-.65,.47),dv),du-dv*d*.43,dv+du*d*.43,r(.16,.34),r(.29,.57),r(-.24,.24),r(.08,.35),needles)
     }
    }
+  }
+  // Fine roots split away from the fluted base. Sample the hill under
+  // each cross section so the tips disappear into the bank.
+  if(!far)for(let i=0;i<8;i++){
+   const a=phase+i*2.4,turn=r(-.39,.39),len=r(1.49,2.38)
+   const at=t=>{
+    const angle=a+t*turn,k=w*(1+t*len)
+    const X=x+cos(angle)*k,Z=z+sin(angle)*k
+    return V(X,floorY(X,Z)+w*(1.35*(1-t)**6-.1*t),Z)
+   }
+   limb(at,w*r(.19,.28),11,7)
   }
  }
  // An airy pine grows in uneven whorls above a clear, fine cinnamon stem.

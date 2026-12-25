@@ -183,4 +183,4 @@ node scripts/check-giants.mjs --web
 
 [蕨苔岩](https://duzi55.github.io/mygames/#asset/nature.fern-rock) 的裸岩、地衣、苔垫和蕨叶使用同一岩面采样。可在素材库调整覆盖程度、风力与种子。生成缩略图时可追加 `nature.fern-rock`。形态参考包括[美国国家公园管理局的苔藓](https://www.nps.gov/romo/learn/nature/mosses_liverworts.htm)和[地衣](https://www.nps.gov/romo/learn/nature/lichens.htm)说明，以及[佐治亚大学的岩生蕨类介绍](https://fieldreport.caes.uga.edu/publications/B987-2/native-plants-for-georgia-part-ii-ferns/)。场景和预览全部由程序生成。
 
-按竖幅参考的比例，巨木森径每个局部绘制单位对应 3.1 米，入口视线离地约 1.59 米。场景沿下坡延伸，人物位置用 1.70 米标尺校验，在 9:16 画面中约占高度的 7.3%。标尺仅用于测试。
+按竖幅参考的比例，巨木森径每个局部绘制单位对应 3.1 米，入口视线离地约 1.59 米。场景沿下坡延伸，人物位置用 1.70 米标尺校验，在 9:16 画面中约占高度的 7.3%。标尺仅用于测试。近景左、右主树的主干直径分别约为 2.95 米和 2.64 米，根盘另向外延展。相机测试还检查两树中心位置和干径投影，避免主树和后排树在画面里一样粗。

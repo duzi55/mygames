@@ -27,7 +27,7 @@ function banks(brush){
  const plants=understory(meadowGreen)
  for(let i=0;i<55;i++){
   const z=r(1.65,3.4),x=(i%2?1:-1)*r(i%2?1.02:1.44,2.3)
-  plants.rosette(ground(x,z),r(.21,.42),r(.23,.54),i%3===0)
+  plants.rosette(ground(x,z),r(.21,.42),r(.145,.33),i%3===0)
  }
  const tone=(x,z)=>.615+.09*sin(x*3+sin(z*3))+.08*cos(3*z-x)+.041*sin(x*7+z*9)
  let prev=[]
@@ -55,9 +55,9 @@ function banks(brush){
   dirs.push((floorY(x+.06,z)-floorY(x-.06,z))/.12,0,(floorY(x,z+.06)-floorY(x,z-.06))/.12,-1)
   sizes.push(w,w*r(.13,.51),r(-.65,.65),Math.floor(r(0,16)))
   if(gap<r(-.09,.17)||Math.hypot(x+1.06,z-1.58)<.33)continue
-  const p=ground(x,z,-.028),h=sat(gap*1.5)
-  plants.turf(p,t,r(.034,.082)*(.47+h))
-  if(r()<.054)plants.rosette(p,t,r(.12,.32)*h,r()<.67)
+  const p=ground(x,z,-.015),h=sat(gap*1.5)
+  plants.turf(p,t,r(.021,.048)*(.47+h))
+  if(r()<.054)plants.rosette(p,t,r(.077,.185)*h,r()<.67)
  }
  // Short broken patches follow the worn edge. A few fingers reach
  // into the tread, getting progressively smaller towards its centre.
@@ -70,16 +70,32 @@ function banks(brush){
   for(let j=0;j<9;j++){
    const d=r(-width,width),z=z0+d,x=trail(z)+side*(edge+inset+slope*d+r(-.061,.061))
    const gap=bank(x,z),vigor=sat((gap+.32)*2)
-   const t=tone(x,z)+tint+r(-.11,.04),size=r(.03,.079)*(.34+.85*vigor)
-   const p=ground(x,z,-size*.31-.003)
+   const t=tone(x,z)+tint+r(-.11,.04),size=r(.018,.048)*(.34+.85*vigor)
+   const p=ground(x,z,-size*.22-.001)
    // Blend the clipped grass roots into the fine earth and leaf litter.
-   const w=size*r(1.8,3.8)
+   const w=size*r(2.4,5.1)
    points.push(...ground(x,z,.008))
    ink.push(...meadowGreen(t-.09).lerp(earth(t-.19),.66-.46*vigor))
    dirs.push((floorY(x+.04,z)-floorY(x-.04,z))/.08,0,(floorY(x,z+.04)-floorY(x,z-.04))/.08,-1)
    sizes.push(w,w*r(.28,.63),r(-1,1),Math.floor(r(0,16)))
    plants.turf(p,t,size)
    if(gap>.045&&r()<.08)plants.sorrel(p,t,size*1.32)
+  }
+ }
+ // Wood sorrel and fern colonies between the exposed roots give the
+ // eye a second scale cue beside the short turf.
+ for(const tree of giantPlan()){
+  if(tree.id!=='tree.redwood')continue
+  for(let j=0;j<18;j++){
+   const a=r(0,Math.PI*2),d=tree.params.girth*r(1.48,2.78)
+   const x=tree.x+d*cos(a),z=tree.z+d*sin(a)
+   if(bank(x,z)<.12)continue
+   const t=r(.41,.69)
+   for(let k=0;k<10;k++){
+    const p=ground(x+r(-.14,.14),z+r(-.12,.12),-.008)
+    if(k===0)plants.rosette(p,t,r(.075,.135),true)
+    else plants.sorrel(p,t,r(.035,.078))
+   }
   }
  }
  renderMarks(points,ink,dirs,sizes,brush)
@@ -101,7 +117,7 @@ function overstory(){
  for(const side of [-1,1]){
   for(let i=0;i<10;i++){
    const z=17-i*4.2+r(-1,1)
-   trees.push({id:'tree.redwood',x:side*r(4.1,6.8),z,far:true,
+   trees.push({id:'tree.redwood',x:side*r(z< -12?5.7:4.1,6.8),z,far:true,
     params:{seed:trees.length*23,girth:r(.32,.61),skirt:r(.33,.53),stature:r(20,29),spread:r(1.8,3.1)}})
   }
  }
