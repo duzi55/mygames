@@ -1,11 +1,10 @@
 import * as T from 'three'
 import {V,air,TAU,cos,sin} from '../presets/风格化的树/common.js'
 import {light,lightGLSL} from '../presets/风格化的树/light.js'
-import {floorY} from './grove.js'
 
 // Lengthwise profiles run from rump to muzzle along local +X. The painter's
 // palette is in display space: snow in sun, pale blue in shadow, slate tips.
-export function whiteWolf({tail:tailLength=1,ears:earScale=1}={},surface=floorY){
+export function whiteWolf({tail:tailLength=1,ears:earScale=1}={},surface=()=>0){
  const root=new T.Group()
  root.name='白狼'
  const fur=new T.ShaderMaterial({

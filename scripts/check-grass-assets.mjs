@@ -1,7 +1,8 @@
-// Exercise the actual offline catalogue, including its shared preview stage.
+// Exercise the modular catalogue and its categorized plant builder preview.
 import {chromium} from 'playwright'
 import {existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {routeDist} from './serve-dist.mjs'
 const browser=await chromium.launch({
  executablePath:process.env.CHROME_BIN||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
  args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']
@@ -12,8 +13,8 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-520))})
- const base='https://offline.invalid/'
- await page.route(base,r=>r.fulfill({path:'index.html'}))
+ const base='https://preview.invalid/'
+ await routeDist(page,base)
  const set=(key,value)=>page.locator('[data-key='+key+']').evaluate((s,v)=>{
   s.value=v;s.dispatchEvent(new Event('input',{bubbles:true}))
  },value)

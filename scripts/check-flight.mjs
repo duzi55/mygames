@@ -2,6 +2,7 @@
 // camera transforms here, leaving GPU readback to check-giants.mjs.
 import {build} from 'esbuild'
 import {options} from './options.mjs'
+import {renderSceneHTML} from './scene-template.mjs'
 import {readFileSync,existsSync} from 'node:fs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -19,7 +20,7 @@ try{
  const page=await browser.newPage({viewport:{width:900,height:540},hasTouch:true,offline:true})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
- await page.setContent(readFileSync('src/page.html','utf8').replace('<body>','<body data-preset="giants">'))
+ await page.setContent(renderSceneHTML({preset:'giants'}))
  await page.evaluate(()=>{window.requestAnimationFrame=()=>1})
  await page.addScriptTag({content:bundle.outputFiles[0].text})
  const tick=()=>page.evaluate(()=>window.nextFrame())

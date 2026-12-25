@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert'
 import {createRequire} from 'node:module'
-import {readFileSync,existsSync} from 'node:fs'
+import {existsSync} from 'node:fs'
+import {routeDist} from './serve-dist.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({
  executablePath:process.env.CHROME_BIN||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
@@ -8,13 +9,22 @@ const browser=await chromium.launch({
 })
 try{
  const p=await browser.newPage({offline:true,viewport:{width:1120,height:788}})
- p.setDefaultTimeout(100000) // A scene switch builds the full forest even when RAF is paused.
+ p.setDefaultTimeout(100000)
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.log('error',e.message)})
  p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(-450))})
- // Skip the expensive scene render. Audio, input and dialog navigation still run offline.
- await p.addInitScript(()=>{if(top!==self){window.q=[];requestAnimationFrame=fn=>q.push(fn)}})
- await p.setContent(readFileSync('index.html','utf8').replace('<head>','<head><base href="https://example.invalid/">'))
+ // Skip expensive WebGL draws inside the scene iframe while still running real loading and audio.
+ await p.addInitScript(()=>{
+  if(top!==self){
+   for(const fn of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
+    WebGL2RenderingContext.prototype[fn]=()=>{}
+   }
+  }
+ })
+ const base='http://gallery.invalid/'
+ await routeDist(p,base)
+ await p.goto(base)
+ await p.waitForSelector('#entries .landscape')
  const click=async s=>p.locator(s).first().click()
  assert.equal(await p.locator('h1').textContent(),'微缩场景集')
  await click('nav a[href="#assets/tree"]')
@@ -27,6 +37,7 @@ try{
  console.log('preview passed')
  await click('a[href="#scenes"]')
  await click('a[href="#scene/shrine"]')
+ await p.locator('#world .grove-loading').waitFor({state:'hidden'})
  const f=p.frameLocator('#world iframe')
  await f.locator('#music').waitFor({timeout:80000})
  const hit=async id=>f.locator(id).evaluate(b=>b.click())
@@ -73,7 +84,10 @@ try{
  await p.keyboard.press('Escape')
  assert(await p.locator('.worldbar').isVisible())
  console.log('photo passed')
- const mode=async id=>f.locator('#mode').selectOption(id,{timeout:100000})
+ const mode=async id=>{
+  await f.locator('#mode').selectOption(id,{timeout:100000})
+  await p.locator('#world .grove-loading').waitFor({state:'hidden'})
+ }
  await mode('trees')
  await waitForPlayback()
  assert.deepEqual(await playing(),['music.leaves',true,.45])

@@ -5,12 +5,14 @@ import {loadingScreen} from '../library/ui/loading.js'
 // these URLs in parallel reuses the browser's native ES module cache.
 const {shared,scenes}=__SCENE_FILES__
 const params=new URLSearchParams(location.search)
-const initial=Object.hasOwn(scenes,params.get('preset'))?params.get('preset'):'forest'
+const preset=params.get('preset')||document.body.dataset.preset
+const initial=Object.hasOwn(scenes,preset)?preset:'forest'
 if(params.get('season')==='summer')document.body.dataset.season='summer'
-const screen=window.frameElement?.groveLoading||loadingScreen(document.body,id=>'./library/thumbs/'+id+'.webp')
+const resolve=path=>new URL(path,document.baseURI).href
+const screen=window.frameElement?.groveLoading||loadingScreen(document.body,id=>resolve('./library/thumbs/'+id+'.webp'))
 const select=document.getElementById('mode')
 const ui=document.querySelector('.interface')
-const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+const paint=()=>new Promise(resolvePaint=>requestAnimationFrame(()=>requestAnimationFrame(resolvePaint)))
 let generation=0,shown
 if(window===window.top)visit()
 
@@ -25,7 +27,7 @@ async function open(id){
   let count=0
   screen.update(5,'加载画笔与素材')
   const modules=await Promise.all(files.map(async url=>{
-   const module=await import(url)
+   const module=await import(resolve(url))
    if(token===generation)screen.update(5+Math.round(65*++count/files.length))
    return module
   }))

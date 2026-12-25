@@ -2,6 +2,7 @@
 // Only this test build exposes the free camera. No production hooks.
 import {build} from 'esbuild'
 import {options} from './options.mjs'
+import {renderSceneHTML} from './scene-template.mjs'
 import {readFileSync,existsSync,writeFileSync,mkdirSync} from 'node:fs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -105,7 +106,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-800))})
  const id=camp?'camp':'giants'
- await page.setContent(readFileSync('src/page.html','utf8').replace('<body>','<body data-preset="'+id+'">'))
+ await page.setContent(renderSceneHTML({preset:id}))
  await page.evaluate(()=>{window.requestAnimationFrame=()=>1})
  await page.addScriptTag({content:bundle.outputFiles[0].text})
  const views=camp?{

@@ -5,6 +5,7 @@ import {readFileSync,existsSync,writeFileSync,mkdirSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 import {options} from './options.mjs'
+import {renderSceneHTML} from './scene-template.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const folder=process.env.LAMP_SHOTS
 if(folder)mkdirSync(folder,{recursive:true})
@@ -27,7 +28,7 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-650))})
- await page.setContent(readFileSync('src/page.html','utf8').replace('<body>','<body data-preset="shrine">'))
+ await page.setContent(renderSceneHTML({preset:'shrine'}))
  await page.evaluate(()=>{window.requestAnimationFrame=()=>1})
  await page.addScriptTag({content:bundle.outputFiles[0].text})
  assert.deepEqual(errors,[])

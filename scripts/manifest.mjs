@@ -2,40 +2,52 @@
 import {build} from 'esbuild'
 import {writeFileSync,existsSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
-const result=await build({bundle:true,write:false,format:'esm',stdin:{
- resolveDir:process.cwd(),
- contents:"export * from './library/catalog.js';export * from './library/scenes.js'"
-}})
-const catalog=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
-const {categories,fields,assets,byId,recipe,scenes,planting}=catalog
-assert.equal(new Set([...assets,...scenes].map(a=>a.id)).size,assets.length+scenes.length,'Duplicate ID')
-const preview=a=>'library/thumbs/'+a.id+'.webp'
-for(const a of [...assets,...scenes]){
- if(!existsSync(preview(a)))console.warn('缺少预览图，请执行 node scripts/thumbs.mjs '+a.id)
- if(a.refs){
-  assert.equal(new Set(a.refs).size,a.refs.length)
-  for(const key of a.refs)assert.ok(byId[key],a.id+' 引用了不存在的素材 '+key)
- }else{
-  assert.ok(categories[a.category])
-  assert.deepEqual(recipe(a.id).params,recipe(a.id,a.defaults).params)
-  if(a.kind==='audio'){
-   assert.ok(existsSync(a.source))
-   for(const key of a.scenes)assert.ok(scenes.some(s=>s.id===key))
-  }
-  if(a.license){
-   assert.ok(a.author)
-   for(const ext of ['.gltf','.bin'])assert.ok(existsSync('library/kaykit/'+a.file+ext))
+
+export async function writeManifest(){
+ const result=await build({bundle:true,write:false,format:'esm',stdin:{
+  resolveDir:process.cwd(),
+  contents:"export * from './library/catalog.js';export * from './library/scenes.js'"
+ }})
+ const catalog=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
+ const {categories,fields,assets,byId,recipe,scenes,planting}=catalog
+ assert.equal(new Set([...assets,...scenes].map(a=>a.id)).size,assets.length+scenes.length,'Duplicate ID')
+ const preview=a=>'library/thumbs/'+a.id+'.webp'
+ for(const a of [...assets,...scenes]){
+  if(!existsSync(preview(a)))console.warn('缺少预览图，请执行 node scripts/thumbs.mjs '+a.id)
+  if(a.refs){
+   assert.equal(new Set(a.refs).size,a.refs.length)
+   for(const key of a.refs)assert.ok(byId[key],a.id+' 引用了不存在的素材 '+key)
+  }else{
+   assert.ok(categories[a.category])
+   assert.deepEqual(recipe(a.id).params,recipe(a.id,a.defaults).params)
+   if(a.kind==='audio'){
+    assert.ok(existsSync(a.source))
+    for(const key of a.scenes)assert.ok(scenes.some(s=>s.id===key))
+   }else{
+    assert.ok(existsSync('library/builders/'+a.category+'.js'),'缺少分类生成器 library/builders/'+a.category+'.js')
+   }
+   if(a.license){
+    assert.ok(a.author)
+    for(const ext of ['.gltf','.bin'])assert.ok(existsSync('library/kaykit/'+a.file+ext))
+   }
   }
  }
-}
-assert.ok(planting.length<=32,'Increase the transmission uniform capacity in light.js before planting more trees')
-export function writeManifest(){
+ assert.ok(planting.length<=32,'Increase the transmission uniform capacity in light.js before planting more trees')
  const output={
-  schemaVersion:1,entry:'index.html',guide:'AGENTS.md',factory:'library/create.js',
-  categories,parameters:Object.fromEntries(Object.entries(fields).map(([id,[label,min,max,step,unit]])=>[id,{label,min,max,step,unit}])),
+  schemaVersion:1,
+  entry:'index.html',
+  pages:'https://duzi55.github.io/mygames/',
+  guide:'AGENTS.md',
+  architecture:'ARCHITECTURE.md',
+  factory:'library/create.js',
+  builders:'library/builders',
+  categories,
+  parameters:Object.fromEntries(Object.entries(fields).map(([id,[label,min,max,step,unit]])=>[id,{label,min,max,step,unit}])),
   assets:assets.map(a=>({...a,thumbnail:preview(a),usedBy:a.scenes??scenes.filter(s=>s.refs.includes(a.id)).map(s=>s.id)})),
-  scenes:scenes.map(s=>({...s,thumbnail:preview(s)})),planting
+  scenes:scenes.map(s=>({...s,page:'scenes/'+s.id+'.html',thumbnail:preview(s)})),
+  planting
  }
  writeFileSync('library/manifest.json',JSON.stringify(output,null,2)+'\n')
  console.log('索引已校验',assets.length,'件素材',scenes.length,'个场景',planting.length,'个种植位置')
+ return output
 }

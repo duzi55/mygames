@@ -1,7 +1,8 @@
 // Compare actual rendered pixels, with the same camera, hour, wind and trees.
 import {strict as assert} from 'node:assert'
-import {readFileSync,existsSync} from 'node:fs'
+import {existsSync} from 'node:fs'
 import {createRequire} from 'node:module'
+import {routeDist} from './serve-dist.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({
  executablePath:process.env.CHROME_BIN||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
@@ -12,7 +13,10 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,500))})
- await page.setContent(readFileSync('presets/风格化的树/风格化的树.html','utf8'))
+ const base='http://trees.invalid/'
+ await routeDist(page,base)
+ await page.goto(base+'scenes/trees.html')
+ await page.locator('.grove-loading').waitFor({state:'hidden'})
  await page.evaluate(()=>{
   document.querySelector('#pause').click()
   const wind=document.querySelector('#wind')

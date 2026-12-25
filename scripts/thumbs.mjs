@@ -1,6 +1,7 @@
 // Run from the project root. Only needed when art or definitions change.
 import {build} from 'esbuild'
 import {options} from './options.mjs'
+import {renderSceneHTML} from './scene-template.mjs'
 import {createRequire} from 'node:module'
 import {writeFileSync,readFileSync,existsSync,mkdirSync} from 'node:fs'
 const {chromium}=createRequire(import.meta.url)('playwright')
@@ -40,15 +41,21 @@ try{
   save(id,await page.evaluate(id=>thumb(id),id))
   if(errors.length)throw errors[0]
  }
- for(const id of sceneIds.filter(want)){
-  const html=readFileSync('demo.html','utf8').replace('<body>','<body data-transparent data-preset="'+id+'">').replace('<head>','<head><script>window.framesToDraw=[];requestAnimationFrame=f=>framesToDraw.push(f)</script>')
-  await page.goto('about:blank')
-  await page.setContent(html)
-  save(id,await page.evaluate(()=>{
-   framesToDraw.splice(0).forEach(f=>f(240))
-   return document.querySelector('#view').toDataURL('image/webp',.94)
-  }))
-  if(errors.length)throw errors[0]
+ const wantedScenes=sceneIds.filter(want)
+ if(wantedScenes.length){
+  const sceneBundle=await build({...options,entryPoints:['src/main.js']})
+  const sceneScript='<script>'+sceneBundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')+'</script>'
+  for(const id of wantedScenes){
+   const html=renderSceneHTML({preset:id,transparent:true,appScript:sceneScript})
+    .replace('<head>','<head><script>window.framesToDraw=[];requestAnimationFrame=f=>framesToDraw.push(f)</script>')
+   await page.goto('about:blank')
+   await page.setContent(html)
+   save(id,await page.evaluate(()=>{
+    framesToDraw.splice(0).forEach(f=>f(240))
+    return document.querySelector('#view').toDataURL('image/webp',.94)
+   }))
+   if(errors.length)throw errors[0]
+  }
  }
  for(const id of Object.keys(albums).filter(want)){
   const [cover,accent]=albums[id]

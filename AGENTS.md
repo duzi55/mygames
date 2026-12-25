@@ -8,7 +8,7 @@
 2. 新任务从最新 origin/main 建独立分支，使用 `feat/`、`fix/`、`chore/` 或 `ready/` 加任务名。继续已有任务先核实归属和最新进度。旧分支缺少或落后于 origin/main 的 `.github/workflows/integrate.yml` 时，先合入最新主线或从主线新建 ready/ 分支整合旧任务，确保推送的提交包含当前工作流。工作区干净且仅落后时可快进。存在未交接的改动时先保护现场。不要在多台设备共用远端 work 分支。
 3. 每次推送上述前缀都代表允许自动合并。仅备份或用户要求暂缓时使用 `draft/`，不要把草稿推到自动合并分支。检查差异，只提交本任务的源码、必要资源及对应产物。按改动范围构建、验证通过后，显式推送独立分支。纯问答不创建空提交。
 4. 推送后用 `git ls-remote origin refs/heads/<分支名>` 对照完整提交号，查看[云端检查](https://github.com/duzi55/mygames/actions/workflows/integrate.yml)。普通开发对话不得绕过测试直接推 main。运行结束后执行 `npm run sync:status`，以 `git merge-base --is-ancestor <本次提交号> origin/main` 的结果确认已合并。无需用户另行提醒。
-5. 若出现冲突或测试失败，保留两边工作，在原任务分支排查。先整合源码和资源，重新生成并验证 HTML 和索引，禁止强推或用单方 HTML 覆盖另一版。解决后重新推送。修改 `.github/` 需要单独审查。无法安全判断时说明阻碍。
+5. 若出现冲突或测试失败，保留两边工作，在原任务分支排查。先整合源码和资源，重新运行 `npm run build` 更新索引和 `dist/` 并验证通过，禁止强推。修改 `.github/` 需要单独审查。无法安全判断时说明阻碍。
 6. 交付时简报分支、短提交号、验证结果、是否推送、是否已入 main。若仍在排队或有未交接的改动，明确列出。网页部署另行确认。无需桌面弹窗、常驻同步或构建时联网。
 
 ## 场景与素材
@@ -23,4 +23,4 @@
 - 优先复用 library/create.js 的 createAsset(id, params)，或用 library/scenes.js 的 treeRow 构建批量森林。不要从编译 HTML 复制模型。保留已有 ID，单次调整用 params 覆盖，通用改动放在同一个生成器中。新素材登记分类、子类、参数、来源和预览。树木 → 果树的样例为 tree.apple。
 - 引入 CC0 素材时，先按溪畔营地的色板、笔触和轮廓处理，再收录。保留来源与许可。把处理放在共享加载流程中，缩略图、实时预览和场景引用同一份成品。木制道具可参考 library/kaykit/paint.js。
 - 白狼使用 animal.wolf。造型和姿态改 src/wolf.js，行为逻辑改 src/instinct.js，接管与镜头改 src/roam.js。造型仍在迭代。拖动场景中的云可以局部送风，松手后应停驻。
-- 使用 Three.js、WebGL 2 和可离线运行的 HTML。素材调整通过对话与代码完成，暂不加场景编辑器或常驻同步程序。编译用 npm run build，必要时按 README 先更新缩略图。保留现有场景入口。
+- 使用 Three.js、WebGL 2 与模块化 ESM 构建（架构边界见 [ARCHITECTURE.md](ARCHITECTURE.md)）。素材调整通过对话与代码完成，暂不加场景编辑器或常驻同步程序。默认构建用 `npm run build`（生成模块化 `dist/` 并更新 `library/manifest.json`，不提交编译后大体积 HTML 到 Git）；按需离线单文件导出用 `npm run build:offline`。新增素材放入对应分类的 `library/builders/<category>.js`，保持依赖隔离与现有场景入口。

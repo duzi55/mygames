@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 import {options} from './options.mjs'
+import {renderSceneHTML} from './scene-template.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const shots=process.env.SHOTS
 const noAA=process.env.NO_MSAA==='1'
@@ -51,7 +52,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-1000))})
  const ids=process.argv.length>2?process.argv.slice(2):['trees','camp','forest','shrine','meadow']
- await page.setContent(readFileSync('src/page.html','utf8').replace('<body>','<body data-preset="'+ids[0]+'">'))
+ await page.setContent(renderSceneHTML({preset:ids[0]}))
  await page.evaluate(()=>{window.requestAnimationFrame=()=>1})
  await page.addScriptTag({content:bundle.outputFiles[0].text})
  assert.deepEqual(errors,[])

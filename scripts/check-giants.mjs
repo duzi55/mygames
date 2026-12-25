@@ -3,8 +3,9 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {options} from './options.mjs'
-import {existsSync,readFileSync} from 'node:fs'
+import {existsSync} from 'node:fs'
 import {resolve} from 'node:path'
+import {renderSceneHTML} from './scene-template.mjs'
 
 const browser=await chromium.launch({
  executablePath:process.env.CHROME_BIN||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
@@ -36,7 +37,7 @@ try{
   })
   window.scaleCheck={trunks,height:(top.y-base.y)/2,left:.5+.5*base.x,foot:.5-.5*base.y}
  `}})
- await page.setContent(readFileSync('src/page.html','utf8'))
+ await page.setContent(renderSceneHTML())
  await page.addScriptTag({content:ruler.outputFiles[0].text})
  const scale=await page.evaluate(()=>window.scaleCheck)
  console.log('Reference scale',scale)
@@ -44,16 +45,16 @@ try{
  const [left,inner,right,rear]=scale.trunks
  assert(Math.abs(left.centerX-.18)<.025&&Math.abs(right.centerX-.70)<.025)
  assert(left.width>.16&&right.width>.10&&left.width>inner.width*3&&right.width>rear.width*2)
- const web=process.argv.includes('--web')
+ const offline=process.argv.includes('--offline')
  const base='https://gallery.invalid/mygames/'
- if(web)await page.route('**/*',route=>{
+ if(offline)await page.route(base,route=>route.fulfill({path:'dist-offline/index.html'}))
+ else await page.route('**/*',route=>{
   const url=route.request().url()
   assert(url.startsWith(base))
   const file=url.slice(base.length).split('?')[0]||'index.html'
   assert(!file.includes('..'))
   return route.fulfill({path:'dist/'+file})
  })
- else await page.route(base,route=>route.fulfill({path:'index.html'}))
  await page.goto(base)
  await page.locator('a[href="#scene/giants"]').first().click()
  const frame=page.frameLocator('#world iframe')
@@ -110,5 +111,5 @@ try{
  }
  assert.equal(samples.size,5)
  assert.deepEqual(errors,[])
- console.log('Giant pines gallery passed',web?'Pages':'offline')
+ console.log('Giant pines gallery passed',offline?'offline':'Pages')
 }finally{await browser.close()}

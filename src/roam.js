@@ -15,7 +15,7 @@ const obstacles=grove.map(([name,x,z,h,w])=>{
 })
 export function roam(canvas,request){
  const definition=recipe('animal.wolf').params
- const mind=instinct(obstacles),actor=whiteWolf(definition),wolf=actor.root,cam=new T.PerspectiveCamera(47,1,.045,65)
+ const mind=instinct(obstacles),actor=whiteWolf(definition,floorY),wolf=actor.root,cam=new T.PerspectiveCamera(47,1,.045,65)
  const keys=new Set(),stick=new T.Vector2()
  let active=false,heading=2.59,phase=0,speed=0,effort=0,turn=0
  let az=0,elev=.285,dist=3.61,goalAz=az,goalElev=elev,goalDist=dist

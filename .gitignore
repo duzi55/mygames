@@ -1,2 +1,7 @@
 node_modules/
 /dist/
+/dist-offline/
+/index.html
+/demo.html
+/shrine.html
+/presets/风格化的树/风格化的树.html

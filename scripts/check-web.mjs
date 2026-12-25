@@ -51,15 +51,16 @@ try{
  assert.equal(await page.locator('[data-views="site"]').textContent(),'全站访问 12,345 次')
  let raw=0,gzip=0,code=0
  for(const [path,body] of files){
-  assert(!path.endsWith('.mp3')&&!path.startsWith('scene.html'))
+  assert(!path.endsWith('.mp3')&&!path.startsWith('scene.html')&&!path.startsWith('js/scenes/')&&!path.startsWith('js/assets/'))
   if(path.startsWith('library/thumbs/'))assert(cards.includes(path.split('/').pop().slice(0,-5)))
-  const script=/\.(js|html)$/.test(path)
-  if(script)code+=body.length
+  const text=/\.(js|css|html)$/.test(path)
+  if(text)code+=body.length
   raw+=body.length
-  gzip+=script?gzipSync(body).length:body.length
+  gzip+=text?gzipSync(body).length:body.length
  }
+ assert([...files.keys()].some(p=>p.startsWith('styles/gallery-')))
  console.log('Home',{requests:files.size,raw,gzip,code,cards})
- assert(code<150000,'Initial HTML and JavaScript should not include 3D or inline media')
+ assert(code<150000,'Initial HTML, CSS and JavaScript should not include 3D or inline media')
  assert.deepEqual(errors,[])
  if(process.env.HOME_SHOT)await page.screenshot({path:process.env.HOME_SHOT})
  await page.setViewportSize({width:680,height:480})
@@ -67,7 +68,7 @@ try{
  // the chosen module arrives, even if the common renderer is already cached.
  let release
  const hold=new Promise(resolve=>{release=resolve})
- await page.route('**/js/shrine-*.js',async route=>{await hold;await route.fallback()})
+ await page.route('**/js/scenes/shrine-*.js',async route=>{await hold;await route.fallback()})
  await page.locator('[href="#scene/shrine"]').first().click()
  const progress=page.locator('#world [role=progressbar]')
  await progress.waitFor()
@@ -79,9 +80,10 @@ try{
  release()
  await progress.waitFor({state:'hidden'})
  assert.equal(await progress.getAttribute('aria-valuenow'),'100')
- const requested=()=>[...files.keys()].filter(f=>cards.some(id=>f.startsWith('js/'+id+'-')))
- assert.equal(requested().length,1)
- assert(requested()[0].startsWith('js/shrine-'))
+ const requestedScenes=()=>[...files.keys()].filter(f=>f.startsWith('js/scenes/'))
+ assert.equal(requestedScenes().length,1)
+ assert(requestedScenes()[0].startsWith('js/scenes/shrine-'))
+ assert([...files.keys()].some(p=>p.startsWith('styles/scene-')))
  assert(![...files.keys()].some(path=>path.endsWith('.mp3')&&!path.endsWith('/steps.mp3')))
  const frame=page.frameLocator('#world iframe')
  await frame.locator('#music').waitFor()
@@ -97,11 +99,22 @@ try{
  await page.locator('nav [href="#assets/tree"]').click()
  await page.locator('#entries [href="#asset/tree.pine"]').click()
  await page.waitForSelector('#inspect[open] .loading[hidden]',{state:'attached'})
+ // Only the tree asset category chunk should load; camp/animal/shrine/nature stay unloaded.
+ const assetChunks=()=>[...files.keys()].filter(f=>f.startsWith('js/assets/'))
+ assert.equal(assetChunks().length,1)
+ assert(assetChunks()[0].startsWith('js/assets/tree-'))
  assert(!await page.locator('#inspect .orb').isVisible())
  await page.locator('#inspect .light-toggle').click()
  assert(await page.locator('#inspect .orb').isVisible())
  await page.locator('#inspect .light-toggle').click()
  assert(!await page.locator('#inspect .orb').isVisible())
+ await page.locator('#inspect .close').click()
+ // Switching to camp category loads the camp chunk on demand.
+ await page.locator('aside [href="#assets/camp"]').click()
+ await page.locator('#entries [href="#asset/camp.pail"]').click()
+ await page.waitForSelector('#inspect[open] .loading[hidden]',{state:'attached'})
+ assert(assetChunks().some(f=>f.startsWith('js/assets/camp-')))
+ assert(!assetChunks().some(f=>f.startsWith('js/assets/animal-')||f.startsWith('js/assets/shrine-')))
  await page.locator('#inspect .close').click()
  await page.locator('aside [href="#assets/music"]').click()
  await page.locator('#entries .hit').first().click()
@@ -114,7 +127,29 @@ try{
  assert.equal(reads.length,cards.length)
  assert.equal(await page.locator('[data-views="scene-shrine"]').textContent(),'88 次浏览')
  assert.deepEqual(errors,[])
- console.log('Web scene, preview, music and home navigation passed')
+ console.log('Web scene, categorized preview, music and home navigation passed')
+ // Verify direct categorized standalone scene page (dist/scenes/trees.html).
+ const direct=await browser.newPage({viewport:{width:640,height:480}})
+ const directFiles=new Set()
+ direct.on('pageerror',e=>errors.push(e.message))
+ direct.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))})
+ await direct.route('**/*',route=>{
+  const url=route.request().url()
+  if(url.startsWith(counter))return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{key:'mock',value:1}})
+  const path=url.slice(base.length).split('?')[0]||'index.html'
+  if(!url.startsWith(base)||path.includes('..')||!existsSync('dist/'+path)){
+   errors.push('Direct unexpected request '+url);return route.abort()
+  }
+  directFiles.add(path)
+  return route.fulfill({path:'dist/'+path})
+ })
+ await direct.goto(base+'scenes/trees.html')
+ await direct.locator('.grove-loading').waitFor({state:'hidden'})
+ assert.equal(await direct.locator('#mode').inputValue(),'trees')
+ assert([...directFiles].some(f=>f.startsWith('js/scenes/trees-')))
+ assert(![...directFiles].some(f=>f.startsWith('js/scenes/shrine-')||f.startsWith('js/scenes/giants-')))
+ await direct.close()
+ console.log('Direct categorized scene page passed')
  // A blocked counter must leave the gallery usable. Other deployments
  // should never even attempt to contact the public service.
  const fallback=await browser.newPage({viewport:{width:375,height:810}})

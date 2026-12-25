@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
   "entry": "index.html",
+  "pages": "https://duzi55.github.io/mygames/",
   "guide": "AGENTS.md",
+  "architecture": "ARCHITECTURE.md",
   "factory": "library/create.js",
+  "builders": "library/builders",
   "categories": {
     "tree": "树木",
     "plant": "花草",
@@ -1151,6 +1154,7 @@
         "nature.boulder"
       ],
       "note": "在高耸的松杉之间沿径漫步。拖动环顾，滚轮或 W / S 前后移动。",
+      "page": "scenes/giants.html",
       "thumbnail": "library/thumbs/giants.webp"
     },
     {
@@ -1177,6 +1181,7 @@
         "sky.cloud"
       ],
       "note": "沿小路漫步，跟随白狼探索昼夜变化的森林。",
+      "page": "scenes/forest.html",
       "thumbnail": "library/thumbs/forest.webp"
     },
     {
@@ -1197,6 +1202,7 @@
         "sky.cloud"
       ],
       "note": "帐篷旁的篝火、树间的灯串与缓流的溪水。",
+      "page": "scenes/camp.html",
       "thumbnail": "library/thumbs/camp.webp"
     },
     {
@@ -1209,6 +1215,7 @@
         "sky.cloud"
       ],
       "note": "旋转观察白桦与青松的枝层、叶色和迎风姿态。",
+      "page": "scenes/trees.html",
       "thumbnail": "library/thumbs/trees.webp"
     },
     {
@@ -1224,6 +1231,7 @@
         "sky.cloud"
       ],
       "note": "沿溪岸观察草叶、苔石和水面笔触。",
+      "page": "scenes/meadow.html",
       "thumbnail": "library/thumbs/meadow.webp"
     },
     {
@@ -1248,6 +1256,7 @@
         "plant.aster"
       ],
       "note": "立在石阶前，看春花、夏荫、秋枫和冬雪。",
+      "page": "scenes/shrine.html",
       "thumbnail": "library/thumbs/shrine.webp"
     }
   ],
