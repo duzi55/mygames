@@ -107,7 +107,7 @@ function impressions(){
  })
 }
 
-export function understory(grass){
+export function understory(grass,relight=false){
  const patches=new Map()
  function plant(p,az,w,h,span,bow,roll,tile,base,tip){
   // Cull patches outside the walk camera instead of submitting the whole
@@ -147,7 +147,7 @@ export function understory(grass){
   const start=r(0,TAU)
   for(let i=0;i<n;i++){
    const a=start+i*2.4+r(-.17,.17),f=i/n,w=size*r(.77,1.15)
-   const light=t+r(-.19,.019)-.062*cos(a)+.084*f
+   const light=t+r(-.19,.019)-(relight?0:.062*cos(a))+.084*f
    const tip=fir(light+.096).lerp(grass(light+.078),fern?.47:.21)
    const dark=fir(light-.23)
    const reach=w*(1.11-.56*f),rise=w*(.26+.68*f)
@@ -155,14 +155,16 @@ export function understory(grass){
     floor(r(0,4))+(fern?12:8),dark,tip)
   }
  }
- function finish(){
+ function finish(range=0){
+  const nearby=[]
   // World-space, arched strips with cupped side edges. They keep their
   // orientation while walking around them. The same wind moves all sections.
   const mat=new T.ShaderMaterial({
-   side:T.DoubleSide,...brushEdges,
-   uniforms:{...light,air,brushSamples:{value:0},brush:{value:impressions()},seconds:clock,windPower:wind,gustPoint:gust},
+   side:T.DoubleSide,...brushEdges,defines:relight?{LIT_UNDERSTORY:1}:{},
+   uniforms:{...light,air,range:{value:range},brushSamples:{value:0},brush:{value:impressions()},seconds:clock,windPower:wind,gustPoint:gust},
    vertexShader:`
     ${breeze}
+    uniform float range;
     attribute vec3 anchor,shade,light;
     attribute vec4 facing,dims;
     varying vec2 tex;
@@ -179,6 +181,13 @@ export function understory(grass){
      float bend=(dims.y+.53*dims.z)*t;
      world=p; base=shade;glow=light;
      p+=bladeBend(anchor,bend)*.62;
+     #ifdef LIT_UNDERSTORY
+      world=(modelMatrix*vec4(p,1.)).xyz;
+     #endif
+     if(range>0.){
+      float fade=1.-smoothstep(.63*range,range,distance(anchor,cameraPosition));
+      p=mix(anchor,p,fade);
+     }
      rise=t;
      tex=(vec2(mod(facing.w,4.),3.-floor(.25*facing.w))+vec2(.018+.964*uv.x,.018+.964*t))*.25;
      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -197,7 +206,14 @@ export function understory(grass){
      float lightness=clamp(.12+.83*rise+.82*(v-.50),.01,1.);
      lightness=mix(lightness,floor(lightness*6.+.5)/6.,.57);
      vec3 color=mix(base,glow,lightness)*(.79+.41*v);
-     gl_FragColor=vec4(illuminate(color,world,0.,.68),coverage);
+     #ifdef LIT_UNDERSTORY
+      vec3 n=normalize(cross(dFdx(world),dFdy(world)));
+      if(n.y<0.)n=-n;
+      float f=dot(n,beam);
+      gl_FragColor=vec4(illuminate(color*(.94+.19*f),world,0.,f,n),coverage);
+     #else
+      gl_FragColor=vec4(illuminate(color,world,0.,.68),coverage);
+     #endif
      #include <colorspace_fragment>
      gl_FragColor.rgb=aerial(gl_FragColor.rgb);
     }`
@@ -217,6 +233,13 @@ export function understory(grass){
    mesh.name='林下草丛与蕨叶'
    mesh.layers.enable(1)
    scene.add(mesh)
+   if(range)nearby.push(mesh)
+  }
+  if(range)return eye=>{
+   for(const m of nearby){
+    const b=m.geometry.boundingSphere
+    m.visible=b.center.distanceTo(eye.position)<=range+b.radius
+   }
   }
  }
  return {turf,rosette,sorrel,finish}

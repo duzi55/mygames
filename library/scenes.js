@@ -71,10 +71,10 @@ export function giantPlan(){
 }
 export const scenes=[
  {id:'giants',name:'巨木森径',en:'Cathedral Pines',silent:true,
-  refs:['tree.redwood','tree.sun-pine','tree.mist-fir','nature.fern-rock','plant.sorrel','tree.spruce','tree.blue-spruce','tree.fir','plant.tuft','plant.fern','plant.rosette','nature.boulder'],
+  refs:['tree.redwood','tree.sun-pine','tree.mist-fir','nature.fern-rock','plant.wind-grass','plant.sorrel','tree.spruce','tree.blue-spruce','tree.fir','plant.tuft','plant.fern','plant.rosette','nature.boulder'],
   note:'在高耸的松杉之间沿径漫步。拖动环顾，滚轮或 W / S 前后移动。'},
  {id:'forest',name:'秋日森径',en:'Autumn Woodland',refs:[...new Set(planting.map(p=>p.id)),'plant.tuft','plant.sorrel','plant.fern','plant.rosette','animal.wolf','sky.cloud'],note:'沿小路漫步，跟随白狼探索昼夜变化的森林。'},
- {id:'camp',name:'溪畔营地',en:'Creekside Camp',refs:[...twins,...meadow,'camp.tent','camp.fire','sky.cloud'],note:'帐篷旁的篝火、树间的灯串与缓流的溪水。'},
+ {id:'camp',name:'溪畔营地',en:'Creekside Camp',refs:[...twins,...meadow,'plant.meadow-wash','camp.tent','camp.fire','sky.cloud'],note:'帐篷旁的篝火、树间的灯串与缓流的溪水。'},
  {id:'trees',name:'风格化的树',en:'Birch & Pine',refs:[...twins,'sky.cloud'],note:'旋转观察白桦与青松的枝层、叶色和迎风姿态。'},
  {id:'meadow',name:'溪石与草',en:'Stream Meadow',refs:[...meadow,'sky.cloud'],note:'沿溪岸观察草叶、苔石和水面笔触。'},
  {id:'shrine',name:'四季山门',en:'Four Seasons Gate',

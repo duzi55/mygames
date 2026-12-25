@@ -40,7 +40,7 @@ function colony({p,normal:n},radius,thick){
 // drawing scale, including the fern and the grain of the lichen.
 export function fernRock({seed=232,cover=.63}={},x=0,y=0,z=0,scale=1){
  resetSeed(seed)
- const brush=paint(),plants=understory(meadowGreen)
+ const brush=paint(),plants=understory(meadowGreen,true)
  sampleLand(brush,({rock})=>{
   const sample=rock(x,y+.15*scale,z,.91*scale,.52*scale,.67*scale,false,false,true,true)
   rock(x+.57*scale,y+.071*scale,z+.34*scale,.41*scale,.31*scale,.37*scale,false,false,true)

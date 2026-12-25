@@ -8,7 +8,8 @@ import {giantPlan,treeRow} from '../../library/scenes.js'
 import {sampleLand,meadowGreen} from '../land.js'
 import {understory} from '../understory.js'
 import {routeCamera} from '../walk.js'
-
+import {canopyGaps} from '../habitat.js'
+import {grassland} from '../grassland.js'
 import {fernRock} from '../fern-rock.js'
 
 // 1.70 m at 9.3 local units subtends 7.3% of a 44-degree vertical frame.
@@ -23,8 +24,17 @@ export const pathCamera=(request,overview)=>routeCamera(request,overview,trail,f
 const ground=(x,z,h=0)=>V(x,floorY(x,z)+h,z)
 const earth=palette('563a32 83523a a87544 cd9659 edc27b ffdf9b ffecc5')
 
-function banks(brush){
- const plants=understory(meadowGreen)
+const moss=palette('152c2c 254333 395633 617335 86943c b7b453')
+const duff=palette('241f24 403027 614630 866039 b48b45 bdae62')
+function banks(brush,open){
+ const plants=understory(meadowGreen,true)
+ const field=grassland({bladeHeight:.055,tone:.4,density:.55})
+ const wet=(x,z)=>sat(.51+.25*sin(1.43*x+.87*z)+.18*cos(2.3*z-x)+.12*sin(4*x+z))
+ // Low grass in gaps only. Continuous moss, needles and fern colonies
+ // occupy the rest of the bank, including the slopes behind the camera.
+ const cover=(x,z)=>T.MathUtils.smoothstep(bank(x,z),.14,.86)*
+  T.MathUtils.smoothstep(open(x,z),.34,.95)*T.MathUtils.smoothstep(wet(x,z),.19,.75)
+ const grassY=field.surface(floorY,cover)
  for(let i=0;i<55;i++){
   const z=r(1.65,3.4),x=(i%2?1:-1)*r(i%2?1.02:1.44,2.3)
   plants.rosette(ground(x,z),r(.21,.42),r(.145,.33),i%3===0)
@@ -37,7 +47,10 @@ function banks(brush){
    const x=i*.2+r(-.05,.05),z=j*.2+r(-.05,.05)
    const t=tone(x,z)+r(-.05,.05)
    const color=earth(t).lerp(meadowGreen(t-.11),sat(.5+bank(x,z)*4))
-   row.push([ground(x,z),color])
+   const moisture=wet(x,z),openness=open(x,z)
+   const soil=duff(t-.23).lerp(moss(t-.21+.15*openness),.27+.72*moisture)
+   color.lerp(soil,T.MathUtils.smoothstep(bank(x,z),.35,2.18))
+   row.push([V(x,grassY(x,z),z),field.tint(x,z,color,cover(x,z))])
    if(i===-100||!prev.length)continue
    const k=i+100, [a,A]=prev[k-1],[b,B]=prev[k],[c,C]=row[k-1],[d,D]=row[k]
    tri(a,c,b,A,C,B);tri(b,c,d,B,C,D)
@@ -45,6 +58,8 @@ function banks(brush){
   prev=row
  }
  litSolids()
+ field.paintGround(scene.children.at(-1),{woodland:true})
+ const updateGrass=field.sow({bounds:[-20,-40,20,29],floorY:grassY,mask:cover})
  const points=[],ink=[],dirs=[],sizes=[]
  for(let i=0;i<11500;i++){
   const z=r(-23,15),x=trail(z)+r(-4,4),gap=bank(x,z)
@@ -56,7 +71,8 @@ function banks(brush){
   sizes.push(w,w*r(.13,.51),r(-.65,.65),Math.floor(r(0,16)))
   if(gap<r(-.09,.17)||Math.hypot(x+1.06,z-1.58)<.33)continue
   const p=ground(x,z,-.015),h=sat(gap*1.5)
-  plants.turf(p,t,r(.021,.048)*(.47+h))
+  const size=r(.021,.048)*(.47+h)
+  plants.turf(p,t,size*(.35+.65*open(x,z)))
   if(r()<.054)plants.rosette(p,t,r(.077,.185)*h,r()<.67)
  }
  // Short broken patches follow the worn edge. A few fingers reach
@@ -98,8 +114,32 @@ function banks(brush){
    }
   }
  }
- renderMarks(points,ink,dirs,sizes,brush)
- plants.finish()
+ // Keep the seed stream of the existing flowers, rocks and trees separate.
+ const litter=plants=>{
+  resetSeed(67491)
+  for(let i=0;i<2880;i++){
+   const x=r(-15,15),z=r(-31,21)
+   if(bank(x,z)<.68)continue
+   const humidity=wet(x,z),shade=1-open(x,z)
+   const fern=humidity+.52*shade>r(.64,1.12)
+   const count=fern?5:3
+   for(let k=0;k<count;k++){
+    const u=x+r(-.32,.32),v=z+r(-.32,.32),t=r(.38,.64)-.11*shade
+    const p=ground(u,v,-.008)
+    if(fern&&k<3)plants.rosette(p,t,r(.133,.258),true)
+    else if(humidity>.28)plants.sorrel(p,t,r(.045,.11))
+   }
+   for(let k=0;k<8;k++){
+    const u=x+r(-.54,.54),v=z+r(-.54,.54),w=r(.028,.113)
+    const leaf=r()<.38+.26*shade
+    points.push(...ground(u,v,.012))
+    ink.push(...(leaf?duff(r(.26,.86)):moss(r(.26,.66))))
+    dirs.push((floorY(u+.06,v)-floorY(u-.06,v))/.12,0,(floorY(u,v+.06)-floorY(u,v-.06))/.12,-1)
+    sizes.push(w,w*(leaf?.13:.58),r(-3.14,3.14),Math.floor(r(0,16)))
+   }
+  }
+ }
+
  sampleLand(brush,({rock})=>{
   rock(1.48,.32,-11.9,.23,.18,.22,true,false,true)
   for(let i=0;i<88;i++){
@@ -109,6 +149,12 @@ function banks(brush){
   }
  })
  litSolids()
+ plants.finish()
+ const patches=understory(meadowGreen,true)
+ litter(patches)
+ renderMarks(points,ink,dirs,sizes,brush)
+ const updatePatches=patches.finish(8.5)
+ return eye=>{updateGrass(eye);updatePatches(eye)}
 }
 
 function overstory(){
@@ -129,16 +175,11 @@ function overstory(){
    params:{seed:882+i,stature:r(9,17.5),girth:r(.09,.24),spread:r(1.1,2.9)}})
  }
  trees.push({id:'tree.mist-fir',x:-5.2,z:3.56,params:{stature:10,spread:2.36,seed:735}})
- highlandTrees(trees,floorY)
+ return trees
 }
 
 export function build(){
- resetSeed(369621)
- const brush=paint()
- banks(brush)
- fernRock({},-1.06,floorY(-1.06,1.58)+.01,1.58,1/metresPerUnit)
- fernRock({seed:601,cover:.42},1.12,floorY(1.12,-4),-4,.81/metresPerUnit)
- overstory()
+ const trees=overstory()
  resetSeed(81742)
  const rows=[]
  for(let i=0;i<18;i++){
@@ -148,6 +189,16 @@ export function build(){
    height:r(3,9),radius:r(.86,1.88),density:.52}))
  }
  rows.push(treeRow({id:'tree.fir',x:-1.78,z:-8.4,height:4.95,radius:.79,density:.69}))
+ const open=canopyGaps([
+  ...trees.map(({x,z,params:p})=>({x,z,radius:Math.max(p?.spread??1.9,(p?.girth??.14)*5.2)})),
+  ...rows.map(([,x,z,,radius])=>({x,z,radius}))
+ ])
+ resetSeed(369621)
+ const brush=paint()
+ const updateGrass=banks(brush,open)
+ fernRock({},-1.06,floorY(-1.06,1.58)+.01,1.58,1/metresPerUnit)
+ fernRock({seed:601,cover:.42},1.12,floorY(1.12,-4),-4,.81/metresPerUnit)
+ highlandTrees(trees,floorY)
  forestTrees(floorY,rows,true)
  scene.traverse(m=>{
   if(m.material)m.material.defines.MOUNTAIN_MIST=1
@@ -164,5 +215,5 @@ export function build(){
    }`
  }))
  scene.add(sky)
- return {shadowSpan:46,animate(_,eye){sky.position.copy(eye.position)}}
+ return {shadowSpan:46,animate(_,eye){updateGrass(eye);sky.position.copy(eye.position)}}
 }

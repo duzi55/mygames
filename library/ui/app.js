@@ -237,7 +237,8 @@ function details(a){
  <div class="ids"><code>${a.id}</code>${btn('copy:'+a.id,'复制素材编号','copy','',15)}<span>${a.license||'程序化生成'}</span></div>
  <div class="line paramTitle"><h3>${a.license?'模型参数':'生成参数'}</h3><button id="restore">${I('reset',15)}恢复默认</button></div>
  <div id="params">${Object.entries(params).map(([key,value])=>{
-  const [label,min,max,step]=fields[key]
+  const [title,min,max,step]=fields[key]
+  const label=a.kind==='grassland'&&key==='density'?'草叶密度':title
   if(key==='seed')return `<div class="row"><label for="seed">${label}</label><input type="number" min="1" max="999999" id="seed" data-key="seed" value="${value}"><button id="random">${I('dice',17)}换一组</button></div>`
   return `<label class="row"><span>${label}</span><input aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" data-key="${key}" value="${value}"><output></output></label>`
  }).join('')}</div>
@@ -277,7 +278,8 @@ function details(a){
   stage.draw(start?Math.min(.12,(t-start)/1000):0)
   solar?.sync(stage.yaw)
   start=t
-  if(spin||!['shrine','rock','tent'].includes(a.kind))schedule()
+  const animated=a.kind==='grassland'?params.wind>0:!['shrine','rock','tent'].includes(a.kind)
+  if(spin||animated)schedule()
  }
  async function refresh(first=false){
   if(!stage||disposed)return
@@ -299,7 +301,7 @@ function details(a){
  const observer=new ResizeObserver(()=>{if(stage){resize();schedule()}})
  import('../stage.js').then(({stage:make,sunHandle})=>{
   if(disposed)return
-  if(['tree','shrine'].includes(a.category)||['rock','fire','tent'].includes(a.kind))solar=sunHandle(box,schedule,true)
+  if(['tree','shrine'].includes(a.category)||['rock','fire','tent','grassland'].includes(a.kind))solar=sunHandle(box,schedule,true)
   stage=previewStage??=make(canvas)
   stage.spin(spin);resize();observer.observe(box);refresh(true)
  }).catch(fallback)
@@ -320,6 +322,7 @@ function details(a){
   const input=e.target,k=input.dataset.key
   if(!k||input.value==='')return
   params[k]=recipe(a.id,{[k]:+input.value}).params[k]
+  if(k==='wind'&&a.kind==='grassland'&&ready){stage.setWind(params[k]);display();schedule();return}
   if(k==='lightPower'&&ready){stage.power(params[k]);display();schedule();return}
   if(k==='seed'){clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
  }

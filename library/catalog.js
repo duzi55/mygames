@@ -4,6 +4,8 @@ export const categories = {
  tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气',shrine:'山门建筑',music:'音乐'
 }
 export const fields = {
+ fusion:['连片程度',.1,1,.05],
+ bladeHeight:['草叶高度',.045,.23,.005],
  cover:['苔藓覆盖',.12,.92,.01],
  stature:['树高',6,32,.1,'m'],spread:['冠幅半径',.7,4.8,.01,'m'],
  girth:['主干半径',.06,.94,.001,'m'],skirt:['起枝高度占比',.18,.65,.01],
@@ -48,6 +50,8 @@ for(const [id,name,en,group,count,tone] of [
  ['tuft','细叶草','Meadow Grass','地被植物',32,.66],['rosette','阔叶草','Rosette','地被植物',7,.58],
  ['aster','金色野菊','Golden Aster','野花',19,.62],['lupine','紫花羽扇豆','Lupine','野花',15,.64]
 ]) add('plant.'+id,name,en,group,'plant',{count,tone,seed:461,wind:.3})
+add('plant.wind-grass','风草地','Windswept Grass','地被','grassland',{density:1,bladeHeight:.115,tone:.5,seed:961,wind:.3},{source:'src/grassland.js'})
+add('plant.meadow-wash','连绵草甸','Painted Meadow','地被','grassland',{fusion:.85,density:1,bladeHeight:.115,tone:.58,seed:961,wind:.3},{source:'src/grassland.js'})
 add('animal.wolf','白狼','White Wolf','林地动物','wolf',{tail:1,ears:1,pace:1})
 add('nature.fern-rock','蕨苔岩','Fern & Moss Rock','山石','rock',{cover:.63,seed:232,wind:.3},{source:'src/fern-rock.js'})
 add('nature.boulder','覆苔岩','Mossy Boulder','山石','rock',{width:1,tall:1,seed:92})

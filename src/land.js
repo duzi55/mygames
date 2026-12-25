@@ -28,6 +28,22 @@ function floor(x,z){
  const level=meadow*(1-camp)+camp*(.215+ripple*.28)
  return (waterY(z)-.074)*(1-k)+level*k
 }
+// This sampler is evaluated during the camp build, while its stones and
+// stream outline still belong to this scene. Keep the painted fringe clear.
+export function campGrass(open){
+ const mask=(x,z)=>{
+  if(abs(z)>4.13||bank(x,z)<.44||sheltered({x,z}))return 0
+  const [start,width]=edge(z,x>mid(z)?1:-1)
+  const rim=width-abs(x-start)
+  if(rim<.26||campClearing(x,z)>.26)return 0
+  const dx=x-2.55,dz=z-.55
+  const u=dx*.78999+dz*.61312,v=dz*.78999-dx*.61312
+  if(abs(u)<1.55&&abs(v)<1.49||abs(u)<1.02&&v>1&&v<2.15)return 0
+  if(stones.some(q=>((x-q.x)/(q.w+.14))**2+((z-q.z)/(q.d+.14))**2<1))return 0
+  return sat((bank(x,z)-.44)*2.65)*sat((rim-.26)*2.7)*sat((.26-campClearing(x,z))*7)*open(x,z)
+ }
+ return {floorY:floor,mask,bounds:[-6,-4.2,6,4.2]}
+}
 function light(x,z){
  // Static pigment is confined to the roots. Shadows come from the moving sun.
  const shade=isolated?0:.33*exp(-1.64*((x+3.02)**2+(z+.61)**2))+.33*exp(-1.4*((x-2.95)**2+(z+1.76)**2))

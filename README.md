@@ -194,3 +194,45 @@ node scripts/check-giants.mjs --web
 [蕨苔岩](https://duzi55.github.io/mygames/#asset/nature.fern-rock) 的裸岩、地衣、苔垫和蕨叶使用同一岩面采样。可在素材库调整覆盖程度、风力与种子。生成缩略图时可追加 `nature.fern-rock`。形态参考包括[美国国家公园管理局的苔藓](https://www.nps.gov/romo/learn/nature/mosses_liverworts.htm)和[地衣](https://www.nps.gov/romo/learn/nature/lichens.htm)说明，以及[佐治亚大学的岩生蕨类介绍](https://fieldreport.caes.uga.edu/publications/B987-2/native-plants-for-georgia-part-ii-ferns/)。场景和预览全部由程序生成。
 
 按竖幅参考的比例，巨木森径每个局部绘制单位对应 3.1 米，入口视线离地约 1.59 米。场景沿下坡延伸，人物位置用 1.70 米标尺校验，在 9:16 画面中约占高度的 7.3%。标尺仅用于测试。近景左、右主树的主干直径分别约为 2.95 米和 2.64 米，根盘另向外延展。相机测试还检查两树中心位置和干径投影，避免主树和后排树在画面里一样粗。
+
+### 草地地形刷
+
+在素材库的「花草 → 地被」里可以旋转、缩放两种草地，试打光，改草高、密度、明度、种子和风力。风力 0% 时草叶静止，关闭自动旋转后，静止的预览只在交互时重绘。
+
+- [风草地](https://duzi55.github.io/mygames/#asset/plant.wind-grass) 保留逐叶的弯曲、扭转和色差，适合看清近处单叶。
+- [连绵草甸](https://duzi55.github.io/mygames/#asset/plant.meadow-wash) 用连续起伏的草面和相互搭接的草簇表现大面积地被。每簇共享底色，在顶缘分出不同高度的草尖。「连片程度」控制起伏和合并程度。溪畔营地在开阔处铺这种草，保留原来的野花和短草层。
+
+**生境控制**　[树冠范围](src/habitat.js) 与地形共同决定种植位置。营地避开水面、石块、帐篷、地毯、火堆和活动区。巨木森径用较矮的风草地填林窗，根盘和林下以苔斑、落针、蕨类和酢浆草为主，参考[美国国家公园管理局对红杉林下层的记录](https://www.nps.gov/places/000/founders-grove.htm)。湿润程度由程序近似，种植分布不随日照方向变化。
+
+场景实拍 · [溪畔营地](docs/giants/camp-bank.jpg) · [营地俯视](docs/giants/camp-top.jpg) · [巨木林下](docs/giants/understory.jpg) · [林地俯视](docs/giants/woodland.jpg)
+
+同一坡地的素材对照试种（仅供比较，正式场景按生境分布） · [风草地](docs/giants/blades.jpg) · [连绵草甸](docs/giants/meadow.jpg) · [起风](docs/giants/breeze.jpg) · [反向](docs/giants/reverse.jpg) · [俯视](docs/giants/above.jpg) · [左光](docs/giants/left.jpg) · [右光](docs/giants/right.jpg)
+
+场景通过 [grassland.js](src/grassland.js) 调用刷子。传入地形高度和 0 到 1 的连续覆盖权重，可用距道路、岩面或水面的距离控制留白。坐标和高度均使用场景绘制单位。两款刷子使用独立种子，场景统一控制风、日照和时钟。林地同时绘制地表和草叶，见 [giants.js](src/plans/giants.js)。已有地表可以单独调用 sow 叠加草簇，见 [camp.js](src/plans/camp.js) 和 [campGrass](src/land.js)。
+
+```js
+import {meadowWash} from './src/grassland.js'
+const field=meadowWash({seed:961,fusion:.85})
+const grassY=field.surface(floorY,cover)
+// 生成地面网格时取 grassY(x,z) 和 field.tint(x,z,baseColor,cover(x,z))。
+// 用 litSolids() 完成地面批次后将该网格交给刷子。
+field.paintGround(groundMesh)
+const updateGrass=field.sow({bounds:[-20,-40,20,29],floorY:grassY,mask:cover})
+// 在场景的 animate 回调中，镜头位姿确定后调用 updateGrass(eye)。
+```
+
+草叶与地面共享太阳和深度图。树影沿叶面插值。草丛投影采用静止轮廓近似，随太阳换向，不随相机转动或叶尖摆动重画。远处逐步减少几何量并补偿宽度，继续保留地表笔触和风。视锥筛选与远处宽度补偿分别参考 [GrassFlow](https://bolt-scripts.github.io/GrassFlowDocs/) 和 [AMD GPUOpen](https://gpuopen.com/learn/mesh_shaders/mesh_shaders-procedural_grass_rendering/)，实现使用 WebGL 2 实例化绘制。
+
+```sh
+node scripts/thumbs.mjs plant.wind-grass plant.meadow-wash nature.fern-rock
+npm run build
+node scripts/thumbs.mjs giants camp
+npm run build
+node scripts/check-grass-assets.mjs
+node scripts/check-floor.mjs
+WIDE=1 node scripts/check-floor.mjs ridge reverse slope light wind
+CAMP=1 WIDE=1 node scripts/check-floor.mjs bank slope ridge light wind
+node scripts/check-floor.mjs bench
+```
+
+用 `FLOOR_SHOTS` 指定截图目录。性能模式预热两帧后连续移动 20 帧，输出提交和同步读回耗时（毫秒）、主画面调用数、总三角形数及其中的草叶三角形数。同步读回会等待 GPU 完成，软件渲染器数据不代表手机帧率。

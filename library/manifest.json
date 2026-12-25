@@ -14,6 +14,18 @@
     "music": "音乐"
   },
   "parameters": {
+    "fusion": {
+      "label": "连片程度",
+      "min": 0.1,
+      "max": 1,
+      "step": 0.05
+    },
+    "bladeHeight": {
+      "label": "草叶高度",
+      "min": 0.045,
+      "max": 0.23,
+      "step": 0.005
+    },
     "cover": {
       "label": "苔藓覆盖",
       "min": 0.12,
@@ -655,6 +667,49 @@
       ]
     },
     {
+      "id": "plant.wind-grass",
+      "category": "plant",
+      "name": "风草地",
+      "en": "Windswept Grass",
+      "group": "地被",
+      "kind": "grassland",
+      "defaults": {
+        "density": 1,
+        "bladeHeight": 0.115,
+        "tone": 0.5,
+        "seed": 961,
+        "wind": 0.3
+      },
+      "version": 1,
+      "source": "src/grassland.js",
+      "thumbnail": "library/thumbs/plant.wind-grass.webp",
+      "usedBy": [
+        "giants"
+      ]
+    },
+    {
+      "id": "plant.meadow-wash",
+      "category": "plant",
+      "name": "连绵草甸",
+      "en": "Painted Meadow",
+      "group": "地被",
+      "kind": "grassland",
+      "defaults": {
+        "fusion": 0.85,
+        "density": 1,
+        "bladeHeight": 0.115,
+        "tone": 0.58,
+        "seed": 961,
+        "wind": 0.3
+      },
+      "version": 1,
+      "source": "src/grassland.js",
+      "thumbnail": "library/thumbs/plant.meadow-wash.webp",
+      "usedBy": [
+        "camp"
+      ]
+    },
+    {
       "id": "animal.wolf",
       "category": "animal",
       "name": "白狼",
@@ -1085,6 +1140,7 @@
         "tree.sun-pine",
         "tree.mist-fir",
         "nature.fern-rock",
+        "plant.wind-grass",
         "plant.sorrel",
         "tree.spruce",
         "tree.blue-spruce",
@@ -1135,6 +1191,7 @@
         "nature.boulder",
         "nature.shale",
         "nature.brook",
+        "plant.meadow-wash",
         "camp.tent",
         "camp.fire",
         "sky.cloud"

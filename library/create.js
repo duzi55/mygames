@@ -1,3 +1,4 @@
+import {grasslandSample} from '../src/grassland.js'
 import {fernRock} from '../src/fern-rock.js'
 import {assemble} from './assemble.js'
 export {disposeObject,boundsOf} from './assemble.js'
@@ -36,6 +37,7 @@ function vegetation(id,p){
  else make()
 }
 const builders={
+ grassland:(a,p)=>grasslandSample(a.id,p),
  highland:(a,params)=>highlandTrees([{id:a.id,params}]),
  ...scenery,
  rock:(a,p)=>a.id==='nature.fern-rock'?fernRock(p):scenery.rock(a,p),
