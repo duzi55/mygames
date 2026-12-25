@@ -239,5 +239,5 @@ export function highlandTrees(plan,floorY=()=>0,brush=needleAtlas()){
  branchOwner(null)
  solids(true)
  scene.children.at(-1).material.defines.RIGID_BOLE=1
- renderMarks(points,ink,dirs,sizes,brush,true,false,axes,radial)
+ renderMarks(points,ink,dirs,sizes,brush,true,false,axes,radial,true)
 }

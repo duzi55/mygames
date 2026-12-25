@@ -62,7 +62,7 @@ const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',cont
    window.counts={calls,triangles,grass,batches}
   }
  }
- window.inspectFloor=([x,z,h,yaw,pitch,time=0,power=0,bench=false])=>{
+ window.inspectFloor=([x,z,h,yaw,pitch,time=0,power=0,bench=false,moving=false,lossless=false])=>{
   if(!flight.active){
    $('pause').click();wind.value=0;render(100)
    $('freeCamera').click()
@@ -73,6 +73,7 @@ const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',cont
   // Isolate grass animation from the campfire, stream and fireflies.
   elapsed=0;windClock=time;measuring=bench
   $('wind').value=power;$('wind').oninput()
+  if(moving)flight.wheel(0) // Flag actual camera input with zero displacement.
   const start=performance.now()
   render(last+20)
   if(bench){
@@ -80,7 +81,19 @@ const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',cont
    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,readback)
    return {submit:submitted-start,frame:performance.now()-start,...window.counts}
   }
+  if(lossless)return canvas.toDataURL()
   return {jpg:canvas.toDataURL('image/jpeg',.96),counts:window.counts}
+ }
+ window.checkCanopy=pose=>{
+  const crowns=scene.children.filter(m=>m.userData.treePart==='crown')
+  if(!crowns.length||crowns.some(m=>!m.material.defines.ROOTED_SPRAYS||m.userData.draft))
+   throw Error('A crown can still turn with the camera or drop marks while moving')
+  const capture=moving=>{
+   return window.inspectFloor([...pose,0,0,false,moving,true])
+  }
+  slowFrames=4
+  const before=capture(false),moving=capture(true),after=capture(false)
+  return {identical:before===moving&&moving===after,instances:crowns.map(m=>m.geometry.instanceCount)}
  }
  `}})
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
@@ -99,7 +112,7 @@ try{
   bank:[-3.4,3.62,.81,-.93,-.34],slope:[-3.75,3.4,1.68,-.48,-.69],
   ridge:[-4.25,2.12,.71,-1.46,-.16],tent:[-1.5,4.35,2.07,-.69,-.4]
  }:{
-  east:[3.6,6,.48,-1.5,-.25],west:[-6.8,-7,.47,1.65,-.28],
+  bough:[0,3,.52,-.21,.25],east:[3.6,6,.48,-1.5,-.25],west:[-6.8,-7,.47,1.65,-.28],
   ridge:[9,1,.4,-1.4,-.22],low:[5.8,-11,.24,-2.1,-.34],
   reverse:[9,-1,.47,-2.94,-.39],slope:[8.7,1.8,.68,-1.38,-.38],
   opposite:[-10,-6.8,.57,-1.49,-.28],side:[-8.4,-5,.62,.0,-.33],
@@ -119,6 +132,15 @@ try{
   assert(counts.grass<(process.env.WIDE?250000:125000))
   if(out)writeFileSync(out+'/'+name+'.jpg',data)
   console.log(name,counts,Date.now()-start,'ms')
+ }
+ if(selected.includes('stable')){
+  assert(!camp)
+  for(const pose of [views.path,views.bough]){
+   const result=await page.evaluate(p=>window.checkCanopy(p),pose)
+   assert.deepEqual(errors,[])
+   assert(result.identical,'canopy changed when movement stopped')
+   console.log('match before, during and after movement',result.instances)
+  }
  }
  if(selected.includes('light')){
   const directions={left:[-1,.48,0],right:[1,.48,0],front:[0,.48,1],back:[0,.48,-1],top:[0,1,0]}

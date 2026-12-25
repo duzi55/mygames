@@ -202,7 +202,7 @@ export function trees(pair=false,part=null,seed=369621){
  }
  if(!pair)solids(true)
  const mesh=renderMarks(offsets,ink,directions,shape,paint(),true,false,normals,radials)
- const g=mesh.geometry,draft=mesh.userData.draft
+ const g=mesh.geometry
  marks.length=0
  if(pair){
   if(part!==null){
@@ -211,19 +211,17 @@ export function trees(pair=false,part=null,seed=369621){
    scene.children[0].position.x+=part?-2.28:2.28
   }
   // Reposition the two finished specimens before collecting their world-space shadow casters.
-  for(const geom of [g,draft]){
-   const p=geom.attributes.anchor
-   for(let i=0;i<p.count;i++){
-    const pine=geom.attributes.direction.getW(i)>0
-    const v=pine?pineCenter:birchCenter
-    p.setXYZ(i,p.getX(i)-v.x+(part!==null?0:pine?2.28:-2.28),p.getY(i)-v.y,p.getZ(i)-v.z)
-   }
+  const p=g.attributes.anchor
+  for(let i=0;i<p.count;i++){
+   const pine=g.attributes.direction.getW(i)>0
+   const v=pine?pineCenter:birchCenter
+   p.setXYZ(i,p.getX(i)-v.x+(part!==null?0:pine?2.28:-2.28),p.getY(i)-v.y,p.getZ(i)-v.z)
   }
  }
  return mesh.material.uniforms.brush.value
 }
 // Crowns, moss and grass use the very same stipple atlas and projection.
-export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,layered=false,normals=null,radials=null){
+export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,layered=false,normals=null,radials=null,rooted=false){
  const g=new T.InstancedBufferGeometry()
  const quad=new T.PlaneGeometry(1,1)
  g.index=quad.index
@@ -236,6 +234,8 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
  g.instanceCount=offsets.length/3
  const mat=new T.ShaderMaterial({
   ...brushEdges,
+  side:rooted?T.DoubleSide:T.FrontSide,
+  defines:rooted?{ROOTED_SPRAYS:1,RIGID_BOLE:1}:{},
   uniforms:{...light,air,brushSamples:{value:0},brush:{value:brush},seconds:clock,windPower:wind,gustPoint:gust},
   vertexShader:`
    ${breeze}
@@ -250,6 +250,16 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
     ${layered?'hideTree=transmission[int(leafNormal.w)];':''}
     facingLight=.75;
     ${foliage?`
+     #ifdef ROOTED_SPRAYS
+      // Reject a whole spray only once even its wind envelope is outside
+      // the viewport. Keep a generous margin for off-centre projections.
+      vec4 center=projectionMatrix*modelViewMatrix*vec4(anchor,1.);
+      float reach=max(shape.x,shape.y)*1.7+.52;
+      if(center.w < -reach || any(greaterThan(abs(center.xy),vec2(abs(center.w))+reach*
+        (vec2(projectionMatrix[0].x,projectionMatrix[1].y)+abs(projectionMatrix[2].xy)+1.) ))){
+       gl_Position=vec4(2.,2.,2.,1.);return;
+      }
+     #endif
      vec3 axis=normalize((vec4(normalMatrix*leafNormal.xyz,0.)*viewMatrix).xyz);
      facingLight=dot(axis,beam);
      vec3 outward=mat3(modelMatrix)*vec3(radial.x,0.,radial.y);
@@ -268,7 +278,10 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
      // Nearby marks follow a single spray. Atlas tile IDs are unrelated
      // to branch position and should not give adjacent leaves opposite rolls.
      float flutter=windPower*sin(3.6*seconds-1.7*anchor.x+anchor.y*2.15+anchor.z*1.6);
-     float scale=mix(1.,.74,direction.w)*windDetail((modelMatrix*vec4(anchor,1.)).xyz,shape.y);
+     float scale=mix(1.,.74,direction.w);
+     #ifndef ROOTED_SPRAYS
+      scale*=windDetail((modelMatrix*vec4(anchor,1.)).xyz,shape.y);
+     #endif
      place+=treeBend(anchor)+scale*vec3(.032*gust+.011*flutter,.019*flutter-.008*gust,.015*gust);
      roll=scale*(.088*gust+.061*flutter);
     `:`
@@ -283,6 +296,24 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
     // moves through neighbouring texels of the solar depth map.
     world=(modelMatrix*vec4(anchor,1.)).xyz;
 
+    #ifdef ROOTED_SPRAYS
+     // Orient the painted stem along the bough. Tilt its cross axis by
+     // the spray normal, retaining its real depth as the camera turns.
+     vec3 along=normalize(direction.xyz);
+     vec3 width=cross(vec3(0.,1.,0.),along);
+     if(dot(width,width)<.001){
+      width=cross(vec3(1.,0.,0.),along);
+     }
+     width=normalize(width);
+     // Adjacent fans bank at different, fixed angles. A whole whorl
+     // cannot turn edge-on at once, even from below or beside the tree.
+     float bank=leafNormal.y*2.45;
+     width=cos(bank)*width+sin(bank)*cross(along,width);
+     float a=shape.z+roll;
+     vec2 local=mat2(cos(a),sin(a),-sin(a),cos(a))*(position.xy*shape.xy*vec2(1.24,1.62));
+     vec3 tip=place+along*local.x+width*local.y;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(tip,1.);
+    #else
     vec4 p=modelViewMatrix*vec4(place,1.);
     ${foliage?`
      // Keep the depth order of overlapping brush cards. Apply the wind
@@ -303,6 +334,7 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
      p.xy+=twist*local;
     }
     gl_Position=projectionMatrix*p;
+    #endif
    }`,
   fragmentShader:`
    ${depthTint}
@@ -331,7 +363,11 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
  const mesh=new T.Mesh(g,mat)
  if(foliage)mesh.userData.treePart='crown'
  mesh.layers.enable(1)
- // Secondary batch for devices that cannot turn the full canopy interactively.
+ // Changing the population on pointer-up makes the entire canopy pop.
+ // Only non-foliage details can opt into the legacy reduced batch.
+ mesh.frustumCulled=false
+ mesh.userData.fixed=true;scene.add(mesh)
+ if(foliage)return mesh
  const draft=new T.InstancedBufferGeometry()
  draft.index=quad.index
  draft.setAttribute('position',quad.attributes.position)
@@ -347,7 +383,5 @@ export function renderMarks(offsets,ink,directions,shape,brush,foliage=false,lay
   draft.instanceCount=length
  }
  mesh.userData.draft=draft
- mesh.frustumCulled=false
- mesh.userData.fixed=true;scene.add(mesh)
  return mesh
 }

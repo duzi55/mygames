@@ -304,5 +304,5 @@ export function forestTrees(ground,rows=grove,upright=false){
   offsets.push(...p);directions.push(...dirs[i],k)
   shape.push(s*(k?1.61:1.27),s*r(.64,1.05),r(-.44,.44),floor(r(0,16)))
  }
- renderMarks(offsets,ink,directions,shape,canopyAtlas(),true,true,normals,side)
+ renderMarks(offsets,ink,directions,shape,canopyAtlas(),true,true,normals,side,upright)
 }

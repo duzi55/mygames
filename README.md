@@ -174,11 +174,13 @@ node scripts/check-shrine.mjs
 
 ## 巨木森径
 
-WebGL 实拍 · [入口竖屏](docs/giants/portrait.jpg) · [入口横屏](docs/giants/landscape.jpg) · [漫步至 51%](docs/giants/bend.jpg)
+WebGL 实拍 · [入口竖屏](docs/giants/portrait.jpg) · [入口横屏](docs/giants/landscape.jpg) · [漫步至 51%](docs/giants/bend.jpg) · [侧向仰视](docs/giants/bough.jpg)
 
 在[场景集进入巨木森径](https://duzi55.github.io/mygames/#scene/giants)，或离线打开仓库的 index.html，选择「巨木森径」。默认站在林道上，拖动环顾，滚轮、W / S、方向键上下或底部进度条控制前后位置。播放键自动漫步，按 H 隐藏界面，轻点恢复。右上角可调时间、风力和太阳方向。本场景静音。
 
 [巨杉](https://duzi55.github.io/mygames/#asset/tree.redwood)、[金芽松](https://duzi55.github.io/mygames/#asset/tree.sun-pine)、[雾蓝冷杉](https://duzi55.github.io/mygames/#asset/tree.mist-fir) 使用 [highland.js](presets/风格化的树/highland.js) 的三种树形。巨杉的主干固定在竖直中轴，金芽松保留层间空隙，雾蓝冷杉的短枝向下倾斜。生成器共用主光、深度图与笔触。默认机位的树木位置见 [giantPlan](library/scenes.js)。
+
+巨木森径所有树冠和上面三种树的素材预览，都把双面笔触沿枝条铺开，叶簇各有固定的倾角。绕树观察时能看到前后遮挡和侧面，风力调为 0% 可观察静止姿态。其他场景沿用各自的笔触朝向。所有场景共用的树冠绘制器在拖动、自动运镜、自由移动和停下时都保持同一批叶簇。
 
 修改后运行以下命令重新生成素材、场景缩略图并验证两个入口。测试用浏览器本地加载构建输出，不产生线上访问统计。
 
@@ -189,6 +191,7 @@ npm run build
 npm run build:web
 node scripts/check-giants.mjs
 node scripts/check-giants.mjs --web
+node scripts/check-floor.mjs stable
 ```
 
 [蕨苔岩](https://duzi55.github.io/mygames/#asset/nature.fern-rock) 的裸岩、地衣、苔垫和蕨叶使用同一岩面采样。可在素材库调整覆盖程度、风力与种子。生成缩略图时可追加 `nature.fern-rock`。形态参考包括[美国国家公园管理局的苔藓](https://www.nps.gov/romo/learn/nature/mosses_liverworts.htm)和[地衣](https://www.nps.gov/romo/learn/nature/lichens.htm)说明，以及[佐治亚大学的岩生蕨类介绍](https://fieldreport.caes.uga.edu/publications/B987-2/native-plants-for-georgia-part-ii-ferns/)。场景和预览全部由程序生成。

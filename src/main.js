@@ -212,7 +212,7 @@ function render(now){
   if(paper&&!portrait&&!night)renderer.setClearColor(0xffffff,1)
   else renderer.setClearColor(0x14233c,night)
   flow?.(elapsed);lightCamp?.(elapsed,eye);lamps.update()
-  const interacting=moving||day.dragging
+  const interacting=mode!=='giants'&&(moving||day.dragging)
   if(interacting&&delta>.067)slowFrames++
   for(const m of surfaces)m.geometry=(interacting&&slowFrames>=3&&m.userData.draft)||m.userData.full
   optics.render(scene,eye,0)
@@ -227,12 +227,7 @@ function render(now){
  if(walk.active||animal.active){
   const eye=animal.active?followCamera:walker
   shown=eye
-  if(mode==='giants'){
-   day.sync(eye.rotation.y)
-   const interacting=walk.moving||day.dragging
-   if(interacting&&delta>.067)slowFrames++
-   for(const m of surfaces)m.geometry=(interacting&&slowFrames>=3&&m.userData.draft)||m.userData.full
-  }
+  if(mode==='giants')day.sync(eye.rotation.y)
   lightCamp?.(elapsed,eye)
   optics.render(scene,eye,0)
   if(!paused)request()
