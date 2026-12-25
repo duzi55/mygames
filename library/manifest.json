@@ -17,6 +17,18 @@
     "music": "音乐"
   },
   "parameters": {
+    "grassHeight": {
+      "label": "草高",
+      "min": 0.14,
+      "max": 0.48,
+      "step": 0.01
+    },
+    "sowing": {
+      "label": "播种密度",
+      "min": 0.5,
+      "max": 1.4,
+      "step": 0.05
+    },
     "fusion": {
       "label": "连片程度",
       "min": 0.1,
@@ -668,6 +680,24 @@
         "meadow",
         "shrine"
       ]
+    },
+    {
+      "id": "plant.golden-awns",
+      "category": "plant",
+      "name": "金芒野草",
+      "en": "Golden Wild Grass",
+      "group": "地被",
+      "kind": "grassland",
+      "defaults": {
+        "grassHeight": 0.29,
+        "sowing": 1,
+        "seed": 407,
+        "wind": 0.25
+      },
+      "version": 1,
+      "source": "src/environment/golden-awns.js",
+      "thumbnail": "library/thumbs/plant.golden-awns.webp",
+      "usedBy": []
     },
     {
       "id": "plant.wind-grass",

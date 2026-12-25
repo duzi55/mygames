@@ -34,7 +34,7 @@
 
 - **统一手绘渲染风格**：以白底微缩绘本与块面笔触为视觉基准，用 32 行色板查表（`DataTexture`）与共享世界空间法线驱动冷暖色阶，避免塑料反光与烘焙死阴影。
 - **实时动态光照系统**：所有场景与 3D 素材接入同一套太阳方向、昼夜天空色、实时深度阴影图以及最多 5 组局部点/线光源（灯笼、帐篷、篝火），可随时拖动太阳验证五向受光与投影。
-- **46 件参数化素材**：覆盖树木、花草与草地刷、白狼、山石与水体、露营道具、流云、山门建筑及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
+- **47 件参数化素材**：覆盖树木、花草与草地刷、白狼、山石与水体、露营道具、流云、山门建筑及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
 - **现代化按需分包架构**：线上版本将图库壳层、外部缓存样式、共享 3D 运行时、6 个独立场景（`js/scenes/*.js`）及 7 个 3D 素材分类（`js/assets/*.js`）彻底拆包并在构建期做依赖隔离校验，保证首屏轻量与长期可扩展。详见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ## 快速开始
@@ -104,6 +104,8 @@ renderer.render(scene, camera)
 局部光源（灯笼、帐篷、篝火）接入见 [LIGHTING.md](LIGHTING.md#局部光源)。
 
 ### 草地地形刷
+
+[金芒野草](src/environment/golden-awns.js)（`plant.golden-awns`）可在「花草 → 地被」中单独预览。用 `createAsset('plant.golden-awns', {grassHeight:.29, sowing:1, seed:407, wind:.25})` 生成一片金色长草。草高、播种密度和种子控制株形与分布，风力调为零时静止。
 
 [src/environment/grassland.js](src/environment/grassland.js) 提供 `windGrass`（逐叶弯曲风草地）与 `meadowWash`（大面积起伏草甸）两种 WebGL 2 实例化地被刷，配合 [src/environment/habitat.js](src/environment/habitat.js) 按树冠开阔度与地形权重控制生境分布：
 

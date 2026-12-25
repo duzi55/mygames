@@ -1,3 +1,4 @@
+import {wildAwnPatch} from '../../src/environment/golden-awns.js'
 import {grasslandSample} from '../../src/environment/grassland.js'
 import {understory} from '../../src/environment/understory.js'
 import {meadowGreen,sampleLand} from '../../src/environment/land.js'
@@ -26,6 +27,6 @@ function vegetation(id,p){
 }
 
 export const builders={
- grassland:(a,p)=>grasslandSample(a.id,p),
+ grassland:(a,p)=>a.id==='plant.golden-awns'?wildAwnPatch(p):grasslandSample(a.id,p),
  plant:(a,p)=>vegetation(a.id,p)
 }

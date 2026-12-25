@@ -23,12 +23,12 @@ try{
   requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(c.toDataURL())))
  }))
  const models=new Set()
- for(const id of ['plant.wind-grass','plant.meadow-wash']){
+ for(const id of ['plant.wind-grass','plant.meadow-wash','plant.golden-awns']){
   await page.goto(base+'#asset/'+id)
   await page.locator('#inspect[open] .loading[hidden]').waitFor({state:'attached'})
   assert.equal(await page.locator('.ids code').textContent(),id)
-  const scene=id==='plant.meadow-wash'?'camp':'giants'
-  assert(await page.locator('.usage [href="#scene/'+scene+'"]').count())
+  const scene={'plant.meadow-wash':'camp','plant.wind-grass':'giants'}[id]
+  if(scene)assert(await page.locator('.usage [href="#scene/'+scene+'"]').count())
   assert(await canvas.evaluate(c=>!c.getContext('webgl2').isContextLost()))
   await set('wind',0)
   const before=await shot()
@@ -53,7 +53,7 @@ try{
   await page.mouse.move(box.x+box.width*.67,box.y+box.height*.64)
   await page.mouse.up()
   assert(original!==await shot(),'orbit did not move')
-  const changes={bladeHeight:.18,density:1.45,tone:.66,seed:671}
+  const changes=id==='plant.golden-awns'?{grassHeight:.18,sowing:.65,seed:671}:{bladeHeight:.18,density:1.45,tone:.66,seed:671}
   if(id==='plant.meadow-wash')changes.fusion=.35
   for(const [key,value] of Object.entries(changes)){
    const v=await shot()
@@ -66,6 +66,6 @@ try{
   await page.locator('#inspect .close').click()
   console.log(id,'five lights, orbit, parameters and wind OK')
  }
- assert.equal(models.size,2)
+ assert.equal(models.size,3)
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

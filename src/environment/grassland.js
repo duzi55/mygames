@@ -14,7 +14,7 @@ function random(seed){
 
 // Seamless, multi-scale dry brush. Draw wrapped copies at the tile edges.
 // The small broken strokes stay visible between clumps at high camera angles.
-function scumble(wash,woodland){
+export function scumble(wash,woodland){
  const r=random(592)
  const tex=texture(1024,(c,n)=>{
   c.fillStyle='#808080';c.fillRect(0,0,n,n)
