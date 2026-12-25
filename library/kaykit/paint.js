@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js'
-import {light,lightGLSL} from '../../presets/风格化的树/light.js'
+import {light,lightGLSL} from '../../src/lighting/light.js'
 
 // Paint in the source mesh's coordinates (millimetres). UV islands identify
 // materials only; none of the original flat atlas is shown on the model.

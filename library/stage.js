@@ -1,11 +1,11 @@
-export {sunHandle} from '../src/solar.js'
-import {localLights,setLightPower} from './local-lights.js'
+export {sunHandle} from '../src/lighting/solar.js'
+import {localLights,setLightPower} from '../src/lighting/local-lights.js'
 import * as T from 'three'
 import {createAsset} from './create.js'
 import {byId} from './catalog.js'
-import {light,setHour,setSunDirection} from '../presets/风格化的树/light.js'
-import {treeShadows,paperShadow} from '../presets/风格化的树/shadows.js'
-import {clock} from '../presets/风格化的树/wind.js'
+import {light,setHour,setSunDirection} from '../src/lighting/light.js'
+import {treeShadows,paperShadow} from '../src/lighting/shadows.js'
+import {clock} from '../src/environment/wind.js'
 const TAU=2*Math.PI
 // Painterly ground contact, generated in the same coordinates as the specimen.
 function foot(size,isTree){

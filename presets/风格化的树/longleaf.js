@@ -1,8 +1,9 @@
-import {paletteRow} from './light.js'
+import {paletteRow} from '../../src/lighting/light.js'
 // A high, open trunk with long sprays at the tips of rising scaffold branches.
 // The painted blades share the original stipple renderer, wind and colour ramps.
-import {V,r,tri,cos,sin,TAU,woodTone,texture,solids,palette} from './common.js'
-import {wood,renderMarks,fir,autumn} from './trees.js'
+import {V,r,tri,cos,sin,TAU,woodTone,texture,solids,palette} from '../../src/materials/batches.js'
+import {wood} from './trees.js'
+import {renderMarks,fir,autumn} from '../../src/materials/brush.js'
 const bark=palette('2c252b 382f32 483634 574239 715040 8f674f')
 const gold=palette('662632 993822 be521a dd7521 f39d29 fbc14e ffdf89')
 const lime=palette('143236 204740 35613d 527f3f 80a244 bcca60 f1db81')

@@ -17,9 +17,9 @@
 
 ## 接入顺序
 
-1. **复用现有场景控制。** [src/day.js](src/day.js) 管时间，[src/solar.js](src/solar.js) 管太阳拖动。[light.js](presets/风格化的树/light.js) 保存共享状态。已有场景不要重复创建控制器。新场景在 [src/main.js](src/main.js) 的装配和渲染循环里接入。
+1. **复用现有场景控制。** [src/lighting/day.js](src/lighting/day.js) 管时间，[src/lighting/solar.js](src/lighting/solar.js) 管太阳拖动。[light.js](src/lighting/light.js) 保存共享状态。已有场景不要重复创建控制器。新场景在 [src/core/main.js](src/core/main.js) 的装配和渲染循环里接入。
 2. **给材质传入当前光向。** Three.js 的 ShaderMaterial 复用 `uniforms: {...light}`，保留每个 uniform 对象的引用。光向 `beam` 从表面指向光源，使用世界坐标，Y 轴向上。法线也要变换到世界空间，包含模型旋转与非均匀缩放。朝向镜头的叶片用真实叶簇法线，避免转镜头时光跟着转。
-3. **区分受光、接收阴影和投射阴影。** 三者分别验证。普通表面先用法线和光向选取色阶，再用 `illuminate` 处理树影与昼夜。树冠专用的 `leafLight` 已包含自遮挡，避免二次压暗。投影由 [shadows.js](presets/风格化的树/shadows.js) 单独处理。
+3. **区分受光、接收阴影和投射阴影。** 三者分别验证。普通表面先用法线和光向选取色阶，再用 `illuminate` 处理树影与昼夜。树冠专用的 `leafLight` 已包含自遮挡，避免二次压暗。投影由 [shadows.js](src/lighting/shadows.js) 单独处理。
 4. **接入单件预览。** 同时检查 [library/stage.js](library/stage.js) 和 [library/ui/app.js](library/ui/app.js)。新增类型需要让预览启用共享光源和太阳控件。拖光时只更新光向及必要的阴影，不重建模型、不换种子。换种子后保留手动光向，关闭时释放实例并复位。
 5. **复用生成器。** 素材经 [createAsset](library/create.js) 或已有批量生成器进入场景，分类、参数与来源登记在 [catalog.js](library/catalog.js)。用同一材质重新渲染缩略图。交付前检查[性能计划](PERFORMANCE.md)。
 
@@ -28,8 +28,8 @@
 以下代码用于已经初始化的 Three.js 场景。完整项目已有这些调用，独立接入时才需要自行装配。每个页面的光照状态共享，同时显示不同光向的多个视图时应隔离状态。
 
 ```js
-import {light, setHour, setSunDirection} from './presets/风格化的树/light.js'
-import {treeShadows} from './presets/风格化的树/shadows.js'
+import {light, setHour, setSunDirection} from './src/lighting/light.js'
+import {treeShadows} from './src/lighting/shadows.js'
 
 const shadows = treeShadows(renderer)
 light.enabledForest.value = 1
@@ -71,16 +71,16 @@ gl_FragColor = vec4(illuminate(ink, world, 0., facing), 1.);
 
 已纳入四季山门的共享光照实现。以下约定适用于所有新增和改造内容，旧素材仍需逐项核验。
 
-- 双树、森林、营地和四季山门支持拖动太阳。树木、山门、岩石、暖光帐篷和篝火单件预览已启用控件，溪石与草场景目前未启用。部分旧石材仍在 [src/land.js](src/land.js) 里按固定方向算明暗，后续改造时要拆出法线和底色。
-- 深度图收集带 `userData.treePart` 的树冠和枝干，以及带 `userData.solidOccluder = true` 的实体。实体投影优先使用 `userData.draft`，其次用 `userData.full` 或自身几何，见 [山门实现](src/shrine-kit.js)。仅设置 Three.js 的 `castShadow` 或加入 DirectionalLight 不能使自定义着色器自动投影。
+- 双树、森林、营地和四季山门支持拖动太阳。树木、山门、岩石、暖光帐篷和篝火单件预览已启用控件，溪石与草场景目前未启用。部分旧石材仍在 [src/environment/land.js](src/environment/land.js) 里按固定方向算明暗，后续改造时要拆出法线和底色。
+- 深度图收集带 `userData.treePart` 的树冠和枝干，以及带 `userData.solidOccluder = true` 的实体。实体投影优先使用 `userData.draft`，其次用 `userData.full` 或自身几何，见 [山门实现](library/models/shrine-kit.js)。仅设置 Three.js 的 `castShadow` 或加入 DirectionalLight 不能使自定义着色器自动投影。
 - 灯笼与营火通过共享着色器照亮周围。接入局部照明时，显式传入位置、颜色、强度和范围，按距离和表面朝向计算，超出范围不参与着色。
 
 ## 局部光源
 
-山门与营地分支已在 [library/local-lights.js](library/local-lights.js) 接入小范围光源。生成器在灯芯所在的局部坐标添加带有 `groveLight` 标记的 PointLight。用 `glowing()` 指定发光面，只标记灯纸和灯罩。火焰继续用独立的亮色网格，营火共用一盏跳动的灯，灯串每段使用一个线光源。火星和萤火虫只保留自身的亮色。
+山门与营地分支已在 [src/lighting/local-lights.js](src/lighting/local-lights.js) 接入小范围光源。生成器在灯芯所在的局部坐标添加带有 `groveLight` 标记的 PointLight。用 `glowing()` 指定发光面，只标记灯纸和灯罩。火焰继续用独立的亮色网格，营火共用一盏跳动的灯，灯串每段使用一个线光源。火星和萤火虫只保留自身的亮色。
 
 ```js
-import {localLights} from './library/local-lights.js'
+import {localLights} from './src/lighting/local-lights.js'
 
 const lamps = localLights()
 lamps.attach(scene) // 装配完成或增删发光素材后重新收集

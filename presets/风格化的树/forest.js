@@ -1,6 +1,7 @@
-import {paletteRow} from './light.js'
-import {tri,resetSeed,branchOwner,V,TAU,cos,sin,sqrt,floor,exp,r,max,min,sat,woodTone,palette,texture,solids} from './common.js'
-import {wood,renderMarks,autumn,fir} from './trees.js'
+import {paletteRow} from '../../src/lighting/light.js'
+import {tri,resetSeed,branchOwner,V,TAU,cos,sin,sqrt,floor,exp,r,max,min,sat,woodTone,palette,texture,solids} from '../../src/materials/batches.js'
+import {wood} from './trees.js'
+import {renderMarks,autumn,fir} from '../../src/materials/brush.js'
 
 // The campsite is our colour key. Let species differ in the midtones
 // while keeping the same pine shadows and amber sunlit edges.

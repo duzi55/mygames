@@ -50,10 +50,10 @@ for(const [id,name,en,group,count,tone] of [
  ['tuft','细叶草','Meadow Grass','地被植物',32,.66],['rosette','阔叶草','Rosette','地被植物',7,.58],
  ['aster','金色野菊','Golden Aster','野花',19,.62],['lupine','紫花羽扇豆','Lupine','野花',15,.64]
 ]) add('plant.'+id,name,en,group,'plant',{count,tone,seed:461,wind:.3})
-add('plant.wind-grass','风草地','Windswept Grass','地被','grassland',{density:1,bladeHeight:.115,tone:.5,seed:961,wind:.3},{source:'src/grassland.js'})
-add('plant.meadow-wash','连绵草甸','Painted Meadow','地被','grassland',{fusion:.85,density:1,bladeHeight:.115,tone:.58,seed:961,wind:.3},{source:'src/grassland.js'})
+add('plant.wind-grass','风草地','Windswept Grass','地被','grassland',{density:1,bladeHeight:.115,tone:.5,seed:961,wind:.3},{source:'src/environment/grassland.js'})
+add('plant.meadow-wash','连绵草甸','Painted Meadow','地被','grassland',{fusion:.85,density:1,bladeHeight:.115,tone:.58,seed:961,wind:.3},{source:'src/environment/grassland.js'})
 add('animal.wolf','白狼','White Wolf','林地动物','wolf',{tail:1,ears:1,pace:1})
-add('nature.fern-rock','蕨苔岩','Fern & Moss Rock','山石','rock',{cover:.63,seed:232,wind:.3},{source:'src/fern-rock.js'})
+add('nature.fern-rock','蕨苔岩','Fern & Moss Rock','山石','rock',{cover:.63,seed:232,wind:.3},{source:'src/environment/fern-rock.js'})
 add('nature.boulder','覆苔岩','Mossy Boulder','山石','rock',{width:1,tall:1,seed:92})
 add('nature.shale','溪边碎石','River Stones','山石','rock',{width:1,tall:1,seed:687})
 add('nature.brook','浅溪','Brook','水体','water',{width:1,speed:1})
@@ -69,7 +69,7 @@ add('tree.longleaf','高干羽叶树','High Canopy', '阔叶树','longleaf',
 for(const [key,name,en,group] of [
  ['gate','唐破风山门','Gabled Gate','门楼'],['paving','苔青石地板','Mossy Flagstones','铺地'],['stairs','双层苔石阶','Mossy Steps','铺地'],
  ['lantern','木格石灯','Path Lantern','灯具'],['fox','石狐','Fox Guardian','石雕']
-]) add('shrine.'+key,name,en,group,'shrine',{width:1,tall:1,depth:1,...(['gate','lantern'].includes(key)?{lightPower:1}:{}),...(['gate','stairs','paving'].includes(key)?{seed:219}:{})},{source:['stairs','paving'].includes(key)?'src/shrine-stone.js':'src/shrine-kit.js'})
+]) add('shrine.'+key,name,en,group,'shrine',{width:1,tall:1,depth:1,...(['gate','lantern'].includes(key)?{lightPower:1}:{}),...(['gate','stairs','paving'].includes(key)?{seed:219}:{})},{source:['stairs','paving'].includes(key)?'library/models/shrine-stone.js':'library/models/shrine-kit.js'})
 for(const [key,name,en,scenes,description] of [
  ['steps','山门小调','Temple Steps',['shrine'],'拨弦、竹笛与轻巧的木拍'],
  ['brook','溪畔晴日','Sunny Brook',['camp','meadow'],'指弹吉他、手鼓与清脆的钟琴'],

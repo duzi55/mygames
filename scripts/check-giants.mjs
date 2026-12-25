@@ -20,7 +20,7 @@ try{
  page.on('request',r=>{if(r.url().endsWith('.mp3'))errors.push('unexpected soundtrack')})
  // Project a ruler at the reference hiker's station, without adding a mesh.
  const ruler=await build({...options,stdin:{resolveDir:process.cwd(),contents:`
-  import {pathCamera,trail,floorY,metresPerUnit} from './src/plans/giants.js'
+  import {pathCamera,trail,floorY,metresPerUnit} from './src/scenes/giants/index.js'
   import {giantPlan} from './library/scenes.js'
   import {OrthographicCamera,Vector3} from 'three'
   const walk=pathCamera(()=>{},new OrthographicCamera())

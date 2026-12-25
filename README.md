@@ -7,6 +7,14 @@
 - **在线体验**：[打开场景集](https://duzi55.github.io/mygames/) · [浏览素材库](https://duzi55.github.io/mygames/#assets/tree)
 - **核心文档**：[架构与演进规划](ARCHITECTURE.md) · [光源与素材接入](LIGHTING.md) · [性能预算与实测](PERFORMANCE.md) · [视觉参考](REFERENCES.md) · [开发协作约定](AGENTS.md)
 
+## 源码导航
+
+| [运行核心](src/core) | [光照](src/lighting) | [生态环境](src/environment) | [相机](src/camera) | [共享材质](src/materials) | [六个场景](src/scenes) | [交互界面](src/ui) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 渲染与释放 | 主光与阴影 | 地形、风和水 | 自由与自动 | 笔触与着色 | 布局与行为 | 输入与取景 |
+
+[分类生成器](library/builders) 和 [共享模型](library/models) 同时服务素材预览与场景。新增场景、素材和离线入口请按[目录约定](ARCHITECTURE.md)执行。
+
 ## 场景一览
 
 | 场景 | 亮点 | 在线直达 |
@@ -79,8 +87,8 @@ scene.add(apple.root)
 ### 接入共享主光与实时阴影
 
 ```js
-import {light, setHour, setSunDirection} from './presets/风格化的树/light.js'
-import {treeShadows} from './presets/风格化的树/shadows.js'
+import {light, setHour, setSunDirection} from './src/lighting/light.js'
+import {treeShadows} from './src/lighting/shadows.js'
 
 const shadows = treeShadows(renderer)
 light.enabledForest.value = 1
@@ -97,10 +105,10 @@ renderer.render(scene, camera)
 
 ### 草地地形刷
 
-[src/grassland.js](src/grassland.js) 提供 `windGrass`（逐叶弯曲风草地）与 `meadowWash`（大面积起伏草甸）两种 WebGL 2 实例化地被刷，配合 [src/habitat.js](src/habitat.js) 按树冠开阔度与地形权重控制生境分布：
+[src/environment/grassland.js](src/environment/grassland.js) 提供 `windGrass`（逐叶弯曲风草地）与 `meadowWash`（大面积起伏草甸）两种 WebGL 2 实例化地被刷，配合 [src/environment/habitat.js](src/environment/habitat.js) 按树冠开阔度与地形权重控制生境分布：
 
 ```js
-import {meadowWash} from './src/grassland.js'
+import {meadowWash} from './src/environment/grassland.js'
 
 const field = meadowWash({seed: 961, fusion: .85})
 const grassY = field.surface(floorY, cover)

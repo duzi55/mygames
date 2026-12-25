@@ -9,8 +9,8 @@ import {renderSceneHTML} from './scene-template.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const folder=process.env.LAMP_SHOTS
 if(folder)mkdirSync(folder,{recursive:true})
-const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',contents:
- readFileSync('src/main.js','utf8')+`
+const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src/core',contents:
+ readFileSync('src/core/main.js','utf8')+`
  window.probe={
   loadScene,
   sample(hour,on){

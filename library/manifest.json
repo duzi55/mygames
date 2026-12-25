@@ -684,7 +684,7 @@
         "wind": 0.3
       },
       "version": 1,
-      "source": "src/grassland.js",
+      "source": "src/environment/grassland.js",
       "thumbnail": "library/thumbs/plant.wind-grass.webp",
       "usedBy": [
         "giants"
@@ -706,7 +706,7 @@
         "wind": 0.3
       },
       "version": 1,
-      "source": "src/grassland.js",
+      "source": "src/environment/grassland.js",
       "thumbnail": "library/thumbs/plant.meadow-wash.webp",
       "usedBy": [
         "camp"
@@ -743,7 +743,7 @@
         "wind": 0.3
       },
       "version": 1,
-      "source": "src/fern-rock.js",
+      "source": "src/environment/fern-rock.js",
       "thumbnail": "library/thumbs/nature.fern-rock.webp",
       "usedBy": [
         "giants"
@@ -979,7 +979,7 @@
         "seed": 219
       },
       "version": 1,
-      "source": "src/shrine-kit.js",
+      "source": "library/models/shrine-kit.js",
       "thumbnail": "library/thumbs/shrine.gate.webp",
       "usedBy": [
         "shrine"
@@ -999,7 +999,7 @@
         "seed": 219
       },
       "version": 1,
-      "source": "src/shrine-stone.js",
+      "source": "library/models/shrine-stone.js",
       "thumbnail": "library/thumbs/shrine.paving.webp",
       "usedBy": [
         "shrine"
@@ -1019,7 +1019,7 @@
         "seed": 219
       },
       "version": 1,
-      "source": "src/shrine-stone.js",
+      "source": "library/models/shrine-stone.js",
       "thumbnail": "library/thumbs/shrine.stairs.webp",
       "usedBy": [
         "shrine"
@@ -1039,7 +1039,7 @@
         "lightPower": 1
       },
       "version": 1,
-      "source": "src/shrine-kit.js",
+      "source": "library/models/shrine-kit.js",
       "thumbnail": "library/thumbs/shrine.lantern.webp",
       "usedBy": [
         "shrine"
@@ -1058,7 +1058,7 @@
         "depth": 1
       },
       "version": 1,
-      "source": "src/shrine-kit.js",
+      "source": "library/models/shrine-kit.js",
       "thumbnail": "library/thumbs/shrine.fox.webp",
       "usedBy": [
         "shrine"

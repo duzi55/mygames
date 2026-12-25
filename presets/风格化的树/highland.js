@@ -1,8 +1,9 @@
 // Each species supplies its own growth habit. Only geometry buffers, leaf
 // projection and the shared solar pass are common to all three.
-import {V,TAU,cos,sin,r,resetSeed,palette,scene,texture,branchOwner,solids} from './common.js'
-import {wood,fir,renderMarks} from './trees.js'
-import {paletteRow} from './light.js'
+import {V,TAU,cos,sin,r,resetSeed,palette,scene,texture,branchOwner,solids} from '../../src/materials/batches.js'
+import {wood} from './trees.js'
+import {fir,renderMarks} from '../../src/materials/brush.js'
+import {paletteRow} from '../../src/lighting/light.js'
 import {recipe} from '../../library/catalog.js'
 
 const cedar=palette('211f27 30262a 423131 604136 906043 de914c ffc571')

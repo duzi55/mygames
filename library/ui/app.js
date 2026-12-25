@@ -292,19 +292,38 @@ function details(a){
    schedule()
   }catch(e){if(current===generation)fallback(e)}
  }
- function fallback(e){
+ const observer=new ResizeObserver(()=>{if(stage){resize();schedule()}})
+ let retried=false
+ function fallback(error){
   if(disposed)return
-  console.error(e)
-  hint.hidden=false;hint.textContent='模型加载失败，当前为静态预览。请检查 WebGL 2。'
+  console.warn('预览载入失败',error)
+  ready=false
+  cancelAnimationFrame(frame);frame=0
+  hint.hidden=false
+  hint.textContent='暂时无法载入三维预览。'
+  const retry=document.createElement('button')
+  retry.type='button'
+  retry.textContent=retried?'刷新页面':'重试'
+  retry.onclick=()=>{
+   if(retried){location.reload();return}
+   retried=true
+   hint.textContent='正在重新载入…'
+   if(stage)refresh(true)
+   else startPreview()
+  }
+  hint.append(retry)
   canvas.style.opacity=0;box.querySelector('img').hidden=false
  }
- const observer=new ResizeObserver(()=>{if(stage){resize();schedule()}})
- import('../stage.js').then(({stage:make,sunHandle})=>{
-  if(disposed)return
-  if(['tree','shrine'].includes(a.category)||['rock','fire','tent','grassland'].includes(a.kind))solar=sunHandle(box,schedule,true)
-  stage=previewStage??=make(canvas)
-  stage.spin(spin);resize();observer.observe(box);refresh(true)
- }).catch(fallback)
+ async function startPreview(){
+  try{
+   const {stage:make,sunHandle}=await import('../stage.js')
+   if(disposed)return
+   stage=previewStage??=make(canvas)
+   if(['tree','shrine'].includes(a.category)||['rock','fire','tent','grassland'].includes(a.kind))solar=sunHandle(box,schedule,true)
+   stage.spin(spin);resize();observer.observe(box);refresh(true)
+  }catch(error){fallback(error)}
+ }
+ startPreview()
  cleanup=()=>{
   disposed=true;generation++
   clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect()

@@ -1,4 +1,4 @@
-import {whiteWolf} from '../../src/wolf.js'
+import {whiteWolf} from '../models/wolf.js'
 
 export const builders={
  wolf:(a,p,root)=>{

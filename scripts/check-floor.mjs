@@ -10,13 +10,13 @@ import assert from 'node:assert/strict'
 const out=process.env.FLOOR_SHOTS
 if(out)mkdirSync(out,{recursive:true})
 const camp=!!process.env.CAMP
-const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',contents:
- readFileSync('src/main.js','utf8')+`
- import {setSunDirection} from '../presets/风格化的树/light.js'
+const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src/core',contents:
+ readFileSync('src/core/main.js','utf8')+`
+ import {setSunDirection} from '../lighting/light.js'
  import {Vector3} from 'three'
- import {mid,span} from './land.js'
- import {giantPlan} from '../library/scenes.js'
- import {trail} from './plans/giants.js'
+ import {mid,span} from '../environment/land.js'
+ import {giantPlan} from '../../library/scenes.js'
+ import {trail} from '../scenes/giants/index.js'
  const redwoods=giantPlan().filter(t=>t.id==='tree.redwood')
  function checkRoots(g){
   const a=g.attributes.anchor

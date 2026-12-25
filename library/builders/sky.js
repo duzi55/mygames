@@ -1,5 +1,5 @@
-import {cirrus} from '../../src/cloud.js'
-import {paint} from '../../presets/风格化的树/trees.js'
+import {cirrus} from '../../src/environment/cloud.js'
+import {paint} from '../../src/materials/brush.js'
 
 export const builders={
  cloud:(a,p)=>{cirrus(paint(),p.seed)}

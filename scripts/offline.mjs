@@ -17,7 +17,7 @@ const source=async(entry,plugins=[])=>{
  return result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
 }
 const notices=['node_modules/three/LICENSE','library/ui/OFL.txt','library/kaykit/LICENSE.txt'].map(file=>'<!--\n'+read(file,'utf8').replaceAll('--','—')+'\n-->')
-const compiled=await source('src/main.js')
+const compiled=await source('src/core/main.js')
 const demo=renderSceneHTML({appScript:'<script>'+compiled+'</script>'})+notices[0]
 const tracks=Object.fromEntries(readdirSync('library/music').filter(f=>f.endsWith('.mp3')).map(f=>[
  'music.'+f.slice(0,-4),'data:audio/mpeg;base64,'+read('library/music/'+f,'base64')

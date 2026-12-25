@@ -43,7 +43,7 @@ try{
  }
  const wantedScenes=sceneIds.filter(want)
  if(wantedScenes.length){
-  const sceneBundle=await build({...options,entryPoints:['src/main.js']})
+  const sceneBundle=await build({...options,entryPoints:['src/core/main.js']})
   const sceneScript='<script>'+sceneBundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')+'</script>'
   for(const id of wantedScenes){
    const html=renderSceneHTML({preset:id,transparent:true,appScript:sceneScript})

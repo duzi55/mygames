@@ -1,7 +1,7 @@
-import {camp,tent} from '../../src/camp.js'
-import {sampleLand} from '../../src/land.js'
-import {litSolids} from '../../presets/风格化的树/common.js'
-import {paint} from '../../presets/风格化的树/trees.js'
+import {camp,tent} from '../models/camp.js'
+import {sampleLand} from '../../src/environment/land.js'
+import {litSolids} from '../../src/materials/batches.js'
+import {paint} from '../../src/materials/brush.js'
 import {loadProp} from '../kaykit/load.js'
 
 export const builders={

@@ -1,8 +1,8 @@
-import {grasslandSample} from '../../src/grassland.js'
-import {understory} from '../../src/understory.js'
-import {meadowGreen,sampleLand} from '../../src/land.js'
-import {V,r,solids} from '../../presets/风格化的树/common.js'
-import {paint} from '../../presets/风格化的树/trees.js'
+import {grasslandSample} from '../../src/environment/grassland.js'
+import {understory} from '../../src/environment/understory.js'
+import {meadowGreen,sampleLand} from '../../src/environment/land.js'
+import {V,r,solids} from '../../src/materials/batches.js'
+import {paint} from '../../src/materials/brush.js'
 
 function vegetation(id,p){
  const plants=understory(meadowGreen)

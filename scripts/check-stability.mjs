@@ -9,9 +9,9 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const shots=process.env.SHOTS
 const noAA=process.env.NO_MSAA==='1'
 if(shots)mkdirSync(shots,{recursive:true})
-const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',contents:
- readFileSync('src/main.js','utf8').replaceAll('antialias:true','antialias:'+!noAA)+`
- import {setSunDirection} from '../presets/风格化的树/light.js'
+const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src/core',contents:
+ readFileSync('src/core/main.js','utf8').replaceAll('antialias:true','antialias:'+!noAA)+`
+ import {setSunDirection} from '../lighting/light.js'
  paused=true
  const direction=light.beam.value.clone()
  const out=document.createElement('canvas'),ctx=out.getContext('2d',{willReadFrequently:true})

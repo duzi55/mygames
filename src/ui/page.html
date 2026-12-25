@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>秋日森径 · 白桦与松树</title>
+<!--style-->
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="溪畔营地"></canvas>
+
+<svg id="focusMark" viewBox="0 0 48 48"><path d="M4 16V6h10m20 0h10v10M4 32v10h10m20 0h10V32"/><circle cx="24" cy="24" r="3"/></svg>
+<audio id="score" preload="none"></audio>
+<div class="interface">
+<button id="freeCamera" aria-pressed="false" title="切换自由视角 · F"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M16.7 6.7 14 14l-7 3 3-7z"/><circle cx="12" cy="12" r=".7"/></svg><span>自由视角</span></button>
+<div class="flight">
+ <div id="flightPad" role="group" aria-label="左侧摇杆移动，拖动画面环顾"><i></i></div>
+ <div class="flightLift"><button data-lift="-1" aria-label="下降">↓</button><button data-lift="1" aria-label="上升">↑</button></div>
+ <div class="flightHint">WASD 移动　·　拖动环顾　·　Q 降 · E 升　·　Shift 加速　·　Home 复位</div>
+</div>
+<button id="hideUI" title="隐藏界面 · 轻点画面或按 H 恢复" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4"/><circle cx="12" cy="12" r="4"/></svg><span>隐藏界面</span></button>
+<section id="player" aria-label="场景音乐播放器">
+<button id="music" aria-label="展开音乐播放器" title="选曲与音量" aria-expanded="false" aria-controls="tracks"><span class="record" aria-hidden="true"></span><span id="songTitle"></span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
+<div class="transport">
+<button id="prevMusic" aria-label="上一曲"><svg viewBox="0 0 20 20"><path d="M3 4h2v12H3zm13 0L6 10l10 6z"/></svg></button>
+<button id="playMusic" aria-label="播放音乐"><svg viewBox="0 0 20 20"><path class="startSong" d="M6 3v14l11-7z"/><path class="stopSong" d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg></button>
+<button id="nextMusic" aria-label="下一曲"><svg viewBox="0 0 20 20"><path d="M15 4h2v12h-2zM4 4l10 6-10 6z"/></svg></button>
+</div>
+<div class="musicLine"><input id="seekMusic" type="range" min="0" max="100" step="0.1" value="0" aria-label="音乐进度"><span id="elapsedMusic">0:00</span></div>
+<div id="tracks" hidden>
+<div><b>场景音乐</b><button id="closeMusic" aria-label="关闭音乐面板">×</button></div>
+<div id="songChoices"></div>
+<div>音量<input id="loudness" type="range" min="0" max="100" value="45" aria-label="音乐音量"></div>
+</div>
+</section>
+<div id="species" hidden role="status"><b></b><span></span></div>
+<header class="brand">
+<svg viewBox="0 0 62 58" aria-hidden="true">
+<circle cx="19" cy="19" r="12" fill="#f0a048"/><path fill="#e87435" d="M7 19q12-2 24 0a12 12 0 0 1-24 0"/>
+<path fill="#9daa60" d="M17 13l5 11-2-1 7 10-4-1 8 10-5-1 6 7-29 1 7-8-5 1 7-11-3 2 6-10-2 2z"/>
+<path stroke="#644a30" stroke-width="2.4" d="M16 43l-.5 9M40 44v10"/>
+<path fill="#284c3e" d="M39 2q2 7 7 15l-3-1 7 11-4-2 9 12-6-2 10 12-12-1 3 3-32 1 9-10-6 2 11-15-5 2 9-15-3 2z"/>
+<path fill="#537453" d="M39 3l-2 10 2 4-5 8 6-2-7 12 6-3-8 12-12 6 9-10-6 2 10-15-5 2 9-15-3 2z"/>
+<path stroke="#a0b08b" stroke-width="1.8" d="M5 52l18 1m7 1 26-2"/>
+</svg>
+<div class="title"><h1 id="name">溪畔营地</h1><small id="sub">CREEKSIDE CAMP</small>
+<select aria-label="选择场景" id="mode"></select></div>
+</header>
+<div id="seasons" role="radiogroup" aria-label="山门季节">
+<label style="--tint:#a14c63"><input type="radio" name="season" value="spring"><span>春</span></label>
+<label style="--tint:#346451"><input type="radio" name="season" value="summer"><span>夏</span></label>
+<label style="--tint:#a34f22"><input type="radio" name="season" value="autumn" checked><span>秋</span></label>
+<label style="--tint:#466883"><input type="radio" name="season" value="winter"><span>冬</span></label>
+</div>
+<div id="atmosphere">
+<button id="weatherToggle" aria-expanded="false" aria-controls="weatherPanel" title="时间、风力和打光">
+<span id="clockLabel"><svg id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+<svg id="moon" viewBox="0 0 24 24"><path d="M20 16A10 10 0 0 1 9 3a9.6 9.6 0 1 0 11 13Z"/></svg>
+<output id="time" for="hour">09:00</output>
+</span><span id="windLabel" hidden>风力</span>
+<svg class="chevron" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
+<button id="finishLight" hidden>完成打光</button>
+<div id="weatherPanel" hidden>
+<div id="day">
+时间
+<input id="hour" type="range" min="0" max="1439" value="540" aria-label="场景时间">
+<button id="cycle" aria-label="自动昼夜" title="自动昼夜 · 180 秒一天" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 7l8 5-8 5Z"/></svg></button>
+</div>
+<label class="wind-row">风力
+<input id="wind" type="range" min="0" max="100" value="30" aria-label="风力">
+<output id="strength" for="wind">30%</output>
+</label>
+<button id="editLight" aria-controls="sceneSun">手动打光 <svg viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg></button>
+</div></div>
+<div class="camera">
+<button id="lens" title="切换微缩移轴镜头" aria-pressed="false">
+<svg viewBox="0 0 62 52" aria-hidden="true">
+<path stroke="#946034" stroke-width="3" d="M9 14q-4-10 8-9l12 2"/>
+<rect x="41" y="7" width="11" height="6" rx="2" fill="#b8652a"/>
+<path fill="#354c41" d="M5 11h15l3-6h14l4 6h12q5 0 5 5v25q0 5-6 5H9q-5 0-5-5z"/>
+<rect x="5" y="20" width="52" height="21" rx="1" fill="#a95930"/>
+<path fill="#d38442" d="M6 20h19L8 40H6zM51 20h6v21H41z"/>
+<rect x="44" y="13" width="8" height="4" rx="1" fill="#ffda91"/>
+<circle cx="30" cy="29" r="17" fill="#293f35"/><circle cx="30" cy="29" r="14" fill="#f3c379"/><circle cx="30" cy="29" r="12" fill="#304b40"/>
+<circle class="glint" cx="30" cy="29" r="8" fill="#729487"/><path fill="#294437" d="M22 30q10 4 15-5c4 12-12 17-15 5"/>
+<circle cx="27" cy="25" r="3" fill="#fff9da"/>
+</svg><b>微缩镜头</b></button>
+<button id="settings" aria-label="调整微缩镜头" title="调整景深和俯角" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 18 18"><path d="m4 11 5-5 5 5"/></svg></button>
+<div id="panel" hidden>
+<label>虚化<input id="depth" type="range" min="0" max="100" value="50"><output id="blurValue">50%</output></label>
+<label>俯角<input id="angle" type="range" min="24" max="70" value="37"><output id="angleValue">37°</output></label>
+<p>轻点景物对焦 · 再点相机退出</p>
+</div>
+</div>
+<div class="tools">
+<button id="spin" aria-pressed="false" title="自动旋转" aria-label="自动旋转"><svg viewBox="0 0 32 28"><path d="M7 9C-2 13 2 22 16 22s18-9 9-13M6 19l2 6 5-4M16 3l-6 11h12L16 3Zm0 11v4"/></svg><span>自动旋转</span></button>
+<i></i>
+<button id="pause" title="暂停动效" aria-label="暂停动效"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.4"/></svg></button>
+<button id="reset" title="重置视角" aria-label="重置视角"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4.4 10a8.1 8.1 0 1 1 .7 6.4"/></svg></button>
+</div>
+<button id="approach" aria-pressed="false">阶前仰望</button>
+<div class="outings">
+<button id="wolf" title="松手后白狼会自己探索，按 WASD 接管">
+<svg viewBox="0 0 46 46" aria-hidden="true">
+<path fill="#a8bac0" d="M6 4 18 12Q23 10 29 12L40 4 38 20 43 29 36 28 37 32 25 42 21 42 9 32 11 28 3 29 9 20Z"/>
+<path fill="#526c71" d="m9 9 8 7-6 4zM37 9l-8 7 6 4z"/>
+<path fill="#ebefeb" d="m23 12 9 4 6 10-6-1 2 4-11 12-11-12 2-4-6 1 6-10Z"/>
+<path fill="#becfce" d="m23 11 10 6-7 7-3 11-3-11-7-7z"/>
+<path fill="#2c4344" d="m13 21 7 3-1 3-4-2zm20 0-7 3 1 3 4-2zM19 34h8l-4 5z"/>
+<path stroke="#db933f" stroke-width="2.1" d="M17 24h1m10 0h1"/>
+</svg>白狼探索</button><i></i>
+<button id="walk" title="沿小路进入森林">
+<svg viewBox="0 0 48 48" aria-hidden="true">
+<path d="M3 39Q21 32 44 39L28 41L6 41Z" fill="#91a667"/>
+<path d="M21 41q-1-5 11-6t-2-5q17 4 7 6t-4 6" fill="#eab474"/>
+<path d="M20 4v32" stroke="#78543a" stroke-width="4"/>
+<path d="M7 9l25-2 8 5-7 6-26 1z" fill="#b46332"/><path d="M8 9l24-2 7 5-31 3z" fill="#e69b45"/>
+<path d="M4 25l5-5 22 1v8H10Z" fill="#41654e"/><path d="M9 21l21 1v2H6Z" fill="#67845a"/>
+<path d="M12 38q1-8-7-9 1 7 7 9m0-1q0-5 5-6 0 4-5 6" fill="#517443"/>
+<path d="M27 10l4 3-4 3m4-3-11 1" stroke="#fff7d7" stroke-width="1.5"/>
+</svg>沿径漫步</button>
+</div>
+<div class="wolfUI">
+<button id="return" title="回到全景（Esc）">← 回到全景</button>
+<div id="joystick" role="group" aria-label="拖动控制白狼方向，推到底奔跑"><i></i></div>
+<div id="instructions"><span>W A S D 移动　·　Shift 奔跑　·　拖动环顾　·　滚轮缩放</span><b>左侧移动　·　拖动环顾</b></div>
+<button id="den" title="返回小路起点">回到路口</button>
+</div>
+<div class="stroll" role="group" aria-label="林间漫步">
+<button id="playWalk" aria-label="暂停漫步"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.6"/></svg></button>
+<input id="distance" type="range" min="0" max="1000" value="0" aria-label="漫步进度">
+<button id="centerWalk" title="看向小路" aria-label="看向小路"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 7l-2 7-6 3 2-7z" fill="#d97a37"/></svg><span>看向小路</span></button><i></i>
+<button id="leaveWalk" title="回到全景（Esc）">回到全景</button>
+</div>
+<footer>
+<span><svg viewBox="0 0 24 24"><path d="M8.5 11V5a1.7 1.7 0 1 1 3.4 0v5.1c.3-2.1 3.2-2.1 3.3.4.6-1.6 3.2-1.3 3.2 1 .8-1.4 3-.6 3 1.2V15c0 4-2.2 6.7-6.6 6.7-4.5 0-5.9-2.3-9-6.6-1.3-1.9.7-3.5 2.7-1.8V11Z"/></svg>拖动旋转</span><i></i>
+<span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg><b style="font-weight:400" id="zoomHint">滚轮缩放</b></span><i></i><span id="focusHint">轻点识树</span><i class="extra"></i><span class="extra">拖云送风</span>
+</footer>
+</div>
+<div id="message" hidden>此浏览器未启用 WebGL 2，请使用支持硬件加速的浏览器打开。</div>
+<!--app-->
+</body></html>

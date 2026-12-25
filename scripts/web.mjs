@@ -44,19 +44,19 @@ export async function buildWeb(){
 
  const scenes=manifest.scenes
  const categories=Object.keys(manifest.categories).filter(id=>id!=='music')
- const plans=Object.fromEntries(scenes.map(({id})=>['scenes/'+id,'src/plans/'+id+'.js']))
+ const plans=Object.fromEntries(scenes.map(({id})=>['scenes/'+id,'src/scenes/'+id+'/index.js']))
  const builders=Object.fromEntries(categories.map(id=>['assets/'+id,'library/builders/'+id+'.js']))
 
  const art={name:'web-art',setup(b){
   // Keep the static registry in offline exports only.
-  b.onLoad({filter:/[\\/]src[\\/]plans\.js$/},()=>({contents:'export const plans=null'}))
+  b.onLoad({filter:/[\\/]src[\\/]scenes[\\/]registry\.js$/},()=>({contents:'export const plans=null'}))
   b.onResolve({filter:/^virtual:art$/},()=>({path:'art',namespace:'web'}))
   b.onLoad({filter:/.*/,namespace:'web'},()=>({contents:'export const images='+JSON.stringify(images)+',demo=null'}))
  }}
 
  const result=await build({
   ...options,
-  entryPoints:{gallery:'library/ui/app.js',scene:'src/main.js',...plans,...builders},
+  entryPoints:{gallery:'library/ui/app.js',scene:'src/core/main.js',...plans,...builders},
   plugins:[art],
   outdir:dir,
   write:true,
@@ -67,6 +67,15 @@ export async function buildWeb(){
   chunkNames:'js/chunks/part-[hash]'
  })
  const outputs=result.metafile.outputs
+ // Keep the shared runtime independent of individual scenes. A scene
+ // entry can import runtime helpers, but not another scene's implementation.
+ for(const [file,info] of Object.entries(result.metafile.inputs)){
+  if(!file.startsWith('src/'))continue
+  for(const {path} of info.imports){
+   if(path.startsWith('src/scenes/')&&!file.startsWith('src/scenes/')&&path!=='src/scenes/registry.js')
+    throw Error(file+' depends on a scene: '+path)
+  }
+ }
  function filesFor(entry){
   const match=Object.entries(outputs).find(([,info])=>info.entryPoint===entry)
   if(!match)throw Error('Missing build output for '+entry)
@@ -85,34 +94,38 @@ export async function buildWeb(){
  const galleryFiles=filesFor('library/ui/app.js')
  for(const chunk of galleryFiles){
   for(const input of Object.keys(outputs[chunk].inputs)){
-   if(input.includes('node_modules/three/')||input.startsWith('src/plans/')||input.startsWith('library/builders/')){
+   if(input.includes('node_modules/three/')||input.startsWith('src/scenes/')||input.startsWith('library/builders/')){
     throw Error('gallery unexpectedly imports '+input)
    }
   }
  }
 
- const shared=filesFor('src/main.js')
+ for(const entry of Object.values(builders)){
+  if(!Object.values(outputs).some(chunk=>chunk.imports.some(dep=>
+   dep.kind==='dynamic-import'&&outputs[dep.path]?.entryPoint===entry)))
+   throw Error('Missing category loader for '+entry)
+ }
+ const shared=filesFor('src/core/main.js')
  const registry={shared:shared.map(url),scenes:{}}
 
  // Check actual bundled dependencies for every scene, including indirect imports.
  const sceneOwners={
-  'src/plans/giants.js':['giants'],'presets/风格化的树/highland.js':['giants'],
-  'src/grove.js':['forest'],'src/roam.js':['forest'],'src/wolf.js':['forest'],
-  'src/camp.js':['camp'],'src/canvas.js':['camp'],'src/water.js':['camp','meadow'],
-  'src/shrine-kit.js':['shrine'],'src/shrine-seasons.js':['shrine'],
+  'src/scenes/giants/index.js':['giants'],'presets/风格化的树/highland.js':['giants'],
+  'src/scenes/forest/grove.js':['forest'],'src/camera/roam.js':['forest'],'library/models/wolf.js':['forest'],
+  'library/models/camp.js':['camp'],'library/models/canvas.js':['camp'],'src/environment/water.js':['camp','meadow'],
+  'library/models/shrine-kit.js':['shrine'],'src/scenes/shrine/shrine-seasons.js':['shrine'],
   'library/stage.js':[],'library/create.js':[],'library/kaykit/load.js':[]
  }
  for(const {id,name,en} of scenes){
-  const entry='src/plans/'+id+'.js'
+  const entry='src/scenes/'+id+'/index.js'
   const files=filesFor(entry).filter(path=>!shared.includes(path))
   registry.scenes[id]={id,name,en,files:files.map(url)}
   const chunks=[...shared,...files]
   for(const chunk of chunks)for(const input of Object.keys(outputs[chunk].inputs)){
    const allowed=sceneOwners[input]
    if(allowed&&!allowed.includes(id))throw Error('scene '+id+' unexpectedly imports '+input)
-   for(const other of scenes){
-    if(input==='src/plans/'+other.id+'.js'&&other.id!==id)throw Error('scene '+id+' also loads '+other.id)
-   }
+   if(input.startsWith('src/scenes/')&&!input.startsWith('src/scenes/'+id+'/')&&input!=='src/scenes/registry.js')
+    throw Error('scene '+id+' also loads '+input)
   }
   console.log('scene',id,chunks.reduce((sum,path)=>sum+outputs[path].bytes,0),'JS bytes')
  }
@@ -120,16 +133,17 @@ export async function buildWeb(){
  // Check actual bundled dependencies for every categorized asset builder.
  const categoryOwners={
   'presets/风格化的树/highland.js':['tree'],'presets/风格化的树/longleaf.js':['tree'],'presets/风格化的树/forest.js':['tree'],
-  'src/grassland.js':['plant'],'src/understory.js':['plant','nature'],
-  'src/wolf.js':['animal'],
-  'src/fern-rock.js':['nature'],'src/water.js':['nature'],
-  'src/camp.js':['camp'],'src/canvas.js':['camp'],'library/kaykit/load.js':['camp'],
-  'src/cloud.js':['sky'],
-  'src/shrine-kit.js':['shrine'],'src/shrine-stone.js':['shrine']
+  'src/environment/grassland.js':['plant'],'src/environment/understory.js':['plant','nature'],
+  'library/models/wolf.js':['animal'],
+  'src/environment/fern-rock.js':['nature'],'src/environment/water.js':['nature'],
+  'library/models/camp.js':['camp'],'library/models/canvas.js':['camp'],'library/kaykit/load.js':['camp'],
+  'src/environment/cloud.js':['sky'],
+  'library/models/shrine-kit.js':['shrine'],'library/models/shrine-stone.js':['shrine']
  }
  for(const id of categories){
   const chunks=filesFor('library/builders/'+id+'.js')
   for(const chunk of chunks)for(const input of Object.keys(outputs[chunk].inputs)){
+   if(input.startsWith('src/scenes/'))throw Error('asset category '+id+' loads scene '+input)
    const allowed=categoryOwners[input]
    if(allowed&&!allowed.includes(id))throw Error('asset category '+id+' unexpectedly imports '+input)
    for(const other of categories){
@@ -155,7 +169,7 @@ export async function buildWeb(){
  // Shared scene loader module (reused by scene.html and every scenes/<id>.html)
  const loaderBuild=await build({
   ...options,
-  entryPoints:{'scene-loader':'src/web-loader.js'},
+  entryPoints:{'scene-loader':'src/core/web-loader.js'},
   define:{__SCENE_FILES__:JSON.stringify(registry)},
   outdir:dir,
   write:true,

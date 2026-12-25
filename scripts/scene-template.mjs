@@ -10,7 +10,7 @@ export function renderSceneHTML({preset='',season='',transparent=false,styleHref
    ?`<link rel="stylesheet" href="${styleHref}">`
    :`<style>\n${readFileSync('src/ui/scene.css','utf8')}\n</style>`
  )
- return readFileSync('src/page.html','utf8')
+ return readFileSync('src/ui/page.html','utf8')
   .replace('<!--style-->',()=>head)
   .replace('<body>',attrs.length?`<body ${attrs.join(' ')}>`:'<body>')
   .replace('<!--app-->',()=>appScript)

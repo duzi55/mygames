@@ -1,5 +1,6 @@
-import {assemble} from './assemble.js'
-export {disposeObject,boundsOf} from './assemble.js'
+import {assemble} from '../src/core/assemble.js'
+export {disposeObject} from '../src/core/resources.js'
+export {boundsOf} from '../src/core/assemble.js'
 import {audioAsset} from './music.js'
 import {byId} from './catalog.js'
 
@@ -14,14 +15,12 @@ const loaders={
  sky:()=>import('./builders/sky.js'),
  shrine:()=>import('./builders/shrine.js')
 }
-const cache=new Map()
 function loadCategory(category){
- if(!cache.has(category)){
-  const loader=loaders[category]
-  if(!loader)throw Error('未知素材分类 '+category)
-  cache.set(category,loader())
- }
- return cache.get(category)
+ const loader=loaders[category]
+ if(!loader)throw Error('未知素材分类 '+category)
+ // Let native import() deduplicate successful loads. Never retain a rejected
+ // promise for the lifetime of the gallery.
+ return loader()
 }
 
 // One invocation owns one Three group. Coordinates are centred on its base.

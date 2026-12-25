@@ -7,8 +7,8 @@ import {readFileSync,existsSync} from 'node:fs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 
-const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',contents:
- readFileSync('src/main.js','utf8')+`
+const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src/core',contents:
+ readFileSync('src/core/main.js','utf8')+`
   renderer.render=(world,eye)=>{
    if(world===scene)window.pose=[...eye.position,...eye.quaternion]
   }
@@ -18,6 +18,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||(exi
  args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
 try{
  const page=await browser.newPage({viewport:{width:900,height:540},hasTouch:true,offline:true})
+ page.setDefaultTimeout(120000)
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.setContent(renderSceneHTML({preset:'giants'}))

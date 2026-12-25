@@ -10,9 +10,9 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const bench=process.argv.includes('--bench'),foliage=process.argv.includes('--foliage')
 const folder=process.env.SHRINE_SHOTS
 if(folder)mkdirSync(folder,{recursive:true})
-const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src',contents:
- readFileSync('src/main.js','utf8')+`
- import {setSunDirection} from '../presets/风格化的树/light.js'
+const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src/core',contents:
+ readFileSync('src/core/main.js','utf8')+`
+ import {setSunDirection} from '../lighting/light.js'
  const draw=renderer.render.bind(renderer),passes=[]
  renderer.render=(world,eye)=>{
   const target=renderer.getRenderTarget()
