@@ -49,7 +49,22 @@ export function sunHandle(parent,request,compact=false){
    <span style="left:50%;top:50%">顶光</span>
   </div>
   <output></output><button type="button" class="reset-light">${compact?'复位光照':'跟随时间'} ↺</button>`
+ field.hidden=true
  parent.append(field)
+ if(compact){
+  const toggle=document.createElement('button')
+  toggle.type='button'
+  toggle.className='light-toggle'
+  toggle.title='手动打光'
+  function show(open){
+   field.hidden=!open
+   toggle.textContent=open?'完成':'打光'
+   toggle.setAttribute('aria-pressed',String(open))
+  }
+  toggle.onclick=()=>show(field.hidden)
+  parent.querySelector('.controls').append(toggle)
+  show(false)
+ }
  const orb=field.querySelector('.orb'),line=field.querySelector('line'),info=field.querySelector('output')
  let yaw=0,u=0,v=0,pointer=null,dx=0,dy=0
  function sync(angle=yaw){

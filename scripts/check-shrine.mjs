@@ -77,6 +77,7 @@ try{
   await page.waitForTimeout(5000)
   // Hold the real handle to exercise interactive LOD. Drive its light
   // direction deterministically with the same coordinates for each run.
+  await page.evaluate(()=>{document.querySelector('#weatherToggle').click();document.querySelector('#editLight').click()})
   const orb=await page.locator('.sun-field .orb').boundingBox()
   await page.mouse.move(orb.x+orb.width/2,orb.y+orb.height/2)
   await page.mouse.down()

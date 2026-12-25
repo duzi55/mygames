@@ -16,8 +16,8 @@ svg{display:block;fill:none;stroke-linecap:round;stroke-linejoin:round}
 canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;outline:none;touch-action:none}
 canvas:active{cursor:grabbing}
 body.macro canvas{cursor:crosshair}body.macro canvas:active{cursor:grabbing}
-.brand,.weather,.camera,.tools,footer{position:fixed;display:flex;align-items:center}
-.brand,.weather{top:max(4.6vh,env(safe-area-inset-top),18px)}
+.brand,.camera,.tools,footer{position:fixed;display:flex;align-items:center}
+.brand{top:max(4.6vh,env(safe-area-inset-top),18px)}
 .brand,.camera{left:var(--pad)}
 .brand{gap:12px}.brand>svg{width:57px;height:55px}
 .title{position:relative}
@@ -25,9 +25,7 @@ h1{font:700 26px/1.32 var(--serif);letter-spacing:.15em;margin:0}
 small{display:block;font:10px Georgia,serif;letter-spacing:.2em;margin-top:6px}
 h1:after{content:"";display:inline-block;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);width:.25em;height:.25em;vertical-align:middle;margin:-.2em 0 0 .3em}
 select{inset:0;position:absolute;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
-.weather,.tools{right:var(--pad)}
-.weather{gap:11px;color:#526b5d;padding-top:10px;font-size:13px;letter-spacing:.09em}
-.weather output{font-size:12px;min-width:34px;font-variant-numeric:tabular-nums}
+.tools{right:var(--pad)}
 .camera b{font:600 16px var(--serif);letter-spacing:.12em}
 #wind{width:124px;height:19px;margin:0 4px 0 0}
 input[type=range]{appearance:none;background:transparent;accent-color:#456247;touch-action:none}
@@ -57,22 +55,22 @@ footer svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.6}
 #message{position:absolute;top:46%;left:15%;right:15%;text-align:center;background:white}
 #focusMark{pointer-events:none;position:fixed;transform:translate(-50%,-50%);width:48px;height:48px;stroke:white;stroke-width:2;opacity:0;filter:drop-shadow(0 1px 3px #364f42)}
 body.clean .interface{display:none}
-.brand,.tools,.camera,.weather{filter:drop-shadow(0 1px 2px #fff9)}
-body.closeup .brand,body.closeup .tools,body.closeup .camera,body.closeup .weather{background:#fffffff2;box-shadow:0 0 0 7px #fffffff2;border-radius:14px}
+.brand,.tools,.camera{filter:drop-shadow(0 1px 2px #fff9)}
+body.closeup .brand,body.closeup .tools,body.closeup .camera{background:#fffffff2;box-shadow:0 0 0 7px #fffffff2;border-radius:14px}
 body:not(.woodland) footer .extra{display:none}
 @media(max-width:1080px){footer .extra,footer i.extra{display:none}}
 @media(max-width:860px){footer{display:none}.tools{gap:10px}.tools #spin span{display:none}}
 @media(max-width:650px),(max-height:550px){
  body{--pad:18px;--bottom:max(16px,env(safe-area-inset-bottom))}
  .brand{gap:6px}.brand>svg{width:37px;height:41px}h1{font-size:19px;letter-spacing:.1em}small{font-size:7px;margin-top:4px}
- .weather{gap:7px;font-size:12px}.weather output{font-size:11px;min-width:25px}#wind{width:76px;margin:0}
+ #wind{width:76px;margin:0}
  .camera,.tools{height:44px}.tools{gap:6px}.tools i{display:none}
  .tools #spin span{display:none}.tools svg{width:21px;height:21px}
  .camera b{font-size:14px}#lens{gap:5px}#lens svg{width:42px;height:39px}
- .brand,.weather{top:max(20px,env(safe-area-inset-top))}
+ .brand{top:max(20px,env(safe-area-inset-top))}
 }
 @media(max-width:650px) and (min-height:620px){footer{display:flex;bottom:calc(var(--bottom) + 82px);font-size:11px}footer span:nth-of-type(2),footer i:nth-of-type(2),footer i:last-of-type{display:none}}
-@media(max-height:550px){.camera,.tools{bottom:8px}.brand,.weather{top:12px}footer{display:none}}
+@media(max-height:550px){.camera,.tools{bottom:8px}.brand{top:12px}footer{display:none}}
 @media(max-width:350px){body{--pad:11px}.brand>svg{width:29px}h1{font-size:16px}small{letter-spacing:.11em}#wind{width:56px}}
 #species{position:fixed;transform:translate(-50%,-100%);text-align:center;pointer-events:none;color:#324c40;padding:10px 16px;border-radius:14px;background:#fffdf3f5;box-shadow:0 4px 18px #2f241328;white-space:nowrap}
 #species b{font:700 17px var(--serif);letter-spacing:.1em}
@@ -82,7 +80,7 @@ body:not(.woodland) footer .extra{display:none}
 #walk,.stroll{display:none}
 body.woodland:not(.walking) #walk{display:flex;position:fixed;bottom:var(--bottom);height:56px;left:50%;transform:translateX(-50%);font:600 16px var(--serif);letter-spacing:.12em;white-space:nowrap}
 #walk svg{width:42px;height:42px}
-body.woodland footer,body.walking .brand,body.walking .tools,body.walking .camera,body.walking .weather,body:has(#panel:not([hidden])) #walk{display:none!important}
+body.woodland footer,body.walking .brand,body.walking .tools,body.walking .camera,body:has(#panel:not([hidden])) #walk{display:none!important}
 body.closeup #walk{background:#fffffff2;box-shadow:0 0 0 6px #fffffff2;border-radius:14px}
 body.walking .stroll{position:fixed;display:flex;align-items:center;gap:13px;bottom:var(--bottom);left:50%;transform:translateX(-50%);background:#fffdf3ef;border-radius:32px;box-shadow:0 4px 21px #202e2740;backdrop-filter:blur(10px);padding:6px 21px 6px 14px}
 .stroll svg{width:22px;height:22px;stroke-width:1.85;stroke:currentColor}
@@ -98,29 +96,33 @@ body.walking .stroll{position:fixed;display:flex;align-items:center;gap:13px;bot
 }
 @media(max-height:550px) and (min-width:540px){body.woodland:not(.walking) #walk{bottom:8px}}
 
-#day{display:none;position:fixed;right:var(--pad);top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 38px);align-items:center;gap:9px;color:#546d60;font-size:12px;font-variant-numeric:tabular-nums}
-#day:not([hidden]){display:flex}
-#day svg{stroke:currentColor;stroke-width:1.7;width:20px;height:20px}
-#hour{width:106px;margin:0;height:25px}
+#atmosphere{position:fixed;top:max(4.6vh,env(safe-area-inset-top),18px);right:var(--pad);z-index:6;color:#355646;font-size:13px;font-variant-numeric:tabular-nums}
+#atmosphere [hidden]{display:none}
+#weatherToggle,#finishLight,#weatherPanel{border-radius:22px;background:#fffef9ed;box-shadow:0 0 0 1px #66562616,0 3px 12px #2034230c}
+#weatherToggle,#finishLight{padding:0 13px;height:38px;gap:6px}
+#atmosphere svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7}
+#atmosphere .chevron,#editLight svg{width:14px;height:14px}
+#clockLabel{display:flex;gap:7px;align-items:center}
+#weatherToggle[aria-expanded=true] .chevron{transform:rotate(180deg)}
+#sun{color:#bd742f}
+#weatherPanel{position:absolute;right:0;top:calc(100% + 9px);border-radius:17px;width:232px;padding:10px 16px;backdrop-filter:blur(10px)}
+#day,.wind-row,#editLight{display:flex;align-items:center;justify-content:space-between;min-height:38px;white-space:nowrap}
+#atmosphere input{height:22px;width:110px;margin:0 8px}
 #hour::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,#5d7492,#c89384 24%,#f7ca83 32%,#ffe4a6 50%,#e5a165 70%,#826e86 82%,#475577)}
 #hour::-webkit-slider-thumb{background:#587366}
-#time{min-width:32px}
-#cycle{justify-content:center;min-width:24px;height:31px}
-#sun{color:#c17b33}
-.walking #day,.following #day,.closeup #day{background:#fffdf2ef;border-radius:30px;padding:2px 12px}
-.walking #day,.following #day{top:max(22px,env(safe-area-inset-top))}
-@media(max-width:650px),(max-height:550px){
- #day{top:58px;gap:5px}
- #hour{width:76px}
- #day svg{width:16px;height:16px}
-}
+#cycle,.wind-row output{width:36px;text-align:center;justify-content:center;font-size:12px}
+#cycle{height:34px}
+#editLight{width:100%;margin-top:4px;border-top:1px solid #d6dace;color:#935425}
+.walking #editLight,.following #editLight{display:none}
+@media(max-width:650px),(max-height:550px){#atmosphere{top:max(16px,env(safe-area-inset-top))}}
+
 
 .outings,.wolfUI{display:none}
 .woodland:not(.walking):not(.following) .outings{position:fixed;bottom:var(--bottom);display:flex;align-items:center;left:50%;transform:translateX(-50%);gap:19px}
 .outings i{width:1px;height:17px;background:#cbd2c8}
 body.woodland:not(.walking) .outings #walk,.outings #wolf{position:static;transform:none;font:600 16px var(--serif);letter-spacing:.1em;white-space:nowrap;height:56px}
 .outings #wolf svg{width:39px;height:39px}
-body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.following .camera,.following .tools{display:none!important}
+body:has(#panel:not([hidden])) .outings,.following .brand,.following .camera,.following .tools{display:none!important}
 .closeup .outings{background:#ffffffed;box-shadow:0 0 0 6px #ffffffed;border-radius:16px}
 .closeup .outings #walk{background:none;box-shadow:none}
 .following .wolfUI{display:block}
@@ -144,17 +146,17 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
 @media(max-height:550px) and (min-width:620px){.woodland:not(.walking):not(.following) .outings{bottom:7px}}
 #approach,.atGate footer{display:none}
 .atGate #approach{display:block;position:fixed;bottom:calc(var(--bottom) + 8px);left:50%;transform:translateX(-50%);font:600 16px var(--serif);letter-spacing:.13em;white-space:nowrap;border-radius:20px;padding:10px 16px;background:#ffffffed}
-.atGate:has(#approach[aria-pressed=true]) :is(.brand,.weather,.tools,.camera),.atGate.closeup :is(.brand,.weather,.tools,.camera){background:#fffef7ec;border-radius:16px;box-shadow:0 0 0 6px #fffef7ec}
+.atGate:has(#approach[aria-pressed=true]) :is(.brand,.tools,.camera),.atGate.closeup :is(.brand,.tools,.camera){background:#fffef7ec;border-radius:16px;box-shadow:0 0 0 6px #fffef7ec}
 @media(min-aspect-ratio: 6/5){
  .atGate #approach{left:var(--pad);bottom:calc(var(--bottom) + 68px);transform:none;padding:9px}
 }
 @media(max-width:560px){
  .atGate #approach{font-size:14px;padding:10px}
  .atGate .tools{gap:5px}
- .atGate #lens b,.atGate .weather span{display:none}
+ .atGate #lens b{display:none}
 }
 @media(max-width:375px){.atGate #approach{bottom:calc(var(--bottom) + 58px)}}
-#seasons{display:none;position:fixed;right:var(--pad);top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 78px);padding:4px;gap:2px;z-index:3;border-radius:28px;background:#fffef9f5;box-shadow:0 0 0 1px #473c2119,0 3px 12px #1b261612}
+#seasons{display:none;position:fixed;right:var(--pad);top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 52px);padding:4px;gap:2px;z-index:3;border-radius:28px;background:#fffef9f5;box-shadow:0 0 0 1px #473c2119,0 3px 12px #1b261612}
 .atGate #seasons{display:flex}
 #seasons label{position:relative;cursor:pointer}
 #seasons input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%}
@@ -163,20 +165,20 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
 #seasons input:checked+span{background:var(--tint);color:white}
 #seasons input:focus-visible+span{outline:2px solid var(--tint);outline-offset:2px}
 @media(max-width:650px),(max-height:550px){
- #seasons{top:calc(max(20px,env(safe-area-inset-top)) + 70px)}
+ #seasons{top:calc(max(16px,env(safe-area-inset-top)) + 50px)}
  #seasons span{height:33px;width:33px;font-size:15px}
 }
 #player,#hideUI,#tracks{background:#fffef9f5;border-radius:22px;box-shadow:0 0 0 1px #473c2119,0 3px 12px #1b261612}
 #player,#hideUI{position:fixed;z-index:5}
 #hideUI{right:var(--pad);bottom:calc(var(--bottom) + 72px);padding:12px 16px;letter-spacing:.06em}
-#player{left:var(--pad);top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 78px);display:grid;grid-template-columns:46px 1fr auto;align-items:center;column-gap:10px;width:274px;padding:9px 13px 9px 10px;border-radius:34px}
+#player{left:var(--pad);top:calc(max(4.6vh,env(safe-area-inset-top),18px) + 78px);display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;width:274px;padding:9px 13px 9px 10px;border-radius:34px}
 #player svg,#hideUI svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7}
-#player .record{grid-row:span 2;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#fffae9 0 5%,#e68b40 6% 26%,transparent 27%),repeating-radial-gradient(circle,#27493f 0 2px,#416254 2px 3px);box-shadow:inset 2px 2px 5px #192e2970}
+#player .record{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#fffae9 0 5%,#e68b40 6% 26%,transparent 27%),repeating-radial-gradient(circle,#27493f 0 2px,#416254 2px 3px);box-shadow:inset 2px 2px 5px #192e2970}
 .record::before{content:'';display:block;height:100%;border-radius:50%;background:conic-gradient(transparent,#fff4 18%,transparent 25% 60%,#fff3 70%,transparent 80%);animation:turnRecord 6s linear infinite paused}
 .playing .record::before{animation-play-state:running}
 @keyframes turnRecord{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.record::before{animation:none}}
-#music{gap:4px;font:600 15px var(--serif);white-space:nowrap}
+#music{gap:6px;font:600 15px var(--serif);white-space:nowrap}
 #music svg{width:15px;height:15px}
 #music[aria-expanded=true] svg{transform:rotate(180deg)}
 .transport,.musicLine{display:flex;align-items:center;justify-content:space-between}
@@ -185,7 +187,7 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
 #playMusic:hover{background:#b65e24}
 #player .transport svg{fill:currentColor;stroke:none;width:17px;height:17px}
 .playing .startSong,#player:not(.playing) .stopSong{display:none}
-.musicLine{grid-column:2/-1;gap:8px;font:11px system-ui;color:#667868;font-variant-numeric:tabular-nums}
+.musicLine{grid-column:1/-1;gap:8px;font:11px system-ui;color:#667868;font-variant-numeric:tabular-nums}
 #seekMusic{flex:1;width:0;min-width:0;height:16px;margin:0}
 #seekMusic::-webkit-slider-thumb{width:8px;height:8px;margin-top:-2.5px}
 #tracks{position:absolute;top:calc(100% + 9px);left:0;width:218px;padding:8px 15px 14px;border-radius:16px}
@@ -199,7 +201,7 @@ body:has(#panel:not([hidden])) .outings,.following .brand,.following .weather,.f
 body.clean #focusMark{display:none}
 body.clean #view{cursor:none!important}
 @media(max-width:650px),(max-height:550px){
- #player{top:calc(max(20px,env(safe-area-inset-top)) + 70px);width:142px;padding:6px 10px;border-radius:17px;grid-template-columns:28px 1fr;gap:0 7px}
+ #player{top:calc(max(20px,env(safe-area-inset-top)) + 70px);width:142px;padding:6px 10px;border-radius:17px;grid-template-columns:1fr;gap:0 7px}
  #player .record{width:28px;height:28px;grid-row:auto}
  #music{font-size:13px}
  .transport,.musicLine{grid-column:1/-1}
@@ -211,6 +213,17 @@ body.clean #view{cursor:none!important}
 @media(max-width:370px){#player{width:122px;padding:6px 8px}#music{font-size:12px}}
 @media(max-height:550px){#player{top:64px}#tracks{top:-48px;left:calc(100% + 6px)}#hideUI{bottom:62px}}
 @media(max-width:420px) and (max-height:550px){#tracks{left:0;top:100%}}
+#player:has(#tracks[hidden]){display:flex;width:auto;padding:4px 6px;gap:6px;border-radius:24px;box-shadow:0 0 0 1px #66562616}
+#player:has(#tracks[hidden]) :is(.musicLine,#prevMusic,#nextMusic,#songTitle,#music svg){display:none}
+#player:has(#tracks[hidden]) .transport{margin:0}
+#player:has(#tracks[hidden]) #playMusic{color:#345845;background:transparent}
+#player:has(#tracks[hidden]) #music{width:32px;height:32px;justify-content:center}
+#hideUI{padding:10px;box-shadow:0 0 0 1px #66562616}
+#hideUI span{display:none}
+body:has(#finishLight:not([hidden])) :is(#player,#seasons,#hideUI,footer,.camera,.tools,.outings,#approach,.brand){visibility:hidden}
+body:has(#weatherPanel:not([hidden])) #seasons{visibility:hidden}
+@media(max-width:650px){#player{top:max(66px,calc(env(safe-area-inset-top) + 50px))}}
+@media(max-height:550px){#player{top:62px}}
 </style>
 </head>
 <body>
@@ -221,8 +234,7 @@ body.clean #view{cursor:none!important}
 <div class="interface">
 <button id="hideUI" title="隐藏界面 · 轻点画面或按 H 恢复" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4"/><circle cx="12" cy="12" r="4"/></svg><span>隐藏界面</span></button>
 <section id="player" aria-label="场景音乐播放器">
-<div class="record" aria-hidden="true"></div>
-<button id="music" title="选曲与音量" aria-expanded="false" aria-controls="tracks"><span id="songTitle"></span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
+<button id="music" aria-label="展开音乐播放器" title="选曲与音量" aria-expanded="false" aria-controls="tracks"><span class="record" aria-hidden="true"></span><span id="songTitle"></span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
 <div class="transport">
 <button id="prevMusic" aria-label="上一曲"><svg viewBox="0 0 20 20"><path d="M3 4h2v12H3zm13 0L6 10l10 6z"/></svg></button>
 <button id="playMusic" aria-label="播放音乐"><svg viewBox="0 0 20 20"><path class="startSong" d="M6 3v14l11-7z"/><path class="stopSong" d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg></button>
@@ -248,23 +260,32 @@ body.clean #view{cursor:none!important}
 <div class="title"><h1 id="name">溪畔营地</h1><small id="sub">CREEKSIDE CAMP</small>
 <select aria-label="选择场景" id="mode"><option value="forest">秋日森径</option><option value="camp">溪畔营地</option><option value="trees">风格化的树</option><option value="meadow">溪石与草</option><option value="shrine">四季山门</option></select></div>
 </header>
-<label class="weather">风力
-<input id="wind" type="range" min="0" max="100" value="30" aria-label="风力">
-<output id="strength" for="wind">30%</output>
-</label>
 <div id="seasons" role="radiogroup" aria-label="山门季节">
 <label style="--tint:#a14c63"><input type="radio" name="season" value="spring"><span>春</span></label>
 <label style="--tint:#346451"><input type="radio" name="season" value="summer"><span>夏</span></label>
 <label style="--tint:#a34f22"><input type="radio" name="season" value="autumn" checked><span>秋</span></label>
 <label style="--tint:#466883"><input type="radio" name="season" value="winter"><span>冬</span></label>
 </div>
-<div id="day">
-<svg id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+<div id="atmosphere">
+<button id="weatherToggle" aria-expanded="false" aria-controls="weatherPanel" title="时间、风力和打光">
+<span id="clockLabel"><svg id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
 <svg id="moon" viewBox="0 0 24 24"><path d="M20 16A10 10 0 0 1 9 3a9.6 9.6 0 1 0 11 13Z"/></svg>
-<input id="hour" type="range" min="0" max="1439" value="540" aria-label="场景时间">
 <output id="time" for="hour">09:00</output>
+</span><span id="windLabel" hidden>风力</span>
+<svg class="chevron" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
+<button id="finishLight" hidden>完成打光</button>
+<div id="weatherPanel" hidden>
+<div id="day">
+时间
+<input id="hour" type="range" min="0" max="1439" value="540" aria-label="场景时间">
 <button id="cycle" aria-label="自动昼夜" title="自动昼夜 · 180 秒一天" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 7l8 5-8 5Z"/></svg></button>
 </div>
+<label class="wind-row">风力
+<input id="wind" type="range" min="0" max="100" value="30" aria-label="风力">
+<output id="strength" for="wind">30%</output>
+</label>
+<button id="editLight" aria-controls="sceneSun">手动打光 <svg viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg></button>
+</div></div>
 <div class="camera">
 <button id="lens" title="切换微缩移轴镜头" aria-pressed="false">
 <svg viewBox="0 0 62 52" aria-hidden="true">

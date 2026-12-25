@@ -1,3 +1,4 @@
+import {visit,viewed,captions} from '../views.js'
 import {loadingScreen} from './loading.js'
 import {assets,byId,categories,fields,recipe} from '../catalog.js'
 import {scenes,sceneById} from '../scenes.js'
@@ -50,7 +51,7 @@ function header(){
  const n=mode==='scenes',f=mode==='saved'
  $('h1').textContent=f?'我的收藏':n?'微缩场景集':'自然素材库'
  $('#eyebrow').textContent=f?'FAVORITES':n?'SCENE COLLECTION':'ASSET LIBRARY'
- $('#stats').innerHTML=f?`${assets.filter(a=>liked.has(a.id)).length} 件素材<i></i>${scenes.filter(a=>liked.has(a.id)).length} 个场景`:n?`${scenes.length} 个场景<i></i>实时三维漫游`:`${assets.length} 件素材<i></i>${Object.keys(categories).length} 个分类`
+ $('#stats').innerHTML=f?`${assets.filter(a=>liked.has(a.id)).length} 件素材<i></i>${scenes.filter(a=>liked.has(a.id)).length} 个场景`:n?`${scenes.length} 个场景<i></i><span data-views="site">实时三维漫游</span>`:`${assets.length} 件素材<i></i>${Object.keys(categories).length} 个分类`
  document.title='林间集 · '+$('h1').textContent
 }
 function side(){
@@ -66,7 +67,7 @@ function card(a){
  return `<article class="card ${isScene?'landscape':''}">
   <a class="hit" href="${isScene?sceneUrl(a.id):assetUrl(a.id)}">
    <span class="picture"><img loading="lazy" decoding="async" alt="${a.name}" src="${images[a.id]||images.placeholder}" draggable="false">${a.license?'<span class="mark">CC0</span>':''}</span>
-   <span class="caption" data-group="${isScene?'':categories[a.category]+'  /  '+a.group}"><strong>${a.name}</strong><small>${a.en}</small>${isScene?'<p>'+a.note+'</p>':''}</span>
+   <span class="caption" data-group="${isScene?'':categories[a.category]+'  /  '+a.group}"><strong>${a.name}${isScene?'<span class="view-count" data-views="scene-'+a.id+'"></span>':''}</strong><small>${a.en}</small>${isScene?'<p>'+a.note+'</p>':''}</span>
   </a>
   ${heart(a.id)}
   ${isScene?`<button class="related" data-cmd="refs:${a.id}">${a.refs.length} 件素材 ${I('right',14)}</button>`:btn('copy:'+a.id,'复制引用 · '+a.id,'copy','ref',17)}
@@ -97,6 +98,7 @@ function render(){
  entries.className=(onlyScenes?'onlyScenes ':'')+layout
  const fav=mode==='saved'&&!searching
  entries.innerHTML=list.map(card).join('')||`<div class="empty">${I(fav?'heart':'search',32)}<h3>${fav?'还没有收藏':'没有匹配的素材或场景'}</h3>${fav?'点击卡片上的心形图标，收藏喜欢的素材和场景。':'换个关键词，或者查看全部素材。'}<br><button data-cmd="all">浏览全部素材</button></div>`
+ if(!demo)captions()
 }
 function closeDialogs(){
  world.classList.remove('photo')
@@ -174,6 +176,9 @@ function launch(s,summerLink=false){
  const frame=world.querySelector('iframe')
  const screen=loadingScreen(world,id=>images[id])
  frame.groveLoading=screen
+ if(!demo)frame.groveViewed=id=>{
+  if(frame.isConnected&&Object.hasOwn(sceneById,id))viewed(id)
+ }
  screen.start(s)
  const player=scenePlayer(new Audio())
  frame.grovePlayer=player
@@ -191,7 +196,7 @@ function launch(s,summerLink=false){
   const update=()=>$('.worldbar b').textContent=sceneById[doc.getElementById('mode').value].name
   doc.getElementById('mode')?.addEventListener('change',update)
   frame.contentWindow.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&!doc.body.matches('.walking,.following,.clean')&&doc.getElementById('tracks')?.hidden&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
+   if(e.key==='Escape'&&!doc.body.matches('.walking,.following,.clean')&&doc.getElementById('weatherPanel')?.hidden&&doc.getElementById('finishLight')?.hidden&&doc.getElementById('tracks')?.hidden&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
   },true)
   frame.focus()
  }
@@ -387,3 +392,4 @@ document.addEventListener('keydown',e=>{
 query.oninput=()=>{group='';render()}
 window.addEventListener('hashchange',()=>{if(!localNavigation)route(location.hash)})
 route(current)
+if(!demo)visit()

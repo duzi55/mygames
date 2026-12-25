@@ -30,9 +30,8 @@ const day=sundial(request)
 const seasons=$('seasons')
 const selectMusic=soundtrack()
 function photo(on){
+ day.close()
  document.body.classList.toggle('clean',on)
- $('tracks').hidden=true
- $('music').setAttribute('aria-expanded','false')
  window.dispatchEvent(new Event('grove-ui'))
  if(on)canvas.focus()
  request()
@@ -350,6 +349,7 @@ function distance(){
  return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1
 }
 function follow(on){
+ if(on)day.close()
  if(mode!=='forest'||cloud.held)return
  if(macro)setMacro(false)
  if(walk.active)tour(false)
@@ -364,6 +364,7 @@ $('wolf').onclick=()=>follow(true)
 $('return').onclick=()=>follow(false)
 $('den').onclick=()=>animal.home()
 function tour(on){
+ if(on)day.close()
  if(on&&mode!=='forest'||cloud.held)return
  if(macro)setMacro(false)
  setSpin(false)

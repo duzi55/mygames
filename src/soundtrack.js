@@ -26,8 +26,10 @@ export function soundtrack(){
  }
  function show(open){
   panel.hidden=!open
+  toggle.setAttribute('aria-label',open?'收起音乐播放器':'展开音乐播放器')
   toggle.setAttribute('aria-expanded',String(open))
  }
+ window.addEventListener('grove-ui',()=>show(false))
  toggle.onclick=()=>show(panel.hidden)
  get('closeMusic').onclick=()=>show(false)
  document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!get('player').contains(e.target))show(false)})

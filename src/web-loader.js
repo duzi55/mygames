@@ -1,3 +1,4 @@
+import {visit,viewed} from '../library/views.js'
 import {loadingScreen} from '../library/ui/loading.js'
 
 // The build supplies the static dependency closure of each scene. Importing
@@ -10,7 +11,8 @@ const screen=window.frameElement?.groveLoading||loadingScreen(document.body,id=>
 const select=document.getElementById('mode')
 const ui=document.querySelector('.interface')
 const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-let generation=0
+let generation=0,shown
+if(window===window.top)visit()
 
 async function open(id){
  const token=++generation
@@ -39,6 +41,11 @@ async function open(id){
   if(token!==generation)return
   ui.inert=false
   screen.finish()
+  if(shown!==id){
+   shown=id
+   if(window===window.top)viewed(id)
+   else window.frameElement?.groveViewed?.(id)
+  }
   document.getElementById('view').focus()
  }catch(error){
   if(token!==generation)return

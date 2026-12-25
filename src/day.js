@@ -9,6 +9,35 @@ export function sundial(request){
  const slider=$('hour'),toggle=$('cycle')
  let hour=9,auto=false,active=false
  const solar=sunHandle(document.querySelector('.interface'),request)
+ const trigger=$('weatherToggle'),panel=$('weatherPanel'),finish=$('finishLight')
+ solar.field.id='sceneSun'
+ function menu(open){
+  panel.hidden=!open
+  trigger.setAttribute('aria-expanded',String(open))
+ }
+ function edit(open){
+  menu(false)
+  solar.field.hidden=!open
+  finish.hidden=!open
+  trigger.hidden=open
+ }
+ trigger.onclick=()=>menu(panel.hidden)
+ $('editLight').onclick=()=>{
+  edit(true)
+  solar.field.querySelector('.orb').focus({preventScroll:true})
+ }
+ finish.onclick=()=>{edit(false);trigger.focus()}
+ document.addEventListener('pointerdown',e=>{
+  if(!panel.hidden&&!$('atmosphere').contains(e.target))menu(false)
+ })
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&(!panel.hidden||!finish.hidden)){
+   e.preventDefault()
+   e.stopPropagation()
+   edit(false)
+   trigger.focus()
+  }
+ },true)
  function paint(){
   setHour(hour)
   const minutes=Math.floor(hour*60+1e-7)%1440
@@ -34,10 +63,15 @@ export function sundial(request){
   attach(mode,floorY){
    active=mode!=='meadow';light.enabledForest.value=active?1:0
    $('day').hidden=!active
-   solar.field.hidden=!active
+   $('clockLabel').hidden=!active
+   $('windLabel').hidden=active
+   $('editLight').hidden=!active
+   trigger.title=active?'时间、风力和打光':'风力'
+   edit(false)
    if(active)paint()
    if(mode==='forest')fireflies(floorY)
   },
+  close:()=>edit(false),
   sync:solar.sync,
   get dragging(){return solar.dragging},
   tick(dt){

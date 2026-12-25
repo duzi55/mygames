@@ -3,7 +3,9 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
-const base='https://gallery.invalid/mygames/'
+const base='https://duzi55.github.io/mygames/'
+const counter='https://countapi.mileshilliard.com/api/v1/'
+const hits=[],reads=[]
 const browser=await chromium.launch({
  executablePath:process.env.CHROME_BIN||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
  args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']
@@ -16,6 +18,20 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))})
  await page.route('**/*',route=>{
   const url=route.request().url()
+  // Mock the counter in this offline browser. No test traffic goes to production.
+  if(url.startsWith(counter)){
+   const [op,key]=url.slice(counter.length).split('/')
+   const increment=op==='hit'
+   const req=route.request()
+   assert.equal(req.method(),increment?'POST':'GET')
+   assert.equal(req.headers().referer,undefined)
+   assert.equal(req.headers().cookie,undefined)
+   assert.equal(req.postData(),null)
+   const id=key.replace(/^duzi55-mygames-v1-/,'')
+   ;(increment?hits:reads).push(id)
+   const value=increment?(id==='site'?12345:88):87
+   return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{key,value}})
+  }
   const path=url.slice(base.length).split('?')[0]||'index.html'
   if(!url.startsWith(base)||path.includes('..')||!existsSync('dist/'+path)){
    errors.push('Unexpected request '+url);return route.abort()
@@ -30,6 +46,9 @@ try{
  assert.equal(await page.locator('nav [aria-current]').getAttribute('href'),'#scenes')
  const cards=await page.locator('#entries .hit').evaluateAll(links=>links.map(a=>a.hash.split('/')[1]))
  assert(cards.includes('shrine')&&cards.includes('camp')&&cards.includes('forest'))
+ assert.deepEqual(hits,['site'])
+ assert.deepEqual(reads.sort(),cards.map(id=>'scene-'+id).sort())
+ assert.equal(await page.locator('[data-views="site"]').textContent(),'全站访问 12,345 次')
  let raw=0,gzip=0,code=0
  for(const [path,body] of files){
   assert(!path.endsWith('.mp3')&&!path.startsWith('scene.html'))
@@ -56,6 +75,7 @@ try{
  assert.equal(await page.locator('.gl-label').textContent(),'四季山门')
  assert(Number(await progress.getAttribute('aria-valuenow'))<100)
  if(process.env.LOADING_SHOT)await page.screenshot({path:process.env.LOADING_SHOT})
+ assert.deepEqual(hits,['site'])
  release()
  await progress.waitFor({state:'hidden'})
  assert.equal(await progress.getAttribute('aria-valuenow'),'100')
@@ -67,13 +87,21 @@ try{
  await frame.locator('#music').waitFor()
  await frame.locator('#mode option[value="shrine"]:checked').waitFor({state:'attached'})
  assert.equal(await frame.locator('#mode').inputValue(),'shrine')
- console.log('Scene ready')
+ await page.waitForFunction(()=>document.querySelector('[data-views="scene-shrine"]').textContent==='88 次浏览')
+ assert.deepEqual(hits,['site','scene-shrine'])
+ assert(!await frame.locator('.orb').isVisible())
+ console.log('Scene ready, visits counted once')
  assert(files.has('scene.html'))
  await page.locator('.worldbar [data-cmd=close]').click()
  await page.waitForSelector('#world iframe',{state:'detached'})
  await page.locator('nav [href="#assets/tree"]').click()
  await page.locator('#entries [href="#asset/tree.pine"]').click()
  await page.waitForSelector('#inspect[open] .loading[hidden]',{state:'attached'})
+ assert(!await page.locator('#inspect .orb').isVisible())
+ await page.locator('#inspect .light-toggle').click()
+ assert(await page.locator('#inspect .orb').isVisible())
+ await page.locator('#inspect .light-toggle').click()
+ assert(!await page.locator('#inspect .orb').isVisible())
  await page.locator('#inspect .close').click()
  await page.locator('aside [href="#assets/music"]').click()
  await page.locator('#entries .hit').first().click()
@@ -82,6 +110,32 @@ try{
  await page.locator('#inspect .close').click()
  await page.locator('.brand').click()
  await page.locator('nav [href="#scenes"][aria-current]').waitFor()
+ assert.deepEqual(hits,['site','scene-shrine'])
+ assert.equal(reads.length,cards.length)
+ assert.equal(await page.locator('[data-views="scene-shrine"]').textContent(),'88 次浏览')
  assert.deepEqual(errors,[])
  console.log('Web scene, preview, music and home navigation passed')
+ // A blocked counter must leave the gallery usable. Other deployments
+ // should never even attempt to contact the public service.
+ const fallback=await browser.newPage({viewport:{width:375,height:810}})
+ const preview='https://preview.invalid/mygames/'
+ let blocked=0
+ fallback.on('pageerror',e=>errors.push(e.message))
+ await fallback.route('**/*',route=>{
+  const url=route.request().url()
+  if(url.startsWith(counter)){blocked++;return route.abort()}
+  const root=[base,preview].find(prefix=>url.startsWith(prefix))
+  if(!root)return route.abort()
+  return route.fulfill({path:'dist/'+(url.slice(root.length)||'index.html')})
+ })
+ for(const url of [base,preview]){
+  await fallback.goto(url,{waitUntil:'networkidle'})
+  assert.equal(blocked,cards.length+1)
+  assert.equal(await fallback.locator('[data-views="site"]').textContent(),'实时三维漫游')
+  assert.deepEqual(await fallback.locator('.view-count').allTextContents(),cards.map(()=>''))
+  await fallback.locator('nav [href="#assets/tree"]').click()
+  await fallback.locator('#entries [href="#asset/tree.pine"]').waitFor()
+ }
+ assert.deepEqual(errors,[])
+ console.log('Blocked counters and non-production gallery passed')
 }finally{await browser.close()}
