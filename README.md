@@ -162,6 +162,16 @@ npm run build
 node scripts/check-shrine.mjs
 ```
 
+## 自由视角
+
+六个场景都可以点「自由视角」或按 F 切换。巨木森径保持离地高度，能离开小径穿行。其余场景可朝视线方向飞行。自由镜头不提供树木和建筑碰撞。按 Home 或双击画面可以回到接管时的位置。
+
+- 桌面用 WASD 前后左右移动，拖动鼠标环顾，滚轮前进或后退。按 Q 下降、E 上升，按住 Shift 加速。
+- 触屏用左下摇杆平移，另一指在画面上拖动环顾，按住右侧箭头升降。
+- 按 H 隐藏界面，轻点画面或再按 H 恢复。点「返回原视角」、按 F 或退出取景后按 Esc，恢复先前的漫步、自动旋转或原镜头。
+
+运行 `node scripts/check-flight.mjs` 可验证六个场景的相机变换、自动运镜恢复、双指操作与取景切换。
+
 ## 巨木森径
 
 WebGL 实拍 · [入口竖屏](docs/giants/portrait.jpg) · [入口横屏](docs/giants/landscape.jpg) · [漫步至 51%](docs/giants/bend.jpg)

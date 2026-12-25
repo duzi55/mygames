@@ -196,7 +196,7 @@ function launch(s,summerLink=false){
   const update=()=>$('.worldbar b').textContent=sceneById[doc.getElementById('mode').value].name
   doc.getElementById('mode')?.addEventListener('change',update)
   frame.contentWindow.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&!doc.body.matches('.walking:not(.giants),.following,.clean')&&doc.getElementById('weatherPanel')?.hidden&&doc.getElementById('finishLight')?.hidden&&doc.getElementById('tracks')?.hidden&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
+   if(e.key==='Escape'&&!doc.body.matches('.walking:not(.giants),.following,.clean,.flying')&&doc.getElementById('weatherPanel')?.hidden&&doc.getElementById('finishLight')?.hidden&&doc.getElementById('tracks')?.hidden&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
   },true)
   frame.focus()
  }

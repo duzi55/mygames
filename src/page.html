@@ -226,6 +226,33 @@ body:has(#weatherPanel:not([hidden])) #seasons{visibility:hidden}
 @media(max-height:550px){#player{top:62px}}
 body.giants .stroll i,body.giants #leaveWalk,body.giants #player:has(#tracks),body.giants footer{display:none}
 body.giants #editLight,body.giants .sun-field:not([hidden]){display:flex}
+body.giants.standalone .brand{display:flex!important;padding:9px 15px;background:#fffef9ed;border-radius:24px}
+body.giants.standalone .brand :is(svg,small){display:none}
+body.giants.standalone .brand h1{font-size:15px}
+#freeCamera,.flight button,.flightHint{background:#fffef9f5;box-shadow:0 0 0 1px #66562616,0 2px 9px #172e2714;border-radius:24px;font-size:13px}
+#freeCamera{position:fixed;right:var(--pad);bottom:calc(var(--bottom) + 123px);z-index:4;height:40px;padding:0 13px;gap:6px}
+#freeCamera svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.65}
+.flight{display:none}
+body.flying .flight{display:block}
+body.flying :is(.camera,.tools,.outings,.stroll,.wolfUI,#approach,footer,#panel){display:none!important}
+body.flying #freeCamera{bottom:var(--bottom)}
+body.flying #hideUI{bottom:calc(var(--bottom) + 50px)}
+body.flying #view{cursor:grab}
+body.flying #view:active{cursor:grabbing}
+.flightHint{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--bottom);white-space:nowrap;padding:10px 18px;pointer-events:none}
+#flightPad,.flightLift{display:none}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:720px){
+ #freeCamera{bottom:calc(var(--bottom) + 107px)}
+ #flightPad{position:fixed;bottom:var(--bottom);left:var(--pad);width:104px;height:104px;display:grid;place-items:center;touch-action:none;background:#20342c45;border-radius:50%;border:2px solid #fffef4b0;box-shadow:inset 0 0 0 6px #fffcf11f}
+ #flightPad i{width:35%;height:35%;border-radius:50%;background:#fffdf1ed;box-shadow:0 2px 8px #182e2550;pointer-events:none}
+ .flightHint{display:none}
+ .flightLift{display:flex;gap:10px;position:fixed;bottom:var(--bottom);right:var(--pad)}
+ .flightLift button{touch-action:none;justify-content:center;width:45px;height:45px;font-size:21px}
+ .flightLift button:active{background:#d0ddbc}
+ body.flying #freeCamera{bottom:calc(var(--bottom) + 59px)}
+ body.flying #hideUI{bottom:calc(var(--bottom) + 110px)}
+}
+body:has(#finishLight:not([hidden])) :is(#freeCamera,.flight){visibility:hidden}
 </style>
 </head>
 <body>
@@ -234,6 +261,12 @@ body.giants #editLight,body.giants .sun-field:not([hidden]){display:flex}
 <svg id="focusMark" viewBox="0 0 48 48"><path d="M4 16V6h10m20 0h10v10M4 32v10h10m20 0h10V32"/><circle cx="24" cy="24" r="3"/></svg>
 <audio id="score" preload="none"></audio>
 <div class="interface">
+<button id="freeCamera" aria-pressed="false" title="切换自由视角 · F"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M16.7 6.7 14 14l-7 3 3-7z"/><circle cx="12" cy="12" r=".7"/></svg><span>自由视角</span></button>
+<div class="flight">
+ <div id="flightPad" role="group" aria-label="左侧摇杆移动，拖动画面环顾"><i></i></div>
+ <div class="flightLift"><button data-lift="-1" aria-label="下降">↓</button><button data-lift="1" aria-label="上升">↑</button></div>
+ <div class="flightHint">WASD 移动　·　拖动环顾　·　Q 降 · E 升　·　Shift 加速　·　Home 复位</div>
+</div>
 <button id="hideUI" title="隐藏界面 · 轻点画面或按 H 恢复" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4"/><circle cx="12" cy="12" r="4"/></svg><span>隐藏界面</span></button>
 <section id="player" aria-label="场景音乐播放器">
 <button id="music" aria-label="展开音乐播放器" title="选曲与音量" aria-expanded="false" aria-controls="tracks"><span class="record" aria-hidden="true"></span><span id="songTitle"></span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>

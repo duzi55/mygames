@@ -1,3 +1,4 @@
+import {freeCamera} from './free-camera.js'
 import {plans} from './plans.js'
 import {localLights} from '../library/local-lights.js'
 import {soundtrack} from './soundtrack.js'
@@ -15,6 +16,7 @@ import {clock,wind} from '../presets/风格化的树/wind.js'
 
 const $=id=>document.getElementById(id)
 const canvas=$('view')
+document.body.classList.toggle('standalone',window.top===window)
 const paper=!document.body.hasAttribute('data-transparent')
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 if(!gl){$('message').hidden=false;throw Error('WebGL 2 unavailable')}
@@ -27,9 +29,28 @@ const surfaces=[],bounds=new Map()
 const cloud=cloudControl(canvas,camera,bounds,request)
 let walk={active:false},animal={active:false},identify
 const day=sundial(request)
+const flight=freeCamera(request)
+let shown=null,terrain
+function setFlight(on){
+ if(on&&(!shown||cloud.held))return
+ day.close();panel(false)
+ tap=null;pointers.clear()
+ $('species').hidden=true
+ if(on){
+  animal.stop?.()
+  flight.enter(shown,mode,terrain)
+ }else flight.exit()
+ document.body.classList.toggle('flying',on)
+ $('freeCamera').setAttribute('aria-pressed',String(on))
+ $('freeCamera').querySelector('span').textContent=on?'返回原视角':'自由视角'
+ canvas.focus({preventScroll:true})
+ request()
+}
+$('freeCamera').onclick=()=>setFlight(!flight.active)
 const seasons=$('seasons')
 const selectMusic=soundtrack()
 function photo(on){
+ flight.stop()
  day.close()
  document.body.classList.toggle('clean',on)
  window.dispatchEvent(new Event('grove-ui'))
@@ -54,6 +75,8 @@ function frameGate(on){
  $('approach').setAttribute('aria-pressed',String(on))
 }
 export function loadScene(value,plan=plans[value]){
+ if(flight.active)setFlight(false)
+ shown=null;terrain=plan.floorY
  if(animal.active)follow(false)
  animal.attach?.(false)
  if(walk.active)tour(false)
@@ -179,6 +202,23 @@ function render(now){
  day.tick(paused?0:dt)
  shadows.update()
  cloud.update(elapsed,dt,paused)
+ // Suspend rail progress, spin and follow input while the separate
+ // perspective camera is in use. Keep the world and seasons alive.
+ if(flight.active){
+  const {eye,moving}=flight.update(dt)
+  if(mode==='forest'&&!animal.active)animal.update(paused?0:dt,elapsed,eye)
+  day.sync(eye.rotation.y)
+  const night=(walk.active||animal.active)?light.sky.value.z:0
+  if(paper&&!portrait&&!night)renderer.setClearColor(0xffffff,1)
+  else renderer.setClearColor(0x14233c,night)
+  flow?.(elapsed);lightCamp?.(elapsed,eye);lamps.update()
+  const interacting=moving||day.dragging
+  if(interacting&&delta>.067)slowFrames++
+  for(const m of surfaces)m.geometry=(interacting&&slowFrames>=3&&m.userData.draft)||m.userData.full
+  optics.render(scene,eye,0)
+  if(!paused||changingSeason)request()
+  return
+ }
  const walker=walk.active&&walk.update(dt)
  const followCamera=mode==='forest'&&animal.update(paused?0:dt,elapsed,walker)
  const night=(walk.active||animal.active)?light.sky.value.z:0
@@ -186,6 +226,7 @@ function render(now){
  else renderer.setClearColor(0x14233c,night)
  if(walk.active||animal.active){
   const eye=animal.active?followCamera:walker
+  shown=eye
   if(mode==='giants'){
    day.sync(eye.rotation.y)
    const interacting=walk.moving||day.dragging
@@ -231,6 +272,7 @@ function render(now){
  for(const m of surfaces)m.geometry=(draft&&m.userData.draft)||m.userData.full
  hints.style.opacity=zoom>1.06?'0':'1'
  document.body.classList.toggle('closeup',zoom>1.15)
+ shown=portrait?closeCamera:camera
  if(portrait){
   closeCamera.position.set(-.52+13.35*h*sin(yaw),3.65+13.35*d,13.35*h*cos(yaw))
   closeCamera.lookAt(-.52,3.65,0)
@@ -393,6 +435,7 @@ canvas.onpointerdown=e=>{
  $('species').hidden=true
  if(cloud.held)return
  canvas.setPointerCapture(e.pointerId)
+ if(flight.active){tap=e;flight.start(e);return}
  if(!document.body.classList.contains('clean')&&!animal.active&&!walk.active&&!pointers.size&&cloud.down(e)){
   tap=null;setSpin(false)
   if(paused)$('pause').click()
@@ -403,6 +446,10 @@ canvas.onpointerdown=e=>{
  setSpin(false)
 }
 canvas.onpointermove=e=>{
+ if(flight.active){
+  if(tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>5)tap=null
+  flight.drag(e);return
+ }
  if(!animal.active&&!walk.active&&cloud.move(e))return
  const p=pointers.get(e.pointerId)
  if(!p)return
@@ -434,6 +481,10 @@ canvas.onpointermove=e=>{
  request()
 }
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+ if(flight.active){
+  if(tap&&e.type==='pointerup'&&document.body.classList.contains('clean'))photo(false)
+  flight.end(e);tap=null;return
+ }
  if(cloud.up(e))return
  if(tap&&document.body.classList.contains('clean')&&e.type==='pointerup'){
   photo(false)
@@ -444,11 +495,12 @@ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
  }
  tap=null;pointers.delete(e.pointerId)
 }
-canvas.ondblclick=()=>animal.active?null:walk.active?walk.reset():reset
-canvas.oncontextmenu=e=>{if(mode==='forest'||atGate)e.preventDefault()}
+canvas.ondblclick=()=>flight.active?flight.reset():animal.active?null:walk.active?walk.reset():reset
+canvas.oncontextmenu=e=>{if(flight.active||mode==='forest'||atGate)e.preventDefault()}
 canvas.addEventListener('wheel',e=>{
  e.preventDefault()
  if(cloud.held)return
+ if(flight.active){flight.wheel(e.deltaY*(e.deltaMode?18:1));return}
  if(animal.active){animal.zoom(Math.exp(clamp(e.deltaY,-160,160)*.00165));return}
  if(walk.active){walk.step(-clamp(e.deltaY*(e.deltaMode?18:1),-180,180)*.00027);return}
  const next=clamp(targetZoom*Math.exp(-clamp(e.deltaY*(e.deltaMode?18:1),-180,180)*.00145),.62,mode==='forest'?3.2:2.5)
@@ -464,8 +516,11 @@ canvas.addEventListener('wheel',e=>{
 },{passive:false})
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.body.classList.contains('clean')){e.preventDefault();photo(false);return}
+ if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){setFlight(!flight.active);return}
+ if(e.key==='Escape'&&flight.active){setFlight(false);return}
  if(e.key==='Escape'){panel(false);if(animal.active)follow(false);if(walk.active&&mode!=='giants')tour(false);return}
  if(e.key.toLowerCase()==='h'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)photo(!document.body.classList.contains('clean'))
+ if(flight.active){flight.key(e);return}
  if(animal.active){animal.key(e);if(e.key==='Home')animal.home();return}
  if(walk.active){
   if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)walk.toggle()}
