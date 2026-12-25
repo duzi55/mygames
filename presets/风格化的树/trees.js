@@ -10,9 +10,9 @@ export const autumn=palette('572539 702837 8d302a a73d20 bf491b d25a1f e97823 f5
 export const fir=palette('1c2b31 203337 2b403a 365443 4c6a45 647f48 80994e a4ad5b c4be72 ebda8a')
 const marks=[]
 // Tapered, curved branch segments with intermittent dark lenticels on the birch.
-export function wood(line,birch,n=7){
+export function wood(line,birch,n=7,roughness=.06,finish=null){
  let last,prior,axis=V(0,0,1)
- const bark=birch?birchWood:pineWood
+ const bark=finish||(birch?birchWood:pineWood)
  const stripes=Array.from({length:n},()=>r(-.1,.1))
  for(let i=0;i<line.length;i++){
   const [x,y,z,w]=line[i],p=V(x,y,z)
@@ -23,8 +23,8 @@ export function wood(line,birch,n=7){
   for(let j=0;j<n;j++){
    const a=j*TAU/n
    const normal=axis.clone().multiplyScalar(cos(a)).addScaledVector(side,sin(a))
-   ring.push(p.clone().addScaledVector(normal,w*r(.94,1.06)))
-   const light=.44+stripes[j]+r(-.07,.07)-max(0,y-2)*.065
+   ring.push(p.clone().addScaledVector(normal,w*r(1-roughness,1+roughness)))
+   const light=.44+stripes[j]+r(-.07,.07)-max(0,y-2)*(finish?.005:.065)
    cols.push(woodTone(bark,light,normal))
   }
   if(last)for(let j=0;j<n;j++){

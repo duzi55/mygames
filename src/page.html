@@ -224,6 +224,8 @@ body:has(#finishLight:not([hidden])) :is(#player,#seasons,#hideUI,footer,.camera
 body:has(#weatherPanel:not([hidden])) #seasons{visibility:hidden}
 @media(max-width:650px){#player{top:max(66px,calc(env(safe-area-inset-top) + 50px))}}
 @media(max-height:550px){#player{top:62px}}
+body.giants .stroll i,body.giants #leaveWalk,body.giants #player:has(#tracks),body.giants footer{display:none}
+body.giants #editLight,body.giants .sun-field:not([hidden]){display:flex}
 </style>
 </head>
 <body>
@@ -258,7 +260,7 @@ body:has(#weatherPanel:not([hidden])) #seasons{visibility:hidden}
 <path stroke="#a0b08b" stroke-width="1.8" d="M5 52l18 1m7 1 26-2"/>
 </svg>
 <div class="title"><h1 id="name">溪畔营地</h1><small id="sub">CREEKSIDE CAMP</small>
-<select aria-label="选择场景" id="mode"><option value="forest">秋日森径</option><option value="camp">溪畔营地</option><option value="trees">风格化的树</option><option value="meadow">溪石与草</option><option value="shrine">四季山门</option></select></div>
+<select aria-label="选择场景" id="mode"><option value="giants">巨木森径</option><option value="forest">秋日森径</option><option value="camp">溪畔营地</option><option value="trees">风格化的树</option><option value="meadow">溪石与草</option><option value="shrine">四季山门</option></select></div>
 </header>
 <div id="seasons" role="radiogroup" aria-label="山门季节">
 <label style="--tint:#a14c63"><input type="radio" name="season" value="spring"><span>春</span></label>

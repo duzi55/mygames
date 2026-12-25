@@ -55,7 +55,24 @@ export function shrinePlan(){
  ].map(([id,x,z,params])=>({id,x,z,params}))
  return [...grove,...props,...borders]
 }
+// Local drawing units relative to the centre of the trail. The entry eye is at z=8.87.
+export function giantPlan(){
+ const trees=[
+  [-1.81,-3.48,.36,26,.35,712],[-1.69,-11.45,.263,27,.51,913],
+  [1.55,-8.67,.34,26,.45,122],[2.46,-9.4,.21,24,.49,42],
+  [1.89,.41,.315,22,.26,683],[-2.07,-.35,.285,20,.28,801]
+ ].map(([x,z,girth,stature,skirt,seed])=>({id:'tree.redwood',x,z,params:{girth,stature,skirt,seed,spread:x<0?1.69:2.32}}))
+ return [...trees,
+  {id:'tree.sun-pine',x:1.03,z:-16.55},
+  {id:'tree.mist-fir',x:-.95,z:-26,params:{stature:14.7}},
+  {id:'tree.mist-fir',x:2.25,z:-31,params:{stature:18.3,spread:3,seed:205}},
+  {id:'tree.mist-fir',x:-3.35,z:-27,params:{stature:11,spread:2,seed:384}}
+ ]
+}
 export const scenes=[
+ {id:'giants',name:'巨木森径',en:'Cathedral Pines',silent:true,
+  refs:['tree.redwood','tree.sun-pine','tree.mist-fir','nature.fern-rock','plant.sorrel','tree.spruce','tree.blue-spruce','tree.fir','plant.tuft','plant.fern','plant.rosette','nature.boulder'],
+  note:'在高耸的松杉之间沿径漫步。拖动环顾，滚轮或 W / S 前后移动。'},
  {id:'forest',name:'秋日森径',en:'Autumn Woodland',refs:[...new Set(planting.map(p=>p.id)),'plant.tuft','plant.sorrel','plant.fern','plant.rosette','animal.wolf','sky.cloud'],note:'沿小路漫步，跟随白狼探索昼夜变化的森林。'},
  {id:'camp',name:'溪畔营地',en:'Creekside Camp',refs:[...twins,...meadow,'camp.tent','camp.fire','sky.cloud'],note:'帐篷旁的篝火、树间的灯串与缓流的溪水。'},
  {id:'trees',name:'风格化的树',en:'Birch & Pine',refs:[...twins,'sky.cloud'],note:'旋转观察白桦与青松的枝层、叶色和迎风姿态。'},

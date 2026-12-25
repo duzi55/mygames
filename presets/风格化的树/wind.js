@@ -29,6 +29,9 @@ float windDetail(vec3 world,float size){
  return mix(.22,1.,smoothstep(3.,18.,pixels));
 }
 vec3 treeBend(vec3 p){
+ #ifdef RIGID_BOLE
+  return vec3(0.);
+ #endif
  float h=clamp((p.y-.87)/5.3,0.,1.1);
  float flex=p.x<0.?1.:.77;
  float sway=currentAt(p)*(.042*h+.123*h*h)*flex;

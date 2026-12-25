@@ -1,9 +1,11 @@
+import {fernRock} from '../src/fern-rock.js'
 import {assemble} from './assemble.js'
 export {disposeObject,boundsOf} from './assemble.js'
 import {scenery} from './scenery.js'
 import {audioAsset} from './music.js'
 import {byId} from './catalog.js'
 import {V,r,solids,litSolids} from '../presets/风格化的树/common.js'
+import {highlandTrees} from '../presets/风格化的树/highland.js'
 import {paint} from '../presets/风格化的树/trees.js'
 import {understory} from '../src/understory.js'
 import {meadowGreen,sampleLand} from '../src/land.js'
@@ -34,7 +36,9 @@ function vegetation(id,p){
  else make()
 }
 const builders={
+ highland:(a,params)=>highlandTrees([{id:a.id,params}]),
  ...scenery,
+ rock:(a,p)=>a.id==='nature.fern-rock'?fernRock(p):scenery.rock(a,p),
  plant:(a,p)=>vegetation(a.id,p),
  wolf:(a,p,root)=>{
   const wolf=whiteWolf(p,()=>0)

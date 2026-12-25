@@ -69,7 +69,7 @@ function canopyAtlas(){
   }
  })
 }
-export function forestTrees(ground,rows=grove){
+export function forestTrees(ground,rows=grove,upright=false){
  const grove=rows,modelOnly=rows.length===1
  const fruitSites=[]
  const shoots=[],forks=[]
@@ -125,6 +125,7 @@ export function forestTrees(ground,rows=grove){
  }
  const limb=(path,birch=false,sides=5)=>wood(path.map(([p,w])=>[...p,w]),birch,sides)
  function trunk(t,lean=0){
+  if(upright)return foot.clone().add(V(0,H*t,0))
   return foot.clone().add(V(W*(.047*sin(t*7+phase)*t+lean*t),H*t,W*(.054*sin(t*9)*t+lean*t*.32)))
  }
  function stem(lean,width,birch=false){

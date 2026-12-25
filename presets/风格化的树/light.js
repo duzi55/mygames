@@ -103,6 +103,9 @@ export const lightGLSL=`
   if(leaf>.5)sun=clamp(.55+.43*facing-.20*shade,.04,1.);
   vec3 paint=wash(c,sun,leaf);
   paint*=1.-vec3(.32,.265,.16)*shade*(.35+.65*sky.x);
+  #ifdef MOUNTAIN_MIST
+   if(leaf<.5)paint*=mix(vec3(.84,.92,1.),vec3(1.24,1.17,1.03),sun*sky.x);
+  #endif
   if(pelt.w>.5&&abs(p.y-pelt.y)<.64){
    vec2 d=p.xz-pelt.xz;
    vec2 local=vec2(dot(d,wolfAxis),dot(d,vec2(-wolfAxis.y,wolfAxis.x)));

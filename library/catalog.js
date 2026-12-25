@@ -4,6 +4,9 @@ export const categories = {
  tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气',shrine:'山门建筑',music:'音乐'
 }
 export const fields = {
+ cover:['苔藓覆盖',.12,.92,.01],
+ stature:['树高',6,32,.1,'m'],spread:['冠幅半径',.7,4.8,.01,'m'],
+ girth:['主干半径',.06,.94,.001,'m'],skirt:['起枝高度占比',.18,.65,.01],
  canopy:['树梢高度',8,16,.1,'m'],green:['青绿叶色',0,1,1],
  seed:['生成种子',1,999999,1], height:['树高',1.2,9,.01,'m'], radius:['冠幅半径',.25,2.8,.01,'m'],
  density:['枝叶密度',.45,1.45,.05], fruit:['挂果量',0,72,1,'颗'],
@@ -21,6 +24,11 @@ function tree(key,name,en,group,height,radius,seed,form,extra={}){
  add('tree.'+key,name,en,group,'tree',{height,radius,density:1,...extra,seed,wind:.3},{form})
 }
 const needle='针叶树',ornamental='观赏树'
+for(const [id,name,en,defaults] of [
+ ['redwood','巨杉','Giant Redwood',{stature:26,spread:3.6,girth:.55,skirt:.36,seed:712}],
+ ['sun-pine','金芽松','Sunlit Pine',{stature:9.4,spread:1.84,girth:.112,seed:892}],
+ ['mist-fir','雾蓝冷杉','Mist Fir',{stature:15.7,spread:2.42,girth:.23,seed:96}]
+])add('tree.'+id,name,en,needle,'highland',{...defaults,wind:.3},{source:'presets/风格化的树/highland.js'})
 add('tree.pine','青松','Pine',needle,'signature',{width:1,tall:1,seed:369621,wind:.3},{part:1})
 add('tree.silver-birch','橙叶白桦','Autumn Birch',ornamental,'signature',{width:1,tall:1,seed:369621,wind:.3},{part:0})
 tree('ginkgo','银杏','Ginkgo',ornamental,5.9,1.8,115,'broad')
@@ -41,6 +49,7 @@ for(const [id,name,en,group,count,tone] of [
  ['aster','金色野菊','Golden Aster','野花',19,.62],['lupine','紫花羽扇豆','Lupine','野花',15,.64]
 ]) add('plant.'+id,name,en,group,'plant',{count,tone,seed:461,wind:.3})
 add('animal.wolf','白狼','White Wolf','林地动物','wolf',{tail:1,ears:1,pace:1})
+add('nature.fern-rock','蕨苔岩','Fern & Moss Rock','山石','rock',{cover:.63,seed:232,wind:.3},{source:'src/fern-rock.js'})
 add('nature.boulder','覆苔岩','Mossy Boulder','山石','rock',{width:1,tall:1,seed:92})
 add('nature.shale','溪边碎石','River Stones','山石','rock',{width:1,tall:1,seed:687})
 add('nature.brook','浅溪','Brook','水体','water',{width:1,speed:1})

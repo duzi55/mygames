@@ -29,8 +29,18 @@ export function capture(target,draw){
 export const air={value:0}
 export const depthTint=`
  ${lightGLSL}
+ #ifdef MOUNTAIN_MIST
+ #define aerial(c) forestAir(c,world)
+ vec3 forestAir(vec3 c,vec3 p){
+ #else
  vec3 aerial(vec3 c){
+ #endif
   float z=1./gl_FragCoord.w;
+  #ifdef MOUNTAIN_MIST
+   vec3 haze=mix(vec3(.085,.4,.53),vec3(.55,.79,.82),smoothstep(32.,49.,z));
+   haze=mix(haze,vec3(.98,.91,.66),smoothstep(.08,.5,normalize(p-cameraPosition).y)*.67);
+   return mix(c,mix(vec3(.08,.14,.25),haze,sky.x),smoothstep(18.,45.,z));
+  #endif
   float amount=air*(.235*smoothstep(1.4,10.,z)+.339*smoothstep(6.,19.,z));
   return mix(c,mix(vec3(.18,.28,.41),vec3(.99,.939,.79),sky.x),amount);
  }

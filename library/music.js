@@ -42,9 +42,10 @@ export function scenePlayer(audio){
  function pause(){attempt++;delete audio.dataset.blocked;audio.pause()}
  audio.onplaying=()=>{delete audio.dataset.blocked}
  return {audio,get song(){return song},play,pause,
-  enter(id){
+  enter(id,silent=false){
    if(scene===id)return
    scene=id;key='grove.v1.music.'+id
+   if(silent){pause();return}
    let state=memory.get(key)
    try{state??=JSON.parse(localStorage.getItem(key))}catch{}
    const saved=byId[state?.id]

@@ -188,10 +188,10 @@ function shard(x,y,z,w,h,d,cap,fire,relight){
 
 // Work on a rounded shape, then take broad cuts from selected sides.
 // Keep river contact positions for the current and foam.
-function rock(x,y,z,w,h,d,cap=false,fire=false,relight=false){
+function rock(x,y,z,w,h,d,cap=false,fire=false,relight=false,exposeSurface=false){
  if(w>.176&&!fire)stones.push({x,z,w,d})
  if(!fire&&bank(x,z)<w)streamStones.push({x,z,w,d})
- if(w<.30)return shard(x,y,z,w,h,d,cap,fire,relight)
+ if(w<.30&&!exposeSurface)return shard(x,y,z,w,h,d,cap,fire,relight)
  mineral(true)
  const lon=19,lat=9
  const a=r(0,TAU),lean=r(-.19,.27),skew=r(-.14,.14),sunny=r(-.09,.07)
@@ -234,12 +234,13 @@ function rock(x,y,z,w,h,d,cap=false,fire=false,relight=false){
   last=line
  }
  mineral(false)
- for(let i=0;i<112;i++){
+ for(let i=0;i<(exposeSurface?0:112);i++){
   const {p,col,normal,mossy}=sample(r(0,TAU),r(.045,1.51))
   const width=w*r(.084,.34)
   const brushColor=col.multiplyScalar(r(.87,1.10))
   dab(p.addScaledVector(normal,.005),width,width*r(.26,mossy?.89:.59),r(-.26,.27),brushColor)
  }
+ if(exposeSurface)return sample
 }
 export function stonesForFire(){
  for(let j=0;j<10;j++){

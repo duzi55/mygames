@@ -6,6 +6,7 @@ export function soundtrack(){
  const {audio}=player,toggle=get('music'),panel=get('tracks'),list=get('songChoices')
  const volume=get('loudness'),play=get('playMusic'),seek=get('seekMusic')
  function progress(){
+  if(!player.song)return
   const t=audio.currentTime||0
   seek.value=t/(audio.duration||player.song.seconds)*100
   seek.style.setProperty('--fill',seek.value+'%')
@@ -14,6 +15,7 @@ export function soundtrack(){
  }
  function display(){
   const {song}=player
+  if(!song)return
   const label=audio.paused?'播放音乐':'暂停音乐'
   play.setAttribute('aria-label',label)
   play.title=label
@@ -56,5 +58,5 @@ export function soundtrack(){
  seek.oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*seek.value/100}
  audio.onplay=audio.onpause=display
  audio.ontimeupdate=audio.onloadedmetadata=progress
- return id=>{show(false);player.enter(id);display()}
+ return (id,silent)=>{show(false);player.enter(id,silent);display()}
 }

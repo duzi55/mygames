@@ -14,6 +14,39 @@
     "music": "音乐"
   },
   "parameters": {
+    "cover": {
+      "label": "苔藓覆盖",
+      "min": 0.12,
+      "max": 0.92,
+      "step": 0.01
+    },
+    "stature": {
+      "label": "树高",
+      "min": 6,
+      "max": 32,
+      "step": 0.1,
+      "unit": "m"
+    },
+    "spread": {
+      "label": "冠幅半径",
+      "min": 0.7,
+      "max": 4.8,
+      "step": 0.01,
+      "unit": "m"
+    },
+    "girth": {
+      "label": "主干半径",
+      "min": 0.06,
+      "max": 0.94,
+      "step": 0.001,
+      "unit": "m"
+    },
+    "skirt": {
+      "label": "起枝高度占比",
+      "min": 0.18,
+      "max": 0.65,
+      "step": 0.01
+    },
     "canopy": {
       "label": "树梢高度",
       "min": 8,
@@ -135,6 +168,70 @@
   },
   "assets": [
     {
+      "id": "tree.redwood",
+      "category": "tree",
+      "name": "巨杉",
+      "en": "Giant Redwood",
+      "group": "针叶树",
+      "kind": "highland",
+      "defaults": {
+        "stature": 26,
+        "spread": 3.6,
+        "girth": 0.55,
+        "skirt": 0.36,
+        "seed": 712,
+        "wind": 0.3
+      },
+      "version": 1,
+      "source": "presets/风格化的树/highland.js",
+      "thumbnail": "library/thumbs/tree.redwood.webp",
+      "usedBy": [
+        "giants"
+      ]
+    },
+    {
+      "id": "tree.sun-pine",
+      "category": "tree",
+      "name": "金芽松",
+      "en": "Sunlit Pine",
+      "group": "针叶树",
+      "kind": "highland",
+      "defaults": {
+        "stature": 9.4,
+        "spread": 1.84,
+        "girth": 0.112,
+        "seed": 892,
+        "wind": 0.3
+      },
+      "version": 1,
+      "source": "presets/风格化的树/highland.js",
+      "thumbnail": "library/thumbs/tree.sun-pine.webp",
+      "usedBy": [
+        "giants"
+      ]
+    },
+    {
+      "id": "tree.mist-fir",
+      "category": "tree",
+      "name": "雾蓝冷杉",
+      "en": "Mist Fir",
+      "group": "针叶树",
+      "kind": "highland",
+      "defaults": {
+        "stature": 15.7,
+        "spread": 2.42,
+        "girth": 0.23,
+        "seed": 96,
+        "wind": 0.3
+      },
+      "version": 1,
+      "source": "presets/风格化的树/highland.js",
+      "thumbnail": "library/thumbs/tree.mist-fir.webp",
+      "usedBy": [
+        "giants"
+      ]
+    },
+    {
       "id": "tree.pine",
       "category": "tree",
       "name": "青松",
@@ -217,6 +314,7 @@
       "form": "spire",
       "thumbnail": "library/thumbs/tree.spruce.webp",
       "usedBy": [
+        "giants",
         "forest"
       ]
     },
@@ -260,6 +358,7 @@
       "form": "spire",
       "thumbnail": "library/thumbs/tree.blue-spruce.webp",
       "usedBy": [
+        "giants",
         "forest"
       ]
     },
@@ -343,6 +442,7 @@
       "form": "spire",
       "thumbnail": "library/thumbs/tree.fir.webp",
       "usedBy": [
+        "giants",
         "forest"
       ]
     },
@@ -446,6 +546,7 @@
       "version": 1,
       "thumbnail": "library/thumbs/plant.fern.webp",
       "usedBy": [
+        "giants",
         "forest",
         "shrine"
       ]
@@ -466,6 +567,7 @@
       "version": 1,
       "thumbnail": "library/thumbs/plant.sorrel.webp",
       "usedBy": [
+        "giants",
         "forest"
       ]
     },
@@ -485,6 +587,7 @@
       "version": 1,
       "thumbnail": "library/thumbs/plant.tuft.webp",
       "usedBy": [
+        "giants",
         "forest",
         "shrine"
       ]
@@ -505,6 +608,7 @@
       "version": 1,
       "thumbnail": "library/thumbs/plant.rosette.webp",
       "usedBy": [
+        "giants",
         "forest"
       ]
     },
@@ -569,6 +673,25 @@
       ]
     },
     {
+      "id": "nature.fern-rock",
+      "category": "nature",
+      "name": "蕨苔岩",
+      "en": "Fern & Moss Rock",
+      "group": "山石",
+      "kind": "rock",
+      "defaults": {
+        "cover": 0.63,
+        "seed": 232,
+        "wind": 0.3
+      },
+      "version": 1,
+      "source": "src/fern-rock.js",
+      "thumbnail": "library/thumbs/nature.fern-rock.webp",
+      "usedBy": [
+        "giants"
+      ]
+    },
+    {
       "id": "nature.boulder",
       "category": "nature",
       "name": "覆苔岩",
@@ -583,6 +706,7 @@
       "version": 1,
       "thumbnail": "library/thumbs/nature.boulder.webp",
       "usedBy": [
+        "giants",
         "camp",
         "meadow",
         "shrine"
@@ -951,6 +1075,28 @@
     }
   ],
   "scenes": [
+    {
+      "id": "giants",
+      "name": "巨木森径",
+      "en": "Cathedral Pines",
+      "silent": true,
+      "refs": [
+        "tree.redwood",
+        "tree.sun-pine",
+        "tree.mist-fir",
+        "nature.fern-rock",
+        "plant.sorrel",
+        "tree.spruce",
+        "tree.blue-spruce",
+        "tree.fir",
+        "plant.tuft",
+        "plant.fern",
+        "plant.rosette",
+        "nature.boulder"
+      ],
+      "note": "在高耸的松杉之间沿径漫步。拖动环顾，滚轮或 W / S 前后移动。",
+      "thumbnail": "library/thumbs/giants.webp"
+    },
     {
       "id": "forest",
       "name": "秋日森径",

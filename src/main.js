@@ -59,7 +59,8 @@ export function loadScene(value,plan=plans[value]){
  if(walk.active)tour(false)
  if(macro)setMacro(false)
  mode=value
- selectMusic(mode)
+ selectMusic(mode,sceneById[mode].silent)
+ document.body.classList.toggle('giants',mode==='giants')
  atGate=mode==='shrine'
  frameGate(atGate)
  document.body.classList.toggle('atGate',atGate)
@@ -72,10 +73,10 @@ export function loadScene(value,plan=plans[value]){
  resetSeed()
  const pair=mode==='trees',meadow=mode==='meadow'
  if(mode==='forest'&&!identify){
-  walk=plan.pathCamera(request,camera)
   animal=plan.roam(canvas,request)
   identify=plan.identify
  }
+ if(plan.pathCamera)walk=plan.pathCamera(request,camera)
  const built=plan.build(seasons.querySelector(':checked').value)
  const {brush}=built
  lightCamp=built.animate
@@ -94,6 +95,7 @@ export function loadScene(value,plan=plans[value]){
  })
  for(const mesh of framing){
   if(mesh.userData.fixed)mesh.userData.full=mesh.geometry
+  if(mode==='giants')continue
   const points=mesh.geometry.attributes.anchor||mesh.geometry.attributes.position
   const stride=atGate?1:3
   for(let i=0;i<points.count;i+=stride){
@@ -104,10 +106,10 @@ export function loadScene(value,plan=plans[value]){
    else {box.lo=min(y,box.lo);box.hi=max(y,box.hi)}
   }
  }
- cloud.attach(atGate?null:value,brush)
+ cloud.attach(atGate||mode==='giants'?null:value,brush)
  if(pair)scene.add(paperShadow(8))
  lamps.attach(scene)
- shadows.attach(scene,mode==='forest'?32:atGate?26:16)
+ shadows.attach(scene,built.shadowSpan??(mode==='forest'?32:atGate?26:16))
  day.attach(mode,plan.floorY)
  animal.attach?.(mode==='forest')
  const {name:title,en}=sceneById[mode],sub=en.toUpperCase()
@@ -121,6 +123,10 @@ export function loadScene(value,plan=plans[value]){
  if(atGate)tilt=targetTilt=gateTilt
  yaw=targetYaw=atGate?gateYaw:heading();zoom=targetZoom=1;slowFrames=0
  offset.set(0,0);goalOffset.set(0,0)
+ if(mode==='giants'){
+  canvas.setAttribute('aria-label',title+'。拖动环顾，滚轮或 W / S 沿径移动。')
+  walk.open(true)
+ }
  setSpin(false);resize()
 }
 const offset=new T.Vector2(),goalOffset=new T.Vector2()
@@ -180,7 +186,13 @@ function render(now){
  else renderer.setClearColor(0x14233c,night)
  if(walk.active||animal.active){
   const eye=animal.active?followCamera:walker
-  lightCamp(elapsed,eye)
+  if(mode==='giants'){
+   day.sync(eye.rotation.y)
+   const interacting=walk.moving||day.dragging
+   if(interacting&&delta>.067)slowFrames++
+   for(const m of surfaces)m.geometry=(interacting&&slowFrames>=3&&m.userData.draft)||m.userData.full
+  }
+  lightCamp?.(elapsed,eye)
   optics.render(scene,eye,0)
   if(!paused)request()
   return
@@ -452,12 +464,12 @@ canvas.addEventListener('wheel',e=>{
 },{passive:false})
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.body.classList.contains('clean')){e.preventDefault();photo(false);return}
- if(e.key==='Escape'){panel(false);if(animal.active)follow(false);if(walk.active)tour(false);return}
+ if(e.key==='Escape'){panel(false);if(animal.active)follow(false);if(walk.active&&mode!=='giants')tour(false);return}
  if(e.key.toLowerCase()==='h'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)photo(!document.body.classList.contains('clean'))
  if(animal.active){animal.key(e);if(e.key==='Home')animal.home();return}
  if(walk.active){
   if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)walk.toggle()}
-  if(e.target===$('distance'))return
+  if(e.target===$('distance')&&!(mode==='giants'&&['KeyW','KeyS'].includes(e.code)))return
   if(e.key==='Home')walk.reset()
   if(e.key==='ArrowLeft')walk.look(.12,0)
   if(e.key==='ArrowRight')walk.look(-.12,0)

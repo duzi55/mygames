@@ -182,7 +182,7 @@ function launch(s,summerLink=false){
  screen.start(s)
  const player=scenePlayer(new Audio())
  frame.grovePlayer=player
- player.enter(s.id)
+ player.enter(s.id,s.silent)
  cleanup=()=>player.dispose()
  if(demo)frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
  else frame.src='./scene.html?preset='+encodeURIComponent(s.id)+(summerLink?'&season=summer':'')
@@ -196,7 +196,7 @@ function launch(s,summerLink=false){
   const update=()=>$('.worldbar b').textContent=sceneById[doc.getElementById('mode').value].name
   doc.getElementById('mode')?.addEventListener('change',update)
   frame.contentWindow.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&!doc.body.matches('.walking,.following,.clean')&&doc.getElementById('weatherPanel')?.hidden&&doc.getElementById('finishLight')?.hidden&&doc.getElementById('tracks')?.hidden&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
+   if(e.key==='Escape'&&!doc.body.matches('.walking:not(.giants),.following,.clean')&&doc.getElementById('weatherPanel')?.hidden&&doc.getElementById('finishLight')?.hidden&&doc.getElementById('tracks')?.hidden&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
   },true)
   frame.focus()
  }

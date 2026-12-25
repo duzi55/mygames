@@ -1,26 +1,27 @@
 import * as T from 'three'
 import {air} from '../presets/风格化的树/common.js'
-import {trail,floorY} from './grove.js'
+export function routeCamera(request,overview,trail,floorY,metresPerUnit=1){
+ const immersive=metresPerUnit!==1
 
-// Arc length along the actual painted path, independent of the viewing direction.
-const route=[{z:8.87,s:0}]
-for(let i=1;i<=400;i++){
- const z=8.87-13.57*i/400,prev=route.at(-1)
- route.push({z,s:prev.s+Math.hypot(z-prev.z,trail(z)-trail(prev.z))})
-}
-const length=route.at(-1).s
-function point(t){
- const s=length*T.MathUtils.clamp(t,0,1)
- const i=route.findIndex(p=>p.s>=s)
- const a=route[Math.max(i-1,0)],b=route[i]
- const z=i?T.MathUtils.lerp(a.z,b.z,(s-a.s)/(b.s-a.s)):a.z
- return z
-}
-function eye(z){
- const y=q=>floorY(trail(q),q)
- return (y(z-.32)+2*y(z)+y(z+.32))*.25+1.35
-}
-export function pathCamera(request,overview){
+ // Arc length along the actual painted path, independent of the viewing direction.
+ const route=[{z:8.87,s:0}]
+ for(let i=1;i<=400;i++){
+  const z=8.87-(immersive?18:13.57)*i/400,prev=route.at(-1)
+  route.push({z,s:prev.s+Math.hypot(z-prev.z,trail(z)-trail(prev.z))})
+ }
+ const length=route.at(-1).s
+ function point(t){
+  const s=length*T.MathUtils.clamp(t,0,1)
+  const i=route.findIndex(p=>p.s>=s)
+  const a=route[Math.max(i-1,0)],b=route[i]
+  const z=i?T.MathUtils.lerp(a.z,b.z,(s-a.s)/(b.s-a.s)):a.z
+  return z
+ }
+ function eye(z){
+  const y=q=>floorY(trail(q),q)
+  return (y(z-.32)+2*y(z)+y(z+.32))*.25+(immersive?1.59/metresPerUnit:1.35)
+ }
+
  const cam=new T.PerspectiveCamera(63,1,.055,65)
  const $=id=>document.getElementById(id)
  const bar=$('distance'),button=$('playWalk')
@@ -53,16 +54,16 @@ export function pathCamera(request,overview){
   if(value){
    origin.set(0,0,-22).applyMatrix4(overview.matrixWorld)
    start.copy(overview.quaternion)
-   entry=matchMedia('(prefers-reduced-motion: reduce)').matches?1:0
+   entry=immersive||matchMedia('(prefers-reduced-motion: reduce)').matches?1:0
    progress=angle=pitch=0;reset()
    $('species').hidden=true
   }
-  play(value)
+  play(value&&!immersive)
  }
  function update(dt){
   if(playing&&entry<1)entry=Math.min(1,entry+dt/2.3)
   else if(playing){
-   progress=Math.min(1,progress+dt/28)
+   progress=Math.min(1,progress+dt/(immersive?length*metresPerUnit/1.42:28))
    if(progress>=1)play(false)
   }
   bar.value=Math.round(progress*1000)
@@ -73,14 +74,20 @@ export function pathCamera(request,overview){
   angle+=(goalAngle-angle)*ease;pitch+=(goalPitch-pitch)*ease
   const aspect=innerWidth/innerHeight
   cam.aspect=aspect
-  cam.fov=T.MathUtils.clamp(66/Math.sqrt(aspect/1.54),55,91)
+  cam.fov=immersive?T.MathUtils.clamp(35/Math.sqrt(aspect),34,44):T.MathUtils.clamp(66/Math.sqrt(aspect/1.54),55,91)
 
   // Look through a bend, averaging nearby tangents so turns start gently.
-  const lookZ=z-2.42
+  const lookZ=z-(immersive?6.5:2.42)
   const aimX=(trail(lookZ-.65)+trail(lookZ+.65)+2*trail(lookZ))*.25
-  const heading=Math.atan2(aimX-trail(z),z-lookZ)
+  const heading=Math.atan2(aimX-trail(z),z-lookZ)*(immersive?T.MathUtils.smoothstep(progress,0,.34):1)
   cam.position.set(trail(z),eye(z),z)
-  cam.rotation.set(pitch-.102,-heading+angle,0,'YXZ')
+  // Raise the crop instead of pitching the lens up. Vertical trunks
+  // remain parallel while the path falls in the lower third.
+  if(immersive){
+   const shift=T.MathUtils.clamp(.29-.14*aspect,.075,.21)
+   cam.setViewOffset(innerWidth,innerHeight,0,-innerHeight*shift,innerWidth,innerHeight)
+  }
+  cam.rotation.set(pitch+(immersive?-.10*T.MathUtils.smoothstep(progress,0,.29):-.102),-heading+angle,0,'YXZ')
   // Match the overview scale and orbit centre at take-off, then lower the
   // eye to the trail as the field of view opens up. No background plate.
   air.value=T.MathUtils.smoothstep(entry,.61,1)
@@ -105,5 +112,6 @@ export function pathCamera(request,overview){
  bar.oninput=()=>seek(+bar.value/1000)
  button.onclick=toggle
  $('centerWalk').onclick=reset
- return {open,update,toggle,look,reset,step:dt=>seek(progress+dt),get active(){return active}}
+ return {open,update,toggle,look,reset,step:dt=>seek(progress+dt),get active(){return active},
+  get moving(){return playing||Math.abs(goalAngle-angle)+Math.abs(goalPitch-pitch)>.0001}}
 }

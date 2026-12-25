@@ -45,6 +45,7 @@ const shared=filesFor('src/main.js')
 const registry={shared:shared.map(url),scenes:{}}
 // Check actual bundled dependencies, including indirect imports through helpers.
 const owners={
+ 'src/plans/giants.js':['giants'],'presets/风格化的树/highland.js':['giants'],
  'src/grove.js':['forest'],'src/roam.js':['forest'],'src/wolf.js':['forest'],
  'src/camp.js':['camp'],'src/canvas.js':['camp'],'src/water.js':['camp','meadow'],
  'src/shrine-kit.js':['shrine'],'src/shrine-seasons.js':['shrine'],
