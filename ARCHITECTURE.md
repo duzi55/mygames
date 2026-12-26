@@ -68,7 +68,6 @@ GitHub Pages 发布 `dist/`。日常工作使用短期任务分支，验证、�
 
 登记到场景注册表的场景与素材库预览共用[本机录制组件](docs/recorder.md)。新场景沿用现有入口即可。独立生成器可用 [bindRecorder](src/ui/record-button.js) 绑定按钮，用 [sceneCapture](src/camera/capture.js) 提供相机和光照适配器。[轨迹](src/camera/take.js)与[编码](src/core/record.js)独立于具体模型。
 
-
 ## 田野和山城
 
 [金穗原野](src/scenes/golden-field/index.js) 把路径、生态、天际和村镇组装在一套米制坐标中。路面、麦田根部、树木和相机共用地形三角形上的插值高度。山城的砌体、台阶、占地和通道来自 [hamlet](library/models/hamlet)，通过种植点回调接入[分级植被](src/environment/vegetation.js)。地形按 [田界和草沟](src/scenes/golden-field/country.js) 留出未耕地，地平线网格接续可行走区的边界顶点。
