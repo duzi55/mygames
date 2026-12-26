@@ -16,13 +16,16 @@ async function inspect({scene,field,trail,ground,blocked,camera,Raycaster,Vector
  }
  // Test the actual instance attributes. Identical vertex counts alone
  // would not catch a plant rotating to face the viewer or being re-seeded.
- let maxRootError=0,maxOuterError=0,roadMap,maxReducedPixels=0
+ let maxRootError=0,maxOuterError=0,roadMap,windows,maxReducedPixels=0
  function sample(){
   const hashes=[]
   let ears=0,folds=0,mid=0,far=0,reduced=0,banks=0
   scene.traverseVisible(m=>{
    if(!m.isMesh)return
-   if(m.name==='手绘地表')roadMap=m.material.uniforms.soilInk.value.image
+   if(m.name==='手绘地表'){
+    roadMap=m.material.uniforms.soilInk.value.image
+    windows=m.material.uniforms.trailWindows.value
+   }
    const {attributes,instanceCount:n}=m.geometry
    if(m.name==='林下草丛与蕨叶'){
     banks++
@@ -112,11 +115,16 @@ async function inspect({scene,field,trail,ground,blocked,camera,Raycaster,Vector
  }
  // The two pages overlapping at each atlas seam must paint the
  // same patch. Ignore gutters and sub-pixel canvas rounding.
- const ctx=roadMap.getContext('2d'),w=roadMap.width/3,h=roadMap.height
+ const ctx=roadMap.getContext('2d'),w=roadMap.width/3,h=roadMap.height/4
  let maxSeam=0
- for(let j=0;j<2;j++){
-  const a=ctx.getImageData(j*w+41,h*61/64-6,w-82,12).data
-  const b=ctx.getImageData((j+1)*w+41,h*3/64-6,w-82,12).data
+ if(windows.length!==24||w!==h)throw Error('Unexpected trail atlas')
+ for(let j=0;j<windows.length/2-1;j++){
+  const offset=Math.round((windows[2*j+2]-windows[2*j])*w)
+  const count=w-Math.abs(offset)-40
+  if(count<24)throw Error('Trail windows do not overlap at '+j)
+  const strip=(page,x,y)=>ctx.getImageData((page%3)*w+x+20,(Math.floor(page/3)+y)*h-6,count,12).data
+  const a=strip(j,Math.max(0,offset),61/64)
+  const b=strip(j+1,Math.max(0,-offset),3/64)
   let diff=0
   for(let i=0;i<a.length;i++)diff+=Math.abs(a[i]-b[i])
   maxSeam=Math.max(maxSeam,diff/a.length)
@@ -131,7 +139,7 @@ async function inspect({scene,field,trail,ground,blocked,camera,Raycaster,Vector
    if(m.name.startsWith('tree.')&&m.name.endsWith(' / 2'))detailed=true
   })
  }
- return {samples,maxRootError,maxOuterError,cuts,maxSeam,detailed,maxReducedPixels}
+ return {samples,zoom:windows[1],maxRootError,maxOuterError,cuts,maxSeam,detailed,maxReducedPixels}
 }
 
 const bundle=await build({...options,stdin:{resolveDir:process.cwd(),contents:`
@@ -157,7 +165,8 @@ try{
  assert(result.maxRootError<.0001)
  assert(result.maxReducedPixels>0&&result.maxReducedPixels<13)
  assert(result.cuts===32&&result.maxOuterError<.0001)
- assert(result.maxSeam<.5)
+ console.log('Trail sampling scale',result.zoom,'max seam error',result.maxSeam)
+ assert(result.zoom>1.5&&result.maxSeam<.5)
  assert(result.detailed)
  console.log('Largest projected tuft on reduced mesh',result.maxReducedPixels,'px')
  console.log('Stable wheat, terrain, open route, path joins and full trees passed',result.maxRootError,result.maxOuterError,result.maxSeam)

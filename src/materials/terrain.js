@@ -214,7 +214,7 @@ export function terrainMaterial({seed=712,strokeScale=1,ochre=34,metresPerUnit=1
       vec3 guide=trailColor+.41*(turf-.42);
       base=mix(base,guide,1.-smoothstep(-.075,.075,d+seam));
      }else{
-      vec3 paint=trailSample(soilInk,uv);
+      vec3 paint=trailSample(soilInk,uv,uv);
       // Reserve a continuous worn centre on very narrow paths. Overlap
       // between the coats, not a hard strip, determines the visible edge.
       float core=(1.-smoothstep(-.9,-.34,d/halfWidth))*(1.-smoothstep(.18,.51,halfWidth));
@@ -225,8 +225,8 @@ export function terrainMaterial({seed=712,strokeScale=1,ochre=34,metresPerUnit=1
        // short trail. Dust catches on ridges across the dry brush grain.
        vec2 across=vec2(p.x,p.y-.15*p.x);
        float load=dab(across*vec2(9.,37.))-.5;
-       vec2 skip=vec2(.029*(tooth+load),.05*(tone+load)+.036*(turf.r-.4));
-       vec3 body=trailSample(soilInk,uv+skip*routeBounds.zw);
+       vec2 skip=vec2(.024*(tooth+load),.032*(tone+load)+.021*(turf.r-.4));
+       vec3 body=trailSample(soilInk,uv+skip*routeBounds.zw,uv);
        paint+=.82*(body-paint)+.059*load;
        float rake=texture2D(brush,vec2(p.x,p.y-.15*p.x)*vec2(1.91,5.8)).g-.406;
        float chip=dab(p*vec2(35.,63.))-.5;

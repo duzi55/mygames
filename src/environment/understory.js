@@ -240,7 +240,7 @@ export function understory(grass,relight=false,stream=false){
   // orientation while walking around them. The same wind moves all sections.
   const mat=new T.ShaderMaterial({
    side:T.DoubleSide,...brushEdges,defines:{...(terrain?.paged?{TRAIL_COLUMNS:1}:{}),...(relight?{LIT_UNDERSTORY:1}:{}),...(terrainScale?{ON_TERRAIN:1}:{}),...(terrain?.paint?{ROOT_PAINT:1}:{})},
-   uniforms:{...light,air,...(terrain?.paint?{underpaint:terrain.paint,region:terrain.region}:{}),terrainScale:{value:terrainScale},range:{value:range},brushSamples:{value:0},brush:{value:atlas},seconds:clock,windPower:wind,gustPoint:gust},
+   uniforms:{...light,air,...(terrain?.paint?{underpaint:terrain.paint,region:terrain.region,...(terrain.paged?{trailWindows:terrain.windows}:{})}:{}),terrainScale:{value:terrainScale},range:{value:range},brushSamples:{value:0},brush:{value:atlas},seconds:clock,windPower:wind,gustPoint:gust},
    vertexShader:`
     ${breeze}
     uniform float range,terrainScale;
@@ -305,7 +305,7 @@ export function understory(grass,relight=false,stream=false){
      vec3 color=mix(base,glow,lightness)*(.79+.41*v);
      #ifdef ROOT_PAINT
       // Carry the colour of the contact stroke a short way up each tuft.
-      vec3 ink=sRGBTransferEOTF(vec4(trailSample(underpaint,soilUV),1.)).rgb;
+      vec3 ink=sRGBTransferEOTF(vec4(trailSample(underpaint,soilUV,soilUV),1.)).rgb;
       color=mix(ink,color,.34+.66*rise);
      #endif
      #ifdef LIT_UNDERSTORY

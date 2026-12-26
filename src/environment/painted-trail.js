@@ -94,6 +94,7 @@ export function paintedTrail(ground,paths,settings={},{editable=false,range=0,co
    uniforms.longTrail.value=long
   }
   const ink=undercoat?.ink??trailInk({
+   footprint:field.map,
    style,seed:config.params.seed,texture:uniforms.soilInk.value,metresPerUnit:m,compact:true,extended:uniforms.longTrail.value,
    bounds:[x0,z0,x1,z1],strokeScale:uniforms.strokeScale.value,
    site(x,z){
@@ -121,6 +122,7 @@ export function paintedTrail(ground,paths,settings={},{editable=false,range=0,co
    mesh.material.needsUpdate=true
   }
   foliage.paged=ink.paged
+  if(ink.paged)foliage.windows=uniforms.trailWindows={value:ink.windows}
   uniforms.soilInk.value=ink.map
   if(!(leftGrass||rightGrass))return
   cover=new T.Group()
