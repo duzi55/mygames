@@ -6,6 +6,8 @@ const ramps=new Map(),data=new Uint8Array(256*32*4)
 const swatches=new T.DataTexture(data,256,32)
 swatches.colorSpace=T.SRGBColorSpace
 swatches.magFilter=swatches.minFilter=T.LinearFilter
+// The asset compiler asks for the unlit ramp, never the current sun colour.
+export function paletteSource(row){return Array.from(ramps.keys())[row]}
 export function paletteRow(ramp){
  if(ramps.has(ramp))return ramps.get(ramp)
  const row=ramps.size
@@ -21,11 +23,11 @@ export function paletteRow(ramp){
 export const shadowGLSL=`
  uniform sampler2D crownMap;
  uniform mat4 sunView;
- uniform float shadowScale;
+ uniform float shadowScale,shadowDepth;
  float lightDepth(vec3 q,vec2 offset){
   vec2 uv=q.xy+offset*shadowScale;
-  if(any(greaterThan(abs(uv-.5),vec2(.5))))return 0.;
-  return max(0.,80.*(q.z-texture2D(crownMap,uv).r)-.018);
+  if(q.z<0.||q.z>1.||any(greaterThan(abs(uv-.5),vec2(.5))))return 0.;
+  return max(0.,shadowDepth*(q.z-texture2D(crownMap,uv).r)-.018);
  }
  float leafLight(vec3 p,float radius){
   if(shadowScale==0.)return .6;
@@ -47,6 +49,7 @@ export const dyeGLSL=`
   return texture2D(swatches,vec2(clamp(t,0.,1.),(row+.5)/32.)).rgb;
  }`
 export const light={
+ shadowDepth:{value:80},
  ...localUniforms,canvasHeight:{value:900},
  enabledForest:{value:0},crownMap:{value:null},sunView:{value:new T.Matrix4()},shadowScale:{value:0},swatches:{value:swatches},beam:{value:new T.Vector3(-.85,.68,.25)},
  sky:{value:new T.Vector3(1,0,0)},pelt:{value:new T.Vector4(0,0,0,0)},

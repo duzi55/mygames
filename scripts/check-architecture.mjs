@@ -2,7 +2,7 @@
 // renderer. Importing a scene must not start a game or allocate a canvas.
 import {build} from 'esbuild'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync,readdirSync} from 'node:fs'
 import {options} from './options.mjs'
 
 const {assets,scenes,categories}=JSON.parse(readFileSync('library/manifest.json','utf8'))
@@ -21,10 +21,22 @@ for(const {id} of scenes){
   assert.equal(typeof plan.floorY,'function',id+' needs ground height')
  }
 }
-for(const {category,kind,id} of assets){
- if(kind==='audio')continue
+const levels=readdirSync('dist/js/levels').filter(file=>file.endsWith('.js'))
+for(const {category,kind,id,thumbnail,thumbnails,thumbnailRevision} of assets){
+ if(kind==='audio'){assert(!thumbnails);continue}
+ assert.equal(thumbnails.near,thumbnail)
+ assert.match(thumbnailRevision,/^[a-f0-9]{16}$/)
+ assert.equal(new Set(Object.values(thumbnails)).size,3)
+ for(const level of ['near','middle','far']){
+  const path=thumbnails[level]
+  if(level!=='near')assert.equal(levels.filter(file=>file.startsWith(id+'.'+level+'-')).length,1,id+' missing or duplicate '+level+' model')
+  assert.ok(existsSync(path),id+' missing '+level)
+  assert.ok(existsSync('dist/'+path),id+' missing web preview '+level)
+  assert.ok(readFileSync('dist/'+path).equals(readFileSync(path)),id+' stale preview '+level)
+ }
  const factory=modules[category]
  const create=kind==='gltf'?factory.loadModel:factory.builders[kind]
  assert.equal(typeof create,'function',id+' has no builder for '+kind)
 }
+assert.equal(levels.length,assets.filter(a=>a.kind!=='audio').length*2,'Unexpected thumbnail model')
 console.log('Scene registry and categorized builders match the manifest')

@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url'
 import {options} from './options.mjs'
 import {recorderTemplate} from './recorder.mjs'
 import {writeManifest} from './manifest.mjs'
+import {levelPlugin,prepareLevels} from './prepare-levels.mjs'
 import {renderSceneHTML} from './scene-template.mjs'
 
 const dir='dist'
@@ -37,6 +38,9 @@ export async function buildWeb(){
 
  save('recorder.html',await recorderTemplate(manifest))
  const images={}
+ for(const a of manifest.assets)if(a.thumbnails){
+  for(const tier of ['middle','far'])images[tier+'/'+a.id]=copy(a.thumbnails[tier])
+ }
  for(const file of readdirSync('library/thumbs').filter(x=>x.endsWith('.webp'))){
   images[file.slice(0,-5)]=copy('library/thumbs/'+file)
  }
@@ -48,6 +52,8 @@ export async function buildWeb(){
  const categories=Object.keys(manifest.categories).filter(id=>id!=='music')
  const plans=Object.fromEntries(scenes.map(({id})=>['scenes/'+id,'src/scenes/'+id+'/index.js']))
  const builders=Object.fromEntries(categories.map(id=>['assets/'+id,'library/builders/'+id+'.js']))
+ const {ids,file}=await prepareLevels()
+ const thumbnails=Object.fromEntries(ids.flatMap(id=>['middle','far'].map(k=>['levels/'+id+'.'+k,file(id,k)])))
 
  const art={name:'web-art',setup(b){
   // Keep the static registry in offline exports only.
@@ -58,8 +64,8 @@ export async function buildWeb(){
 
  const result=await build({
   ...options,
-  entryPoints:{gallery:'library/ui/app.js',scene:'src/core/main.js',...plans,...builders},
-  plugins:[art],
+  entryPoints:{gallery:'library/ui/app.js',scene:'src/core/main.js',...plans,...builders,...thumbnails},
+  plugins:[art,await levelPlugin()],
   outdir:dir,
   write:true,
   metafile:true,
@@ -96,9 +102,15 @@ export async function buildWeb(){
  const galleryFiles=filesFor('library/ui/app.js')
  for(const chunk of galleryFiles){
   for(const input of Object.keys(outputs[chunk].inputs)){
-   if(input.includes('node_modules/three/')||input.startsWith('src/scenes/')||input.startsWith('library/builders/')){
+   if(input.includes('node_modules/three/')||input.startsWith('src/scenes/')||input.startsWith('library/builders/')||input.startsWith('library/levels/')){
     throw Error('gallery unexpectedly imports '+input)
    }
+  }
+ }
+ for(const chunk of filesFor('library/stage.js')){
+  for(const input of Object.keys(outputs[chunk].inputs)){
+   if(input.includes('/grove-levels/')||input.startsWith('library/levels/')||input.includes('node_modules/meshoptimizer/'))
+    throw Error('Original preview eagerly loads '+input)
   }
  }
 
@@ -196,7 +208,7 @@ export async function buildWeb(){
   save(`scenes/${s.id}.html`,html)
  }
 
- save('licenses.txt',['node_modules/three/LICENSE','library/ui/OFL.txt','library/kaykit/LICENSE.txt'].map(read).join('\n'))
+ save('licenses.txt',['node_modules/three/LICENSE','node_modules/meshoptimizer/LICENSE.md','node_modules/fflate/LICENSE','library/ui/OFL.txt','library/kaykit/LICENSE.txt'].map(read).join('\n'))
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){

@@ -1,0 +1,225 @@
+import * as T from 'three'
+import {capture} from '../materials/batches.js'
+import {light} from '../lighting/light.js'
+import {wind} from './wind.js'
+import {disposeObject,shareResources} from '../core/resources.js'
+import {assemble} from '../core/assemble.js'
+import {byId,recipe} from '../../library/catalog.js'
+import {hedgePlan,paintHedge} from '../../library/models/hedgerow.js'
+import {treePlan,paintTreeProxy,crownBrushes} from '../../library/models/tree-distance.js'
+import {prepared} from '../../library/levels/prepared.js'
+
+// Start and end of each transition in projected pixels, plus an absolute
+// distance limit in metres. Zooming cannot bring in a whole distant forest.
+const treeBands=[[105,168,62],[262,388,19]]
+const shrubBands=[[25,44,39],[93,158,11]]
+const {smoothstep,clamp}=T.MathUtils
+
+function planPatch(row,ground,distant){
+ const low=byId[row.id].kind==='hedgerow'
+ let plan
+ if(low){
+  const params=recipe(row.id,row.params).params
+  plan=capture(new T.Group(),()=>hedgePlan({...row,params},ground))
+  const box=new T.Box3(),point=new T.Vector3()
+  for(const {root,h,w} of plan.plants){
+   box.expandByPoint(point.copy(root).addScalar(-w*1.75))
+   box.expandByPoint(point.copy(root).addScalar(w*1.75).setY(root.y+h*1.35))
+  }
+  plan.sphere=box.getBoundingSphere(new T.Sphere())
+ }else plan=treePlan(row,ground,distant[row.id])
+ return {id:row.id,low,plan,layers:[null,null,null],weights:[0,0],targets:[0,0],bands:low?shrubBands:treeBands}
+}
+
+// The same catalogue geometry can be used at several plantings. Each has
+// its own transform and transition, without cloning materials or textures.
+function instance(group,asset){
+ asset.root.updateMatrixWorld(true)
+ group.userData.recipe=asset.recipe
+ asset.root.traverse(source=>{
+  if(!source.isMesh)return
+  const mesh=new T.Mesh(source.geometry,source.material)
+  mesh.matrix.copy(source.matrixWorld)
+  mesh.matrixAutoUpdate=false
+  mesh.frustumCulled=source.frustumCulled
+  mesh.userData.treePart=source.userData.treePart
+  mesh.userData.draft=source.userData.draft
+  group.add(mesh)
+ })
+}
+
+function scaleSprays(){
+ const {material}=this
+ material.uniforms.sprayScale.value=this.userData.spraySize
+ material.uniformsNeedUpdate=true
+}
+
+function show(layer,visible,amount,showWood){
+ if(!layer)return
+ layer.crown.visible=amount>.001
+ layer.crown.userData.spraySize=amount
+ if(layer.wood)layer.wood.visible=showWood
+ layer.group.visible=visible&&(layer.crown.visible||!!layer.wood?.visible)
+}
+
+// Module requests are initiated only inside the approach radius. A slow
+// download leaves the previous tier intact, and never spawns models for
+// a camera position the player has already left.
+function onApproach(load,request){
+ let value,loading=false,retry=0
+ return ()=>{
+  if(!value&&!loading&&performance.now()>retry){
+   loading=true
+   load().then(result=>{value=result;request?.()},err=>{
+    console.warn('植被细节载入失败，保留当前层级',err)
+    retry=performance.now()+3000
+   }).finally(()=>{loading=false})
+  }
+  return value
+ }
+}
+
+export function fieldVegetation(rows,ground,request,distant){
+ const root=new T.Group(),shared=new Set(),brush=crownBrushes(shared)
+ // A close-up hedge atlas can outlive its last patch when the camera
+ // backs away. Its lifetime belongs to this stand, even if now hidden.
+ shareResources(root,shared,()=>{for(const item of shared)item.dispose()})
+ const patches=rows.map(row=>planPatch(row,ground,distant)),pool=new Map(),middle=new Map()
+ const details=onApproach(()=>import('../../library/builders/tree.js').then(m=>m.builders),request)
+ for(const {id,low,plan} of patches){
+  if(low||middle.has(id))continue
+  middle.set(id,onApproach(async()=>{
+   if(prepared[id])return prepared[id].middle()
+   // Unbundled development builds use the same seed and compiler.
+   const [{crownLevels},{builders}]=await Promise.all([
+    import('../../library/levels/crowns.js'),import('../../library/builders/tree.js')
+   ])
+   const tree=assemble(id,plan.data.recipe.params,builders)
+   try{return {...plan.data,...crownLevels(tree).middle}}
+   finally{tree.dispose()}
+  },request))
+ }
+ function build(p,level,source){
+  const {plan,id,low}=p
+  const group=new T.Group()
+  const atlas=level===2&&!low?null:brush(plan,level)
+  group.name=id+' / '+level
+  if(low)capture(group,()=>paintHedge(plan,level,atlas))
+  else{
+   group.position.copy(plan.position)
+   group.rotation.y=plan.yaw
+   group.scale.setScalar(plan.scale)
+   const key=id+'/'+level
+   if(!pool.has(key)){
+    // One immutable geometry per species and tier, including the many
+    // repeated copies along the distant ridge.
+    let asset
+    if(level===2)asset=assemble(id,plan.data.recipe.params,source)
+    else{
+     const data=source||plan.data,template=new T.Group()
+     capture(template,()=>paintTreeProxy({data},atlas,level===1))
+     asset={root:template,recipe:data.recipe,dispose:()=>disposeObject(template,shared)}
+    }
+    pool.set(key,{asset,uses:0})
+   }
+   const model=pool.get(key)
+   model.uses++
+   instance(group,model.asset)
+  }
+  const layer={group}
+  for(const mesh of group.children){
+   const {material,userData}=mesh
+   layer[userData.treePart]=mesh
+   // Only the permanent object registers with the shared solar pass.
+   // It borrows its replacement's geometry and full world transform.
+   if(level)delete userData.treePart
+   if(material.uniforms.windPower)material.uniforms.windPower=wind
+   material.uniforms.air={value:.00165}
+   if(mesh===layer.crown){
+    material.defines.GRADED_SPRAYS=1
+    material.uniforms.sprayScale={value:1}
+    mesh.onBeforeRender=scaleSprays
+   }else material.defines.RIDGED_BARK=1
+   userData.fixed=false
+  }
+  root.add(group)
+  p.layers[level]=layer
+ }
+ function release(p,level){
+  const {group}=p.layers[level]
+  if(!p.low){
+   const key=p.id+'/'+level,record=pool.get(key)
+   group.removeFromParent()
+   if(!--record.uses){
+    record.asset.dispose()
+    pool.delete(key)
+   }
+  }else disposeObject(group,shared)
+  p.layers[level]=null
+  p.weights[level-1]=0
+ }
+ for(const p of patches)build(p,0)
+ const frustum=new T.Frustum(),matrix=new T.Matrix4(),eye=new T.Vector3()
+ const queue=[]
+ function update(camera){
+  camera.updateWorldMatrix(true,false)
+  eye.setFromMatrixPosition(camera.matrixWorld)
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  const focal=.5*clamp(light.canvasHeight.value,740,1040)*camera.projectionMatrix.elements[5]
+  queue.length=0
+  for(const p of patches){
+   const {layers,plan,targets,bands}=p
+   p.visible=frustum.intersectsSphere(plan.sphere)
+   let nearest=Infinity,pixels=0
+   function measure(root,h){
+    const d=Math.max(.1,Math.hypot(root.x-eye.x,root.y+h*.47-eye.y,root.z-eye.z))
+    nearest=Math.min(nearest,d)
+    pixels=Math.max(pixels,h*focal/(camera.isPerspectiveCamera?d:1))
+   }
+   if(p.low)for(const {root,h} of plan.plants)measure(root,h)
+   else measure(plan.origin,plan.h)
+   for(let i=0;i<2;i++){
+    const [start,end,limit]=bands[i]
+    const size=camera.isPerspectiveCamera?Math.min(pixels,start*limit/nearest):pixels
+    targets[i]=smoothstep(size,start,end)
+    if(p.visible&&size>start*.84&&!layers[i+1]){
+     const source=p.low?true:i?details():middle.get(p.id)()
+     if(source)queue.push({p,level:i+1,priority:size/start,source})
+    }
+    if(layers[i+1]&&size<start*.68)release(p,i+1)
+   }
+  }
+  // Discard stale priorities every frame. A large jump along the path
+  // spreads work across frames and the coarse representation covers gaps.
+  queue.sort((a,b)=>b.priority-a.priority)
+  const start=performance.now()
+  let built=0,pending=false
+  for(const {p,level,source} of queue){
+   if(built>=4||built&&performance.now()-start>=3){pending=true;break}
+   build(p,level,source)
+   built++
+  }
+  for(const {visible,layers,targets,weights} of patches){
+   for(let i=0;i<2;i++){
+    const target=layers[i+1]?targets[i]:0
+    weights[i]+=clamp(target-weights[i],-.16,.16)
+    if(visible&&Math.abs(weights[i]-target)>.0001)pending=true
+   }
+   const fine=weights[1],mid=layers[1]?weights[0]:fine
+   // Keep the old silhouette covered until the incoming sprays overlap.
+   // Avoid both a hard swap and a screen-space grid of dithered holes.
+   const incoming=t=>smoothstep(t,0,.63)
+   const outgoing=t=>1-smoothstep(t,.39,1)
+   const caster=fine>=.55?layers[2]:mid>=.55?layers[1]:null
+   for(const part of ['wood','crown']){
+    const base=layers[0][part]
+    if(base)base.userData.shadowSource=caster?.[part]||null
+   }
+   show(layers[0],visible,outgoing(Math.max(mid,fine)),fine<.55&&(!layers[1]?.wood||mid<.55))
+   show(layers[1],visible,incoming(mid)*outgoing(fine),mid>=.55&&fine<.55)
+   show(layers[2],visible,incoming(fine),fine>=.55)
+  }
+  return pending
+ }
+ return {root,update}
+}

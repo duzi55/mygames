@@ -5,16 +5,17 @@ import {light,lightGLSL} from '../../src/lighting/light.js'
 // Paint in the source mesh's coordinates (millimetres). UV islands identify
 // materials only; none of the original flat atlas is shown on the model.
 const vertexShader=`
- varying vec3 p,N,world;
+ varying vec3 p,N,world,axis;
  varying float swatch;
  void main(){
   p=position*1000.; N=normal; swatch=uv.x;
+  axis=(vec4(normalMatrix*normal,0.)*viewMatrix).xyz;
   world=(modelMatrix*vec4(position,1.)).xyz;
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
  }`
 const fragmentShader=`
  ${lightGLSL}
- varying vec3 p,N,world;
+ varying vec3 p,N,world,axis;
  varying float swatch;
  uniform int detail;
  const float TAU=6.2831853;
@@ -73,8 +74,7 @@ const fragmentShader=`
  }
  void main(){
   vec3 n=normalize(N);
-  vec3 sun=normalize(mix(vec3(-.72,.8,.42),beam,enabledForest));
-  float facing=dot(n,sun);
+  float facing=dot(normalize(axis),beam);
   float t=.49+.318*facing;
   vec2 paper=(p.xy+vec2(.71,-.45)*p.z)*.081;
   float brush=dabs(paper);
@@ -155,7 +155,7 @@ const fragmentShader=`
     }
    #endif
   }
-  gl_FragColor=vec4(illuminate(sRGBTransferEOTF(vec4(c,1.)).rgb,world,0.,facing),1.);
+  gl_FragColor=vec4(illuminate(sRGBTransferEOTF(vec4(c,1.)).rgb,world,0.,facing,normalize(axis)),1.);
   #include <colorspace_fragment>
  }`
 
@@ -229,4 +229,5 @@ export function paintProp(root,file){
    for(const y of [44,166])stud(97*Math.cos(a),y,97*Math.sin(a),4.45)
   }
  }
+ root.traverse(o=>{if(o.isMesh)o.userData.solidOccluder=true})
 }

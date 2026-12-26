@@ -1,34 +1,11 @@
+import {longleafGold as gold,lime} from '../../src/materials/tree-colours.js'
 import {paletteRow} from '../../src/lighting/light.js'
 // A high, open trunk with long sprays at the tips of rising scaffold branches.
 // The painted blades share the original stipple renderer, wind and colour ramps.
-import {V,r,tri,cos,sin,TAU,woodTone,texture,solids,palette} from '../../src/materials/batches.js'
-import {wood} from './trees.js'
-import {renderMarks,fir,autumn} from '../../src/materials/brush.js'
-const bark=palette('2c252b 382f32 483634 574239 715040 8f674f')
-const gold=palette('662632 993822 be521a dd7521 f39d29 fbc14e ffdf89')
-const lime=palette('143236 204740 35613d 527f3f 80a244 bcca60 f1db81')
-function blades(){
- return texture(512,c=>{
-  c.fillStyle='#fff'
-  for(let i=0;i<16;i++){
-   c.save()
-   c.translate(i%4*128,Math.floor(i/4)*128)
-   // Lay curved strokes along a shared arch. The first four tiles are
-   // dense underpainting, the others separate into fine leaves at the rim.
-   const body=i<4
-   const bow=r(-18,18)
-   for(let j=0;j<(body?18:9);j++){
-    const f=r(-1,1),y=64+f*(body?47:39),w=body?10:5
-    const end=(body?119:111)+r(-8,8)-20*f*f
-    c.beginPath();c.moveTo(6+f*f*12,64+f*(body?26:11))
-    c.bezierCurveTo(29,y+bow-w*1.6,78,y-w*1.28,end,y+f*4)
-    c.bezierCurveTo(85,y+w*1.6,34,y+bow+w,7+f*f*12,64+f*(body?26:11))
-    c.fill()
-   }
-   c.restore()
-  }
- })
-}
+import {V,r,tri,cos,sin,TAU,woodTone,solids} from '../../src/materials/batches.js'
+import {wood,barks} from './trees.js'
+import {renderMarks,fir,autumn,blades} from '../../src/materials/brush.js'
+const bark=barks.longleaf
 // A continuous collar, lit around the branch. Parallel transport keeps
 // the cross-section from twisting where a branch turns towards the sky.
 function limb(line,bark){

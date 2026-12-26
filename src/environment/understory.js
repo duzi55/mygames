@@ -190,7 +190,7 @@ export function understory(grass,relight=false){
      }
      rise=t;
      tex=(vec2(mod(facing.w,4.),3.-floor(.25*facing.w))+vec2(.018+.964*uv.x,.018+.964*t))*.25;
-     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
     }`,
    fragmentShader:`
     ${depthTint}

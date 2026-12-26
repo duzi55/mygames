@@ -37,5 +37,35 @@ try{
   await close()
   console.log(category,'recovered after first failed module request')
  }
+ // The matching static poster must remain available if a level module
+ // fails. A held middle request must never overwrite a newer selection.
+ let tries=0
+ await page.route('**/js/levels/tree.pine.far-*.js',r=>++tries===1?r.abort():r.fallback())
+ await page.goto(base+'#asset/tree.pine')
+ const ready=()=>page.waitForSelector('#inspect[open] .loading[hidden]',{state:'attached'})
+ await ready()
+ await page.locator('[data-level=far]').click()
+ const retry=page.getByRole('button',{name:'重试',exact:true})
+ await retry.waitFor()
+ await page.waitForFunction(()=>{
+  const img=document.querySelector('.preview img')
+  return !img.hidden&&img.src.includes('/thumbs/far/tree.pine.webp')&&img.naturalWidth===141
+ })
+ await retry.click()
+ await ready()
+ assert.equal(tries,2)
+ let release
+ const delay=new Promise(resolve=>{release=resolve})
+ await page.route('**/js/levels/tree.pine.middle-*.js',async r=>{await delay;await r.fallback()})
+ const waiting=page.waitForRequest('**/js/levels/tree.pine.middle-*.js')
+ await page.locator('[data-level=middle]').click()
+ await waiting
+ await page.locator('[data-level=near]').click()
+ await ready()
+ release()
+ await page.waitForLoadState('networkidle')
+ assert.equal(await page.locator('[data-level=near]').getAttribute('aria-pressed'),'true')
+ assert.equal(await page.locator('.preview canvas').evaluate(el=>el.style.opacity),'1')
+ console.log('Thumbnail retry and late response passed')
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

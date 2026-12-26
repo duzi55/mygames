@@ -1,48 +1,13 @@
+import {spruce,needles} from '../../src/materials/tree-colours.js'
 // Each species supplies its own growth habit. Only geometry buffers, leaf
 // projection and the shared solar pass are common to all three.
-import {V,TAU,cos,sin,r,resetSeed,palette,scene,texture,branchOwner,solids} from '../../src/materials/batches.js'
-import {wood} from './trees.js'
-import {fir,renderMarks} from '../../src/materials/brush.js'
+import {V,TAU,cos,sin,r,resetSeed,scene,branchOwner,solids} from '../../src/materials/batches.js'
+import {wood,barks} from './trees.js'
+import {fir,renderMarks,needleAtlas} from '../../src/materials/brush.js'
 import {paletteRow} from '../../src/lighting/light.js'
 import {recipe} from '../../library/catalog.js'
 
-const cedar=palette('211f27 30262a 423131 604136 906043 de914c ffc571')
-const spruce=palette('172938 1e3c42 265056 316967 588473 88a583 b4c398')
-const needles=palette('13232c 173337 204746 2e5a48 3d714c 638547 a7af57')
-
-// Sixteen cut-out sprays. The stem runs along local X, which renderMarks
-// projects along the bough. Split, tapered tips keep the edge broken.
-function needleAtlas(){
- resetSeed(73189)
- return texture(768,c=>{
-  for(let i=0;i<16;i++){
-   c.save()
-   c.translate(192*(i%4+.5),192*(Math.floor(i/4)+.5))
-   c.beginPath();c.rect(-91,-91,182,182);c.clip()
-   c.fillStyle='white'
-   function blade(x,y,dx,dy,w){
-    const a=Math.atan2(dy,dx),d=Math.hypot(dx,dy)
-    c.save();c.translate(x,y);c.rotate(a)
-    c.beginPath();c.moveTo(0,0)
-    c.quadraticCurveTo(.51*d,-w,d,0)
-    c.quadraticCurveTo(.42*d,w*.67,0,0)
-    c.fill();c.restore()
-   }
-   const curl=r(-16,16)
-   blade(-86,0,169,curl,24)
-   for(let j=0;j<30;j++){
-    const f=j/30,x=-80+f*140,y=curl*f*f,side=j%2?1:-1
-    const dx=r(26,61)*(1-f*.57),dy=side*r(38,82)*(1-f*.7)
-    blade(x,y,dx,dy,r(19,33))
-    for(let k=1;k<=5;k++){
-     const t=k*.16
-     blade(x+t*dx,y+t*dy,r(14,33),side*r(3,25),r(5,14))
-    }
-   }
-   c.restore()
-  }
- })
-}
+const cedar=barks.cedar
 
 export function highlandTrees(plan,floorY=()=>0,brush=needleAtlas()){
  const points=[],ink=[],dirs=[],sizes=[],axes=[],radial=[]

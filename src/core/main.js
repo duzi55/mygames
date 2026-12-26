@@ -102,7 +102,7 @@ export function loadScene(value,plan=plans[value]){
   identify=plan.identify
  }
  if(plan.pathCamera)walk=plan.pathCamera(request,camera)
- const built=plan.build(seasons.querySelector(':checked').value)
+ const built=plan.build(seasons.querySelector(':checked').value,request)
  const {brush}=built
  animateScene=built.animate
  seasonPaint=built.seasonPaint
@@ -152,7 +152,6 @@ function render(now){
  clock.value=elapsed
  const changingSeason=seasonPaint?.tick(now)
  day.tick(paused?0:dt)
- shadows.update()
  cloud.update(elapsed,dt,paused)
  // Suspend rail progress, spin and follow input while the separate
  // perspective camera is in use. Keep the world and seasons alive.
@@ -163,7 +162,7 @@ function render(now){
   const night=(walk.active||animal.active)?light.sky.value.z:0
   if(paper&&!portrait&&!night)renderer.setClearColor(0xffffff,1)
   else renderer.setClearColor(0x14233c,night)
-  flow?.(elapsed);animateScene?.(elapsed,eye);lamps.update()
+  flow?.(elapsed);animateScene?.(elapsed,eye);lamps.update();shadows.update()
   const interacting=!view.immersive&&(moving||day.dragging)
   if(interacting&&delta>.067)slowFrames++
   for(const m of surfaces)m.geometry=(interacting&&slowFrames>=3&&m.userData.draft)||m.userData.full
@@ -181,6 +180,7 @@ function render(now){
   shown=eye
   if(view.immersive)day.sync(eye.rotation.y)
   animateScene?.(elapsed,eye)
+  shadows.update()
   optics.render(scene,eye,0)
   if(!paused)request()
   return
@@ -197,6 +197,7 @@ function render(now){
  frameOverview(camera,bounds,view,orbit.yaw,orbit.tilt,orbit.zoom,orbit.offset,portrait?closeCamera:null)
  flow?.(elapsed);animateScene?.(elapsed,camera)
  lamps.update()
+ shadows.update()
  const moving=pending||spin
  // Keep the same shadow casters while the main pass uses fewer dabs.
  // Releasing the sun requests one full-quality frame even when paused.

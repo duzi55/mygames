@@ -106,7 +106,7 @@ body.modal{overflow:hidden}
 dialog{color:var(--ink);border:0;background:#fffef9;border-radius:21px;padding:0;box-shadow:0 28px 120px #192d2638;max-height:94dvh}
 dialog::backdrop{background:#162e25a1;backdrop-filter:blur(5px)}
 #inspect.details[open]{width:min(1050px,92vw);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(370px,1fr)}
-.preview{background:radial-gradient(ellipse at 50% 50%,#fdfcf5,#f1f2e7);min-height:min(600px,80vh);position:relative;overflow:hidden}
+.preview{background:radial-gradient(ellipse at 50% 50%,#fdfcf5,#f1f2e7);min-height:min(600px,80vh);position:relative;overflow:hidden;container-type:inline-size}
 .picture.cloud-sky,.preview.cloud-sky{background:linear-gradient(180deg,#1c577e,#3174a0 52%,#8eb4c8)}
 .cloud-sky+.info .row{min-height:clamp(33px,4dvh,39px)}
 .cloud-sky+.info .row:has(:disabled){opacity:.5}
@@ -236,3 +236,31 @@ dialog::backdrop{background:#162e25a1;backdrop-filter:blur(5px)}
 @media(max-width:420px){.onlyScenes:not(.list) .landscape .related{bottom:10px;right:12px}.onlyScenes:not(.list) .landscape .caption{padding-bottom:11px}}
 .controls #capture{width:auto;padding:0 12px;border-radius:20px;font-size:13px}
 @media(max-width:640px){.controls:has(#capture) span{display:none}}
+/* Keep the asset, viewpoint and light fixed while comparing reductions. */
+.levels{position:absolute;right:24px;bottom:18px;display:flex;padding:3px;gap:2px;background:#fffef8ed;box-shadow:0 1px 5px #223f2319;border-radius:24px}
+.levels button{font-size:13px;line-height:30px;padding:0 13px;border-radius:20px;color:#536754}
+.levels button:hover{background:#e7ecdf}
+.levels button[aria-pressed=true]{color:white;background:var(--green)}
+@container (max-width:575px){
+ .controls{left:12px;bottom:10px}
+ .controls span{display:none}
+ .levels{right:12px;bottom:10px}
+ .levels button{font-size:12px;line-height:28px;padding:0 10px}
+}
+@container (max-width:380px){
+ .controls{gap:3px;left:6px}
+ .controls #capture,.controls .light-toggle{padding:0 7px;font-size:12px}
+ .levels{right:6px}
+ .levels button{padding:0 7px}
+}
+@container (max-width:290px){
+ .levels{bottom:auto;top:8px;right:54px}
+}
+/* Cloud cycle adds one more control. Keep the level picker clear. */
+.cloud-sky .controls span{display:none}
+@container (max-width:510px){
+ .cloud-sky .levels{top:9px;bottom:auto;right:54px}
+ .cloud-sky .controls{gap:4px;left:9px}
+ .cloud-sky .controls #cycle{padding:0 7px;font-size:12px}
+ .cloud-sky .cycle-note{left:10px;max-width:calc(100% - 220px)}
+}

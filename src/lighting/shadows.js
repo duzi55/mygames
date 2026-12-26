@@ -17,12 +17,21 @@ export function treeShadows(renderer){
    void main(){
     vec4 q=modelViewMatrix*vec4(anchor,1.);
     local=position.xy*2.;
-    q.xy+=local*shape.x*.31*length(modelMatrix[0].xyz);
+    #ifdef SPRAY_SHADOW
+     // A flattened branch and an upright shoot have different footprints
+     // even when viewed from the sun. Do not fit both to the widest axis.
+     float a=shape.z;
+     q.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*(local*shape.xy)*.346*length(modelMatrix[0].xyz);
+    #else
+     q.xy+=local*shape.x*.31*length(modelMatrix[0].xyz);
+    #endif
     gl_Position=projectionMatrix*q;
    }`,
   fragmentShader:`varying vec2 local;
    void main(){if(dot(local,local)>1.)discard;gl_FragColor=vec4(1.);}`
  })
+ const sprays=leaves.clone()
+ sprays.defines.SPRAY_SHADOW=1
  const branches=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
  const center=new T.Vector3(),previous=new T.Vector3()
  const sun=light.beam.value
@@ -39,7 +48,9 @@ export function treeShadows(renderer){
    const {treePart,solidOccluder,draft,full}=obj.userData
    if(!treePart&&!solidOccluder)return
    const geometry=solidOccluder&&draft?draft:full||obj.geometry
-   const proxy=new T.Mesh(geometry,treePart==='crown'?leaves:branches)
+   const defs=obj.material.defines
+   const crown=defs?.GRADED_SPRAYS||defs?.LEAF_CLUSTER?sprays:leaves
+   const proxy=new T.Mesh(geometry,treePart==='crown'?crown:branches)
    proxy.matrixAutoUpdate=false;proxy.frustumCulled=false
    proxy.matrix.copy(obj.matrixWorld)
    proxy.userData.source=obj
@@ -49,6 +60,11 @@ export function treeShadows(renderer){
   center.set(0,Math.min(3.5,span*.25),0)
   camera.left=camera.bottom=-span/2
   camera.right=camera.top=span/2
+  // The original 80 m depth covers small dioramas. Wide groups may
+  // receive shadows from beyond that range, especially at low sun angles.
+  // Keep the world-space bias and penumbra scale independent of the span.
+  light.shadowDepth.value=Math.max(80,span*1.75)
+  camera.far=camera.near+light.shadowDepth.value
   camera.updateProjectionMatrix()
   light.shadowScale.value=1/span
   light.crownMap.value=target.depthTexture
@@ -57,13 +73,19 @@ export function treeShadows(renderer){
   if(!view.children.length)return
   let dirty=!previous.equals(sun)
   for(const proxy of view.children){
-   const obj=proxy.userData.source
+   // A streamed planting has a permanent caster, with an optional finer
+   // source. Only a change of geometry, transform or sun dirties the map.
+   const base=proxy.userData.source
+   const obj=base.userData.shadowSource||base
+   if('shadowSource' in base.userData&&proxy.geometry!==obj.geometry){
+    proxy.geometry=obj.geometry;dirty=true
+   }
    obj.updateWorldMatrix(true,false)
    if(!proxy.matrix.equals(obj.matrixWorld)){proxy.matrix.copy(obj.matrixWorld);dirty=true}
    proxy.matrixWorldNeedsUpdate=true
   }
   if(!dirty)return
-  camera.position.copy(center).addScaledVector(sun,40)
+  camera.position.copy(center).addScaledVector(sun,light.shadowDepth.value*.5)
   camera.lookAt(center);camera.updateMatrixWorld()
   light.sunView.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   const saved=renderer.getRenderTarget()
@@ -74,7 +96,7 @@ export function treeShadows(renderer){
    previous.copy(sun)
   }finally{renderer.setRenderTarget(saved)}
  }
- function dispose(){attach(null);target.dispose();leaves.dispose();branches.dispose()}
+ function dispose(){attach(null);target.dispose();leaves.dispose();sprays.dispose();branches.dispose()}
  return {attach,update,dispose}
 }
 

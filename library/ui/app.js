@@ -230,6 +230,11 @@ function details(a){
  inspect.className='details'
  inspect.innerHTML=`<div class="preview"><img src="${images[a.id]||images.placeholder}" alt="${a.name}">
   <div class="controls">${btn('turn','自动旋转','rotate','',22)}${btn('recenter','视角复位','reset')}<button id="capture" disabled>录制</button><span>拖动旋转 · 滚轮缩放</span></div>
+  <div class="levels" role="group" aria-label="素材缩略预览">
+   <button data-level="near" aria-pressed="true" title="近景 · 原素材">近景</button>
+   <button data-level="middle" aria-pressed="false" title="中景缩略">中景</button>
+   <button data-level="far" aria-pressed="false" title="远景缩略">远景</button>
+  </div>
   <div class="loading">载入模型中…</div>
  </div>
  <div class="info">
@@ -256,7 +261,12 @@ function details(a){
  const cycle=box.querySelector('#cycle'),note=box.querySelector('.cycle-note')
  canvas.style.opacity=0
  box.querySelector('img').after(canvas)
- let solar
+ let solar,level='near'
+ function showPoster(){
+  const poster=box.querySelector('img')
+  poster.src=images[level+'/'+a.id]||images[a.id]||images.placeholder
+  poster.hidden=false
+ }
  inspect.showModal()
  let recording,stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
  function display(){
@@ -302,7 +312,7 @@ function details(a){
   solar?.sync(stage.yaw)
   start=t
   const animated=bank?params.wind>0&&params.cloudCover>0:
-   a.kind==='grassland'?params.wind>0:a.kind==='coast'?params.speed>0:!['shrine','rock','tent','house'].includes(a.kind)
+   'wind' in params?params.wind>0:a.kind==='coast'?params.speed>0:a.kind==='water'||level==='near'&&['wolf','fire'].includes(a.kind)
   if(spin||animated)schedule()
  }
  async function refresh(first=false){
@@ -310,8 +320,12 @@ function details(a){
   $('#capture').disabled=true
   const current=++generation
   try{
-   await stage.show(a.id,params,ready&&!first)
+   await stage.show(a.id,params,ready&&!first,level)
    if(disposed||current!==generation)return
+   if(a.kind==='coast')stage.setTide(params)
+   if(bank)for(const k of ['opticalDepth','cloudCover','cloudShade'])stage.setCloud(k,params[k])
+   if('wind' in params)stage.setWind(params.wind)
+   if('lightPower' in params)stage.power(params.lightPower)
    ready=true;$('#capture').disabled=false
    canvas.style.opacity=1;box.querySelector('img').hidden=true;hint.hidden=true
    schedule()
@@ -337,14 +351,14 @@ function details(a){
    else startPreview()
   }
   hint.append(retry)
-  canvas.style.opacity=0;box.querySelector('img').hidden=false
+  canvas.style.opacity=0;showPoster()
  }
  async function startPreview(){
   try{
    const {stage:make,sunHandle}=await import('../stage.js')
    if(disposed)return
    stage=previewStage??=make(canvas)
-   if(['tree','shrine','house'].includes(a.category)||['rock','fire','tent','grassland','coast','cloudBank'].includes(a.kind))solar=sunHandle(box,schedule,true)
+   solar=sunHandle(box,schedule,true)
    stage.spin(spin);resize();observer.observe(box);refresh(true)
   }catch(error){fallback(error)}
  }
@@ -367,6 +381,17 @@ function details(a){
   stage?.release()
  }
  display()
+ $('.levels').onclick=e=>{
+  const value=e.target.dataset.level
+  if(!value||value===level)return
+  level=value
+  clearTimeout(timer)
+  if(!ready)showPoster()
+  for(const b of box.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',String(b.dataset.level===value))
+  hint.textContent='载入中…'
+  hint.hidden=false
+  refresh()
+ }
  function change(){
   $('#capture').disabled=true;display();clearTimeout(timer);timer=setTimeout(()=>refresh(),95)
  }
@@ -391,7 +416,7 @@ function details(a){
    stage.setTide(params);display();schedule();return
   }
   if(bank&&['opticalDepth','cloudCover','cloudShade'].includes(k)&&ready){stage.setCloud(k,params[k]);display();schedule();return}
-  if(k==='wind'&&(bank||a.kind==='grassland')&&ready){stage.setWind(params[k]);display();schedule();return}
+  if(k==='wind'&&ready){stage.setWind(params[k]);display();schedule();return}
   if(k==='lightPower'&&ready){stage.power(params[k]);display();schedule();return}
   if(k==='seed'){$('#capture').disabled=true;clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
  }

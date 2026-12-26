@@ -7,6 +7,7 @@ export const fields = {
  cloudSpan:['云带跨度',.4,16,.1,' km'],billow:['云团起伏',.5,1.5,.05],opticalDepth:['云层厚度',.4,1.8,.05],cloudCover:['云量',0,1,.01],
  cloudShade:['阴影浓度',0,1,.05],
  roofHeight:['屋脊高度',.65,1.45,.05],
+ bushHeight:['灌丛高度',.5,1.9,.05,'m'],hedgeLength:['篱带长度',2,8,.1,'m'],
  earHeight:['穗高',.14,.48,.01],grassHeight:['草高',.14,.48,.01],sowing:['播种密度',.5,1.4,.05],
  fusion:['连片程度',.1,1,.05],
  bladeHeight:['草叶高度',.045,.23,.005],
@@ -54,6 +55,7 @@ for(const [id,name,en,group,count,tone] of [
  ['tuft','细叶草','Meadow Grass','地被植物',32,.66],['rosette','阔叶草','Rosette','地被植物',7,.58],
  ['aster','金色野菊','Golden Aster','野花',19,.62],['lupine','紫花羽扇豆','Lupine','野花',15,.64]
 ]) add('plant.'+id,name,en,group,'plant',{count,tone,seed:461,wind:.3})
+add('plant.hedgerow','田埂灌丛','Field Hedgerow','灌木','hedgerow',{bushHeight:1.25,hedgeLength:4.6,density:1,seed:318,wind:.3},{source:'library/models/hedgerow.js'})
 add('plant.golden-ears','金穗长草甸','Golden Ears','地被','grassland',{earHeight:.21,sowing:1,seed:932,wind:.25},{source:'src/environment/golden-ears.js'})
 add('plant.golden-awns','金芒野草','Golden Wild Grass','地被','grassland',{grassHeight:.29,sowing:1,seed:407,wind:.25},{source:'src/environment/golden-awns.js'})
 add('plant.wind-grass','风草地','Windswept Grass','地被','grassland',{density:1,bladeHeight:.115,tone:.5,seed:961,wind:.3},{source:'src/environment/grassland.js'})

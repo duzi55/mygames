@@ -36,6 +36,13 @@ export const depthTint=`
  vec3 aerial(vec3 c){
  #endif
   float z=1./gl_FragCoord.w;
+  #if defined(GRADED_SPRAYS) || defined(RIDGED_BARK)
+   // Atmospheric scatter has the colour of the sky. It lifts distant
+   // shadows. Occlusion comes exclusively from the light-space depth map.
+   vec3 daylight=mix(vec3(.7,.79,.8),vec3(1.,.77,.58),sky.y);
+   vec3 skyLight=mix(vec3(.095,.15,.24),daylight,sky.x);
+   return mix(c,skyLight,1.-exp(-air*max(0.,z-6.)));
+  #endif
   #ifdef MOUNTAIN_MIST
    vec3 haze=mix(vec3(.085,.4,.53),vec3(.55,.79,.82),smoothstep(32.,49.,z));
    haze=mix(haze,vec3(.98,.91,.66),smoothstep(.08,.5,normalize(p-cameraPosition).y)*.67);
@@ -114,11 +121,21 @@ export function solids(branches=false){
     gl_FragColor=vec4(illuminate(ink,world,0.,.68),1.);
     #include <colorspace_fragment>
     ${branches?`
-    if(air>.01){
+    #ifndef RIDGED_BARK
+     if(air>.01)
+    #endif
+    {
      vec2 bark=vec2(world.x*.71+world.z+.043*sin(4.*world.y+world.z),world.y);
      float g=grain(bark*vec2(32.,5.))+grain(bark*vec2(12.,1.6))*.65;
      float cut=floor(g*4.)/4.-.717;
-     gl_FragColor.rgb*=1.+air*(.42*cut-.16);
+     #ifdef RIDGED_BARK
+      float relief=1.-smoothstep(5.,21.,1./gl_FragCoord.w);
+      float ridge=grain(bark*vec2(68.,9.)+.68*cut);
+      float split=smoothstep(.58,.84,ridge-.19*cut);
+      gl_FragColor.rgb*=1.+relief*(.58*cut-.29*split+.06);
+     #else
+      gl_FragColor.rgb*=1.+air*(.42*cut-.16);
+     #endif
     }`:''}
     gl_FragColor.rgb=aerial(gl_FragColor.rgb);
     if(stone>.5){
@@ -169,10 +186,13 @@ export function litSolids(){
   vec3 tone=mix(vec3(.62,.74,.85),vec3(1.58,1.49,1.25),smoothstep(-.3,.78,f));
   gl_FragColor=vec4(illuminate(ink*tone,world+.025*axis,0.,f,axis),1.);`)
 }
-export function texture(size,draw){
+export function texture(size,draw,brushType){
+ const brushSeed=seed
  const cvs=document.createElement('canvas')
  cvs.width=cvs.height=size
  draw(cvs.getContext('2d'),size)
  const tex=new T.CanvasTexture(cvs)
+ tex.userData.brushSeed=brushSeed
+ if(brushType)tex.userData.brushType=brushType
  return tex
 }

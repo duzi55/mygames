@@ -27,6 +27,7 @@
 | **溪畔营地** (`camp`) | 风格化溪流、暖光帐篷、跳动篝火、灯串与连绵草甸 | [进入场景](https://duzi55.github.io/mygames/scenes/camp.html) |
 | **秋日森径** (`forest`) | 32 株多树种批量种植、白狼自主探索与跟随漫步 | [进入场景](https://duzi55.github.io/mygames/scenes/forest.html) |
 | **风格化的树** (`trees`) | 橙叶白桦与青松双树形态、枝层与风动观察 | [进入场景](https://duzi55.github.io/mygames/scenes/trees.html) |
+| **麦田林缘** (`hedgerow`) | 沿小径接近田埂灌丛和树林，观察同一株植被的三档细节 | 本地构建后打开 `scenes/hedgerow.html` |
 | **溪石与草** (`meadow`) | 削面苔岩、河道笔触与动态水流高光 | [进入场景](https://duzi55.github.io/mygames/scenes/meadow.html) |
 
 | ![四季山门](library/thumbs/shrine.webp) | ![巨木森径](docs/giants/landscape.jpg) | ![秋日森径](library/thumbs/forest.webp) |
@@ -37,8 +38,9 @@
 
 - **统一手绘渲染风格**时，以成组的色块和笔触塑造体积，结合色板查表（`DataTexture`）与世界空间法线表现冷暖变化。
 - **实时动态光照系统**：所有场景与 3D 素材接入同一套太阳方向、昼夜天空色、实时深度阴影图以及最多 5 组局部点/线光源（灯笼、帐篷、篝火），可随时拖动太阳验证五向受光与投影。
-- **61 件参数化素材**覆盖树木、花草与草地刷、白狼、山石与水体、露营道具、流云与动态云层、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
-- **按需加载**将图库、样式、共享 3D 运行时、7 个独立场景（`js/scenes/*.js`）和 8 个 3D 素材分类（`js/assets/*.js`）分包，构建时校验依赖隔离。详见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+- **62 件素材**包含树木、花草与草地刷、白狼、山石与水体、露营道具、流云与动态云层、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及 3 首场景纯音乐。
+- **59 件三维素材**各有近、中、远三张[分级缩略图](library/levels/README.md)。打开单件预览，可以在同一机位和光照下切换三档，旋转、俯视、拖动太阳、调参、换种子和导出 JSON 配方。
+- **网页按需加载**图库、共享 3D 运行时、8 个独立场景（`js/scenes/*.js`）、8 个三维分类（`js/assets/*.js`）以及每件素材的中景和远景（`js/levels/*.js`）。构建期间校验模块依赖。详见[架构说明](ARCHITECTURE.md)。
 
 ## 快速开始
 
@@ -46,9 +48,11 @@
 
 ```sh
 npm ci
+# 首次构建需本地 Chrome 或 Chromium，可用 CHROME_BIN 指定路径
 npm run build         # 校验索引并构建模块化站点至 dist/
 npm run preview       # 启动本地预览服务 (http://127.0.0.1:4173/)
-npm test              # 运行全套 Playwright 浏览器回归测试
+npm test              # 运行 Playwright 浏览器回归测试
+npm run test:levels   # 检查全部三维素材的形状、光照和绘制量
 ```
 
 - **构建 GitHub Pages 产物**：`npm run build:web`（自动由 `.github/workflows/mygames-pages.yml` 部署 `dist/`）。
@@ -63,7 +67,7 @@ npm test              # 运行全套 Playwright 浏览器回归测试
 
 ## 场景交互说明
 
-- **自由视角**支持全部场景。点击「自由视角」或按 `F` 切换（桌面 `WASD` + 鼠标环顾 + `Q`/`E` 升降 + `Shift` 加速；触屏摇杆平移 + 拖动环顾；`Home`/双击复位，`Esc`/`F` 返回原视角）。
+- 全部场景均可点击**自由视角**或按 `F` 切换。桌面用 `WASD` 移动、鼠标环顾、`Q`/`E` 升降、`Shift` 加速。触屏用摇杆平移、拖动环顾。按 `Home` 或双击复位，按 `Esc` 或 `F` 返回原视角。
 - **手动打光**：点击右上角时间 →「手动打光」可拖动太阳方向，双击复位；时间滑杆独立控制昼夜。
 - **四季山门**：右上角「春、夏、秋、冬」平滑切换季节（约 1.4 秒，保持机位与手动光向不变），支持「阶前仰望 / 回到全景」。
 - **巨木森径**：默认沿红杉林道漫步，滚轮、`W`/`S` 或底部进度条控制前后位置，按 `H` 进入纯净取景模式。
@@ -106,6 +110,21 @@ scene.add(sea.root)
 ```
 
 [长风海岸](src/scenes/coast/index.js)按每单位 4 米设置步行视角。远处在稀疏网格上采样笔触贴图，走近时按相机与海岸各段的距离增加几何细节。素材库使用 `{preview: true}` 预览一小段浪线。网页构建后运行 `node scripts/check-coast.mjs`，单文件构建 `npm run build:offline -- coast` 后可加 `--offline` 复测。
+
+### 使用同一素材的中景和远景
+
+在目录登记新素材后，运行 `npm run build` 即可生成三档预览和中、远景三维数据。原有 `createAsset` 仍然加载原件。展示列表可读取索引条目的 `thumbnails.near`、`thumbnails.middle` 和 `thumbnails.far`。需要旋转、换光或投影时，调用下面的接口。
+
+```js
+import {createThumbnail} from './library/create.js'
+
+const pine = await createThumbnail('tree.pine', 'far', {wind: 0})
+scene.add(pine.root)
+// 可以把 'far' 换为 'middle' 或 'near'，三档共用种子和坐标原点。
+// 移除时调用 pine.dispose()
+```
+
+场景自行决定何时请求某一档。缩略系统不会监听全局相机或注册地图事件。详见[生成规则、性能边界和新素材接入](library/levels/README.md)。
 
 ### 接入共享主光与实时阴影
 

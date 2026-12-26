@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {air} from '../materials/batches.js'
 export function routeCamera(request,overview,trail,floorY,metresPerUnit=1,profile={}){
- const immersive=metresPerUnit!==1
+ const immersive=metresPerUnit!==1||!!profile.frame
 
  // Arc length along the actual painted path, independent of the viewing direction.
  const startZ=profile.startZ??8.87,endZ=profile.endZ??(startZ-(immersive?18:13.57))
@@ -90,6 +90,7 @@ export function routeCamera(request,overview,trail,floorY,metresPerUnit=1,profil
   }
   const tilt=profile.pitch?.(progress,aspect)??(immersive?-.10*T.MathUtils.smoothstep(progress,0,.29):-.102)
   cam.rotation.set(pitch+tilt,angle-(profile.heading?.(progress,heading)??heading),0,'YXZ')
+  profile.frame?.(cam,progress,angle,pitch)
   // Match the overview scale and orbit centre at take-off, then lower the
   // eye to the trail as the field of view opens up. No background plate.
   air.value=T.MathUtils.smoothstep(entry,.61,1)

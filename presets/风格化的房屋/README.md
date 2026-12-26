@@ -144,4 +144,4 @@ const lots = [
 
 第一栋面宽 7.6 米、进深 5.4 米、檐高 3.3 米，屋脊比屋檐高 1.65 米。关掉二层窗和烟囱，保留门廊。布局中的 `farm` 使用通用民居，`hero` 才是近景的精细红瓦石屋。第二栋用 `cap` 控制塔顶高度，`hood` 可选 `spire`（尖顶）、`needle`（细尖顶）或 `cupola`（圆顶）。[地块函数](../../library/models/hamlet/terraces.js)按建筑位置计算落地高度。
 
-新增永久房型时，在[素材目录](../../library/catalog.js)登记编号、默认参数和来源，在[建筑生成器](../../library/builders/house.js)调用的 [settlement.js](../../library/models/hamlet/settlement.js) 中补齐 `plans`、`describe` 与单体分发，并在[出图预设](render.js)补上单体机位。只更新本次修改的缩略图，例如单改石屋用 `node scripts/thumbs.mjs house.farm`。最后运行 `npm run build` 和 `node scripts/check-architecture.mjs`。仅制作一次性变体时，保存配方即可。
+新增永久房型时，在[素材目录](../../library/catalog.js)登记编号、默认参数和来源，在[建筑生成器](../../library/builders/house.js)调用的 [settlement.js](../../library/models/hamlet/settlement.js) 中补齐 `plans`、`describe` 与单体分发，并在[出图预设](render.js)补上单体机位。运行 `npm run build` 自动生成[中远景模型及三档预览](../../library/levels/README.md)，再用 `node scripts/check-architecture.mjs` 验证目录。可用 `npm run test:levels -- house.farm` 单独检查一栋石屋。仅制作一次性变体时，保存配方即可。

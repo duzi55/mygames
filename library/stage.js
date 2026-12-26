@@ -1,7 +1,7 @@
 export {sunHandle} from '../src/lighting/solar.js'
 import {localLights,setLightPower} from '../src/lighting/local-lights.js'
 import * as T from 'three'
-import {createAsset} from './create.js'
+import {createThumbnail} from './create.js'
 import {byId} from './catalog.js'
 import {captureLight,light,setHour,setSunDirection} from '../src/lighting/light.js'
 import {treeShadows,paperShadow} from '../src/lighting/shadows.js'
@@ -67,9 +67,9 @@ export function stage(canvas){
   old?.dispose()
  }
  let version=0
- async function show(id,params={},keep=false){
+ async function show(id,params={},keep=false,level='near'){
   const v=++version
-  const next=await createAsset(id,params,{preview:true})
+  const next=await createThumbnail(id,level,params)
   if(v!==version){next.dispose();return}
   clear();model=next
   const {root,bounds}=model,a=byId[id],tree=a.category==='tree'
@@ -105,23 +105,24 @@ export function stage(canvas){
   // Fit a kilometre-wide cloud while retaining the gallery's ground distances.
   distance=bank?scale*2:house?Math.max(22,dim.length()*.67):22
   camera.far=bank?distance*2:Math.max(150,distance*2.1)
-  const lit=tree||house||bank||a.category==='shrine'||['rock','fire','tent','grassland','coast'].includes(a.kind)
+  let casts=false
+  root.traverse(o=>{if(o.userData.treePart||o.userData.solidOccluder)casts=true})
   lamps.attach(root)
-  light.enabledForest.value=lit?1:0
+  light.enabledForest.value=1
   if(!keep)setHour(9)
-  if(lit&&!bank&&a.kind!=='coast'){
+  if(casts&&!bank&&a.kind!=='coast'){
    if(tree)focus.y*=.97
    shadows.attach(root,Math.max(dim.y*(house?1.94:1.55),dim.x*1.7,dim.z*1.7))
    shadow=paperShadow(tree?dim.y*.68:Math.max(dim.x,dim.y,dim.z)*.85)
    scene.add(shadow)
   }
   if(a.kind==='fire')focus.set(0,.47,0)
-  if(!['house.hilltown','house.farm'].includes(a.id)&&!['water','cloud','cloudBank','grassland','coast'].includes(a.kind)){
+  if(!['house.hilltown','house.farm'].includes(a.id)&&!['water','cloud','cloudBank','grassland','hedgerow','coast'].includes(a.kind)){
    pad=foot(tree?Math.min(dim.y*.77,dim.x*1.18):Math.max(dim.x,dim.z)*1.45,tree)
    if(tree)pad.position.y=.018
    scene.add(pad)
   }
-  if(!bank||!keep)time=0
+  if(!keep)time=0
   draw(0)
  }
  function draw(dt){
@@ -171,7 +172,7 @@ export function stage(canvas){
   return {
    canvas,angle:az*180/Math.PI,lightEnabled:!!light.enabledForest.value,
    background:base?.weather?[[0,'#1c577e'],[.52,'#3174a0'],[1,'#8eb4c8']]:undefined,
-   view:{az,tilt,zoom,time,cycle:base?.weather?.cycle,lighting:lighting.state},
+   view:{az,tilt,zoom,time,level:model.level,cycle:base?.weather?.cycle,lighting:lighting.state},
    render({angle,hour,seconds},w,h){
     resize(w,h);margin=1.13
     az=angle===null?initial.az:angle*Math.PI/180

@@ -23,6 +23,7 @@ export function readTake(text){
   return {kind,id,view,settings,version,season,depth:Number.isFinite(depth)?Math.max(0,Math.min(1,depth)):0,close:close===true}
  }
  if(!Object.hasOwn(byId,id)||byId[id].kind==='audio'||version!==byId[id].version)throw Error('素材版本不兼容')
+ if(view?.level!==undefined&&!['near','middle','far'].includes(view.level))throw Error('未知素材缩略层级')
  return {...recipe(id,params),view,settings}
 }
 

@@ -72,6 +72,15 @@ try{
  await player.selectOption('#title select','plant.aster')
  await player.locator('#title select').waitFor()
  assert.equal(await player.inputValue('#title select'),'plant.aster')
+ // A single-file player has no web modules. It regenerates the selected
+ // representation from the saved recipe and preserves it on re-export.
+ const marker=/<script id="groveTake" type="application\/json">([^<]+)<\/script>/
+ const take={id:'tree.pine',version:1,params:{seed:3490},view:{level:'far'}}
+ await upload(Buffer.from(again.toString().replace(marker,'<script id="groveTake" type="application/json">'+JSON.stringify(take)+'</script>')))
+ await player.waitForFunction(()=>Array.from(document.body.children).some(n=>n.shadowRoot?.querySelector('#title select')?.value==='tree.pine'))
+ const replay=JSON.parse((await save(player)).toString().match(marker)[1])
+ assert.equal(replay.view.level,'far')
+ assert.equal(replay.params.seed,3490)
  await upload(original)
  await player.waitForFunction(()=>Array.from(document.body.children).some(n=>n.shadowRoot?.querySelector('#title select')?.value==='camp'))
  assert.equal(await player.inputValue('select[name=motion]'),'still')

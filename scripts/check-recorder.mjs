@@ -30,6 +30,11 @@ assert(light.sky.value.equals(sky))
 setHour(18)
 assert(light.beam.value.distanceTo(beam)<1e-8)
 assert.throws(()=>readTake('<script>alert(1)</script>'),/未识别/)
+const savedAsset=level=>readTake('<script id="groveTake" type="application/json">'+JSON.stringify({
+ id:'tree.pine',version:1,view:{level},params:{}
+})+'</script>')
+for(const level of [undefined,'near','middle','far'])assert.equal(savedAsset(level).view.level,level)
+assert.throws(()=>savedAsset('invalid'),/缩略层级/)
 console.log('录制轨迹、昼夜、光向恢复、非标准 HTML 拒绝通过')
 
 for(const total of [24,25,336,420]){

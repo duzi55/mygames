@@ -35,3 +35,13 @@ export async function createAsset(id,options={},site={}){
  if(a.kind==='gltf')return assemble(id,options,mod.builders,await mod.loadModel(a.file))
  return assemble(id,options,mod.builders)
 }
+
+// Explicit opt-in. Neither browsing the catalogue nor creating the original
+// asset loads the thumbnail compiler or any reduced geometry.
+export async function createThumbnail(id,level,options={}){
+ if(!byId[id]||byId[id].kind==='audio')throw Error('没有三维缩略图 '+id)
+ if(level==='near')return {...await createAsset(id,options,{preview:true}),level}
+ if(level!=='middle'&&level!=='far')throw Error('未知缩略层级 '+level)
+ const {loadLevel}=await import('./levels/request.js')
+ return loadLevel(id,level,options,createAsset)
+}
