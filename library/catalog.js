@@ -101,7 +101,10 @@ for(const [id,name,en,group,seed,source] of [
 for(const [key,name,en,scenes,description] of [
  ['steps','山门小调','Temple Steps',['shrine'],'拨弦、竹笛与轻巧的木拍'],
  ['brook','溪畔晴日','Sunny Brook',['camp','meadow'],'指弹吉他、手鼓与清脆的钟琴'],
- ['leaves','叶间圆舞','Leaf Waltz',['trees','forest'],'钢琴、拨奏弦乐与单簧管']
+ ['leaves','叶间圆舞','Leaf Waltz',['trees','forest'],'钢琴、拨奏弦乐与单簧管'],
+ ['wheat-steps','麦田小步','Wheatfield Steps',[],'长笛、尼龙弦吉他与轻快的拨弦'],
+ ['shells','拾贝小曲','Seashell Tune',[],'马林巴、单簧管与明亮的钟琴'],
+ ['pine-wind','松林晚风','Evening in the Pines',[],'钢琴、中音长笛与温暖的弦乐']
 ])add('music.'+key,name,en,'轻快纯音乐','audio',{},
  {source:'library/music/'+key+'.mp3',author:'Sound',seconds:36,scenes,description})
 export const assets=all
