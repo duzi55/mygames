@@ -139,6 +139,7 @@ export async function buildWeb(){
   'library/models/camp.js':['camp'],'library/models/canvas.js':['camp'],'library/kaykit/load.js':['camp'],
   'src/environment/cloud.js':['sky'],'src/environment/cloud-bank.js':['sky'],
   'src/environment/cloud-weather.js':['sky'],'src/materials/cloud-paint.js':['sky'],
+  'library/models/hamlet/settlement.js':['house'],'src/materials/house-paint.js':['house'],
   'library/models/shrine-kit.js':['shrine'],'library/models/shrine-stone.js':['shrine']
  }
  for(const id of categories){

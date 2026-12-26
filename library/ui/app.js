@@ -299,7 +299,7 @@ function details(a){
   }
   solar?.sync(stage.yaw)
   start=t
-  const animated=bank?params.wind>0&&params.cloudCover>0:a.kind==='grassland'?params.wind>0:!['shrine','rock','tent'].includes(a.kind)
+  const animated=bank?params.wind>0&&params.cloudCover>0:a.kind==='grassland'?params.wind>0:!['shrine','rock','tent','house'].includes(a.kind)
   if(spin||animated)schedule()
  }
  async function refresh(first=false){
@@ -340,7 +340,7 @@ function details(a){
    const {stage:make,sunHandle}=await import('../stage.js')
    if(disposed)return
    stage=previewStage??=make(canvas)
-   if(['tree','shrine'].includes(a.category)||['rock','fire','tent','grassland','cloudBank'].includes(a.kind))solar=sunHandle(box,schedule,true)
+   if(['tree','shrine','house'].includes(a.category)||['rock','fire','tent','grassland','cloudBank'].includes(a.kind))solar=sunHandle(box,schedule,true)
    stage.spin(spin);resize();observer.observe(box);refresh(true)
   }catch(error){fallback(error)}
  }

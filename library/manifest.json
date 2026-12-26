@@ -14,6 +14,7 @@
     "camp": "露营",
     "sky": "天气",
     "shrine": "山门建筑",
+    "house": "山城建筑",
     "music": "音乐"
   },
   "parameters": {
@@ -46,6 +47,12 @@
       "label": "阴影浓度",
       "min": 0,
       "max": 1,
+      "step": 0.05
+    },
+    "roofHeight": {
+      "label": "屋脊高度",
+      "min": 0.65,
+      "max": 1.45,
       "step": 0.05
     },
     "earHeight": {
@@ -1292,6 +1299,115 @@
       "usedBy": [
         "shrine"
       ]
+    },
+    {
+      "id": "house.hilltown",
+      "category": "house",
+      "name": "赤瓦山城",
+      "en": "Hilltop Village",
+      "group": "建筑群",
+      "kind": "house",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1,
+        "seed": 568
+      },
+      "version": 1,
+      "source": "library/models/hamlet/settlement.js",
+      "thumbnail": "library/thumbs/house.hilltown.webp",
+      "usedBy": []
+    },
+    {
+      "id": "house.farm",
+      "category": "house",
+      "name": "红瓦石屋",
+      "en": "Farmhouse",
+      "group": "民居",
+      "kind": "house",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1,
+        "roofHeight": 1,
+        "seed": 115
+      },
+      "version": 1,
+      "source": "library/models/hamlet/farm.js",
+      "thumbnail": "library/thumbs/house.farm.webp",
+      "usedBy": []
+    },
+    {
+      "id": "house.barn",
+      "category": "house",
+      "name": "木板谷仓",
+      "en": "Timber Barn",
+      "group": "民居",
+      "kind": "house",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1,
+        "seed": 671
+      },
+      "version": 1,
+      "source": "library/models/hamlet/dwelling.js",
+      "thumbnail": "library/thumbs/house.barn.webp",
+      "usedBy": []
+    },
+    {
+      "id": "house.belfry",
+      "category": "house",
+      "name": "尖顶钟塔",
+      "en": "Bell Tower",
+      "group": "城堡",
+      "kind": "house",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1,
+        "seed": 281
+      },
+      "version": 1,
+      "source": "library/models/hamlet/belfry.js",
+      "thumbnail": "library/thumbs/house.belfry.webp",
+      "usedBy": []
+    },
+    {
+      "id": "house.chapel",
+      "category": "house",
+      "name": "石砌礼堂",
+      "en": "Stone Chapel",
+      "group": "城堡",
+      "kind": "house",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1,
+        "seed": 163
+      },
+      "version": 1,
+      "source": "library/models/hamlet/belfry.js",
+      "thumbnail": "library/thumbs/house.chapel.webp",
+      "usedBy": []
+    },
+    {
+      "id": "house.gate",
+      "category": "house",
+      "name": "拱券城门",
+      "en": "Vaulted Gate",
+      "group": "城堡",
+      "kind": "house",
+      "defaults": {
+        "width": 1,
+        "tall": 1,
+        "depth": 1,
+        "seed": 354
+      },
+      "version": 1,
+      "source": "library/models/hamlet/curtain.js",
+      "thumbnail": "library/thumbs/house.gate.webp",
+      "usedBy": []
     },
     {
       "id": "music.steps",

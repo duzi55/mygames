@@ -182,8 +182,9 @@ try{
   assert.equal(r.still.peak,0)
   assert(r.sun.peak<14&&r.sun.mean>0)
   assert.equal(r.sun.pulses,0)
-  assert(r.drying.count>50000&&r.drying.mean>0)
-  for(const mode of ['wind','orbit','drift']){
+  // Drying exposes new edges within the cloud. Apply the same motion
+  // limits as on the fully developed silhouette.
+  for(const mode of ['wind','orbit','drift','drying']){
    const trace=r[mode]
    assert(trace.count>100000&&trace.mean>0&&trace.jumps<6&&trace.changes<12,id+' '+mode+' unstable')
   }
