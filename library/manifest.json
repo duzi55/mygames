@@ -452,7 +452,8 @@
         "camp",
         "trees",
         "shrine",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -481,7 +482,8 @@
         "camp",
         "trees",
         "shrine",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -537,7 +539,8 @@
       "usedBy": [
         "giants",
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -677,7 +680,8 @@
       "usedBy": [
         "golden-field",
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -706,7 +710,8 @@
       "usedBy": [
         "giants",
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -789,7 +794,8 @@
       "usedBy": [
         "golden-field",
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -817,7 +823,8 @@
       "thumbnailRevision": "b22ef789daec114f",
       "usedBy": [
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -840,7 +847,7 @@
         "middle": "library/thumbs/middle/plant.fern.webp",
         "far": "library/thumbs/far/plant.fern.webp"
       },
-      "thumbnailRevision": "57965460a7616664",
+      "thumbnailRevision": "a2f04738ebeb6176",
       "usedBy": [
         "giants",
         "forest",
@@ -867,7 +874,7 @@
         "middle": "library/thumbs/middle/plant.sorrel.webp",
         "far": "library/thumbs/far/plant.sorrel.webp"
       },
-      "thumbnailRevision": "8fcf24611419b6ef",
+      "thumbnailRevision": "fa5798e862cdaebc",
       "usedBy": [
         "golden-field",
         "giants",
@@ -894,7 +901,7 @@
         "middle": "library/thumbs/middle/plant.tuft.webp",
         "far": "library/thumbs/far/plant.tuft.webp"
       },
-      "thumbnailRevision": "a29c3c20d4078a17",
+      "thumbnailRevision": "dfc9c2666209a1e3",
       "usedBy": [
         "golden-field",
         "giants",
@@ -922,7 +929,7 @@
         "middle": "library/thumbs/middle/plant.rosette.webp",
         "far": "library/thumbs/far/plant.rosette.webp"
       },
-      "thumbnailRevision": "44e9ff5f6cc46c3d",
+      "thumbnailRevision": "2a7c2abd3bb8bb65",
       "usedBy": [
         "golden-field",
         "giants",
@@ -949,7 +956,7 @@
         "middle": "library/thumbs/middle/plant.aster.webp",
         "far": "library/thumbs/far/plant.aster.webp"
       },
-      "thumbnailRevision": "cfe475def346ce7a",
+      "thumbnailRevision": "3339a48356af8c68",
       "usedBy": [
         "golden-field",
         "camp",
@@ -977,7 +984,7 @@
         "middle": "library/thumbs/middle/plant.lupine.webp",
         "far": "library/thumbs/far/plant.lupine.webp"
       },
-      "thumbnailRevision": "39c863a03bb8ab0a",
+      "thumbnailRevision": "74e4ce1b5e067210",
       "usedBy": [
         "camp",
         "meadow",
@@ -1006,10 +1013,11 @@
         "middle": "library/thumbs/middle/plant.hedgerow.webp",
         "far": "library/thumbs/far/plant.hedgerow.webp"
       },
-      "thumbnailRevision": "02a4760131a1a04f",
+      "thumbnailRevision": "36c917d73c0655f9",
       "usedBy": [
         "golden-field",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -1033,7 +1041,7 @@
         "middle": "library/thumbs/middle/plant.golden-ears.webp",
         "far": "library/thumbs/far/plant.golden-ears.webp"
       },
-      "thumbnailRevision": "87f1742448bc958c",
+      "thumbnailRevision": "cdef5e7da402e97f",
       "usedBy": [
         "golden-field"
       ]
@@ -1059,7 +1067,7 @@
         "middle": "library/thumbs/middle/plant.golden-awns.webp",
         "far": "library/thumbs/far/plant.golden-awns.webp"
       },
-      "thumbnailRevision": "7b75cdafb2b8d02b",
+      "thumbnailRevision": "3a4df364fbbdaa75",
       "usedBy": []
     },
     {
@@ -1084,7 +1092,7 @@
         "middle": "library/thumbs/middle/plant.wind-grass.webp",
         "far": "library/thumbs/far/plant.wind-grass.webp"
       },
-      "thumbnailRevision": "8c0d13677bdd6f50",
+      "thumbnailRevision": "957cbb2e055cac6b",
       "usedBy": [
         "giants"
       ]
@@ -1112,7 +1120,7 @@
         "middle": "library/thumbs/middle/plant.meadow-wash.webp",
         "far": "library/thumbs/far/plant.meadow-wash.webp"
       },
-      "thumbnailRevision": "1c8380f9095ddfb3",
+      "thumbnailRevision": "15a1ac25e71f6e68",
       "usedBy": [
         "golden-field",
         "camp"
@@ -1165,7 +1173,7 @@
         "middle": "library/thumbs/middle/nature.painted-trail.webp",
         "far": "library/thumbs/far/nature.painted-trail.webp"
       },
-      "thumbnailRevision": "bb6f8f8f2bd58c81",
+      "thumbnailRevision": "d88aff5181f95e5f",
       "usedBy": [
         "golden-field"
       ]
@@ -1194,7 +1202,7 @@
         "middle": "library/thumbs/middle/nature.painted-ground.webp",
         "far": "library/thumbs/far/nature.painted-ground.webp"
       },
-      "thumbnailRevision": "ef6cb13324e53936",
+      "thumbnailRevision": "fd44090599ec0efb",
       "usedBy": [
         "golden-field"
       ]
@@ -1219,7 +1227,7 @@
         "middle": "library/thumbs/middle/nature.fern-rock.webp",
         "far": "library/thumbs/far/nature.fern-rock.webp"
       },
-      "thumbnailRevision": "6cac4a63212bd4db",
+      "thumbnailRevision": "702a3362234c551b",
       "usedBy": [
         "giants"
       ]
@@ -1243,7 +1251,7 @@
         "middle": "library/thumbs/middle/nature.boulder.webp",
         "far": "library/thumbs/far/nature.boulder.webp"
       },
-      "thumbnailRevision": "832954e8c3ba8d09",
+      "thumbnailRevision": "63f505c826f8f827",
       "usedBy": [
         "giants",
         "camp",
@@ -1270,7 +1278,7 @@
         "middle": "library/thumbs/middle/nature.shale.webp",
         "far": "library/thumbs/far/nature.shale.webp"
       },
-      "thumbnailRevision": "e62abf59153c0739",
+      "thumbnailRevision": "5ba64fba035b839e",
       "usedBy": [
         "camp",
         "meadow",
@@ -1297,7 +1305,7 @@
         "middle": "library/thumbs/middle/nature.coast.webp",
         "far": "library/thumbs/far/nature.coast.webp"
       },
-      "thumbnailRevision": "e39f071fd04358d1",
+      "thumbnailRevision": "4f4bc699b334bcff",
       "usedBy": [
         "golden-field",
         "coast"
@@ -1321,7 +1329,7 @@
         "middle": "library/thumbs/middle/nature.brook.webp",
         "far": "library/thumbs/far/nature.brook.webp"
       },
-      "thumbnailRevision": "bc7365ee3fcb486c",
+      "thumbnailRevision": "23cf89ac4ae20a5f",
       "usedBy": [
         "camp",
         "meadow"
@@ -2264,6 +2272,27 @@
       "note": "从金色田坡出发，穿过灌木篱走到青松与橙叶白桦间。拖动进度条靠近，拖动画面环顾。",
       "page": "scenes/hedgerow.html",
       "thumbnail": "library/thumbs/hedgerow.webp"
+    },
+    {
+      "id": "grove",
+      "name": "麦坡林缘",
+      "en": "Grove Study",
+      "silent": true,
+      "comparison": true,
+      "startupTrees": true,
+      "refs": [
+        "tree.silver-birch",
+        "tree.pine",
+        "plant.hedgerow",
+        "tree.oak",
+        "tree.black-pine",
+        "tree.spruce",
+        "tree.juniper",
+        "tree.fir"
+      ],
+      "note": "在同一片麦坡对照近、中、远景。放大坡顶，拖动分隔线比较原件与精简后的树木和灌丛。",
+      "page": "scenes/grove.html",
+      "thumbnail": "library/thumbs/grove.webp"
     }
   ],
   "planting": [

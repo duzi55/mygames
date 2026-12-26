@@ -1,9 +1,9 @@
 import * as T from 'three'
-import {scene,cos,sin} from '../../materials/batches.js'
-import {scumble} from '../../environment/grassland.js'
-import {verge} from './verge.js'
-import {grainGLSL} from '../../materials/grain.js'
-import {light,lightGLSL} from '../../lighting/light.js'
+import {scene,cos,sin} from '../materials/batches.js'
+import {scumble} from './grassland.js'
+import {verge} from './field-verge.js'
+import {grainGLSL} from '../materials/grain.js'
+import {light,lightGLSL} from '../lighting/light.js'
 
 const {smoothstep}=T.MathUtils
 function soil(rows){

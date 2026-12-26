@@ -10,7 +10,7 @@ import {options} from './options.mjs'
 import {recorderTemplate} from './recorder.mjs'
 import {writeManifest} from './manifest.mjs'
 import {levelPlugin,prepareLevels} from './prepare-levels.mjs'
-import {renderSceneHTML} from './scene-template.mjs'
+import {renderSceneHTML,renderComparisonHTML} from './scene-template.mjs'
 
 const dir='dist'
 const read=file=>readFileSync(file,'utf8')
@@ -51,6 +51,7 @@ export async function buildWeb(){
  const scenes=manifest.scenes
  const categories=Object.keys(manifest.categories).filter(id=>id!=='music')
  const plans=Object.fromEntries(scenes.map(({id})=>['scenes/'+id,'src/scenes/'+id+'/index.js']))
+ const comparisons=Object.fromEntries(scenes.filter(s=>s.comparison).map(({id})=>['comparisons/'+id,'src/scenes/'+id+'/compare.js']))
  const builders=Object.fromEntries(categories.map(id=>['assets/'+id,'library/builders/'+id+'.js']))
  const {ids,file}=await prepareLevels()
  const thumbnails=Object.fromEntries(ids.flatMap(id=>['middle','far'].map(k=>['levels/'+id+'.'+k,file(id,k)])))
@@ -59,12 +60,12 @@ export async function buildWeb(){
   // Keep the static registry in offline exports only.
   b.onLoad({filter:/[\\/]src[\\/]scenes[\\/]registry\.js$/},()=>({contents:'export const plans=null'}))
   b.onResolve({filter:/^virtual:art$/},()=>({path:'art',namespace:'web'}))
-  b.onLoad({filter:/.*/,namespace:'web'},()=>({contents:'export const images='+JSON.stringify(images)+',demo=null'}))
+  b.onLoad({filter:/.*/,namespace:'web'},()=>({contents:'export const images='+JSON.stringify(images)+',demo=null,comparisons=null'}))
  }}
 
  const result=await build({
   ...options,
-  entryPoints:{gallery:'library/ui/app.js',scene:'src/core/main.js',...plans,...builders,...thumbnails},
+  entryPoints:{gallery:'library/ui/app.js',scene:'src/core/main.js',...plans,...comparisons,...builders,...thumbnails},
   plugins:[art,await levelPlugin()],
   outdir:dir,
   write:true,
@@ -126,7 +127,7 @@ export async function buildWeb(){
  const sceneOwners={
   'src/environment/coast.js':['coast','golden-field'],
   'src/environment/grain-stands.js':['golden-field'],'src/materials/grain-stand.js':['golden-field'],
-  'src/environment/wheat-field.js':['golden-field'],'src/environment/vegetation.js':['hedgerow','golden-field'],
+  'src/environment/wheat-field.js':['golden-field'],'src/environment/vegetation.js':['hedgerow','grove','golden-field'],
   'src/environment/painted-trail.js':['golden-field'],'src/environment/cloud-bank.js':['golden-field'],
   'library/models/hamlet/settlement.js':['golden-field'],
   'src/scenes/giants/index.js':['giants'],'presets/风格化的树/highland.js':['giants'],
@@ -140,7 +141,9 @@ export async function buildWeb(){
   const files=filesFor(entry).filter(path=>!shared.includes(path))
   registry.scenes[id]={id,name,en,files:files.map(url)}
   const chunks=[...shared,...files]
-  for(const chunk of chunks)for(const input of Object.keys(outputs[chunk].inputs)){
+  const comparison=comparisons['comparisons/'+id]
+  const dependencies=comparison?new Set([...chunks,...filesFor(comparison)]):chunks
+  for(const chunk of dependencies)for(const input of Object.keys(outputs[chunk].inputs)){
    const allowed=sceneOwners[input]
    if(allowed&&!allowed.includes(id))throw Error('scene '+id+' unexpectedly imports '+input)
    if(input.startsWith('src/scenes/')&&!input.startsWith('src/scenes/'+id+'/')&&input!=='src/scenes/registry.js')
@@ -210,6 +213,12 @@ export async function buildWeb(){
 
  // Direct categorized standalone scene pages (dist/scenes/<id>.html)
  for(const s of scenes){
+  if(s.comparison){
+   const script=url(filesFor(comparisons['comparisons/'+s.id])[0]).slice(2)
+   const tag=`<script type="module" src="../${script}" onerror="document.querySelector('#loading em').textContent='场景加载失败。';document.getElementById('retry').hidden=false"></script>`
+   save('scenes/'+s.id+'.html',renderComparisonHTML(tag))
+   continue
+  }
   const html=renderSceneHTML({preset:s.id,baseHref:'../',styleHref:sceneCss,appScript:loaderTag})
    .replace(/<title>.*?<\/title>/,`<title>${s.name} · 林间集</title>`)
   save(`scenes/${s.id}.html`,html)

@@ -3,7 +3,7 @@ import {scene} from '../../materials/batches.js'
 import {routeCamera} from '../../camera/walk.js'
 import {hedgerowPlan} from '../../../library/scenes.js'
 import {fieldVegetation} from '../../environment/vegetation.js'
-import {fieldGround} from './field-ground.js'
+import {fieldGround} from '../../environment/field-ground.js'
 import canopies from './canopies.json'
 
 const {sin,cos}=Math
