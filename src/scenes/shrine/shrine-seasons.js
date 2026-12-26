@@ -139,5 +139,38 @@ export function seasonalPaint(){
   blend(t*t*(3-2*t))
   return t<1
  }
- return {register,apply,tick}
+ // The same shader blend is used for a live change and a seekable take.
+ // Only changing the two endpoints needs a colour upload. A scrub within
+ // the same pair updates uniforms, even when the playhead moves backwards.
+ function capture(){
+  const initial=current,position=progress.value,age=performance.now()-started
+  const saved={fromFrost,toFrost,weights:startWeights.slice()}
+  const interrupted=position<1?[...channels.keys()].map(attr=>attr.array.slice()):null
+  let pair=null
+  function restore(){
+   if(interrupted)started=performance.now()-age
+   if(!pair)return
+   blend(1);apply(initial)
+   if(interrupted){
+    let index=0
+    for(const attr of channels.keys()){
+     attr.array.set(interrupted[index++]);attr.needsUpdate=true
+    }
+    startWeights.set(saved.weights);fromFrost=saved.fromFrost;toFrost=saved.toFrost
+    started=performance.now()-age;blend(position)
+   }
+   pair=null
+  }
+  return {initial,restore,sample(cue){
+   if(!cue){restore();return}
+   const {from,to,mix}=cue
+   if(!pair||pair.from!==from||pair.to!==to){
+    blend(1);apply(from)
+    if(from!==to)apply(to)
+    pair={from,to}
+   }
+   blend(from===to?1:mix)
+  }}
+ }
+ return {register,apply,tick,capture}
 }

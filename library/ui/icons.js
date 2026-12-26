@@ -1,4 +1,6 @@
 const paths={
+ camera:'<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3Z"/><circle cx="9" cy="12" r="2.6" fill="#efa35b" stroke="none"/>',
+ upload:'<path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
  house:'<path d="M3 21V10l4-3 5 4v10M2 11l5-5 5 5M6 21v-5h3v5m4 0V8l3-6 3 6v13M12 8h8m-4 4v2M2 21h20"/>',
  music:'<path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/>',
  shrine:'<path d="M2 10q4 1 5-6h10q1 7 5 6l-6 1-4-2-4 2-6-1Zm4 2v8m12-8v8M9 20v-6h6v6M3 20h18M6 4h12"/>',

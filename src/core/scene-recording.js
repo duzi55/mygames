@@ -15,11 +15,23 @@ export function takeCamera(v){
  return camera
 }
 
+function snapshot(camera){
+ const {fov,zoom,near,far,position,quaternion,view}=camera
+ const ortho=camera.isOrthographicCamera?[camera.left,camera.right,camera.top,camera.bottom]:null
+ return {fov,ortho,zoom,near,far,position:position.toArray(),quaternion:quaternion.toArray(),
+  shift:view?.enabled?[view.offsetX/view.fullWidth,view.offsetY/view.fullHeight]:null}
+}
+
 // Shared by the full scene and the single-file player.
-export function groveSceneCapture({renderer,camera,pivot,flow,animate,lamps,shadows,elapsed,paused,lightEnabled,restore,draw}){
+export function groveSceneCapture({renderer,camera,pivot,flow,animate,lamps,shadows,elapsed,paused,lightEnabled,restore,draw,seasonPaint}){
+ const seasons=seasonPaint?.capture?.()
+ let freeEye
  const adapter=sceneCapture({
-  renderer,camera,target:pivot?new Vector3().fromArray(pivot):null,elapsed,paused,lightEnabled,restore,
-  render(eye,t){
+  renderer,camera,target:pivot?new Vector3().fromArray(pivot):null,elapsed,paused,lightEnabled,
+  restore(){seasons?.restore();restore?.()},
+  render(eye,t,pose){
+   freeEye=pose.shot?.free?eye:null
+   seasons?.sample(pose.season)
    flow?.(t);animate?.(t,eye);lamps.update();shadows.update()
    const night=light.sky.value.z
    renderer.setClearColor(night?0x14233c:0xffffff,night||1)
@@ -27,10 +39,8 @@ export function groveSceneCapture({renderer,camera,pivot,flow,animate,lamps,shad
    else renderer.render(scene,eye)
   }
  })
- const {fov,zoom,near,far,position,quaternion,view}=camera
- const ortho=camera.isOrthographicCamera?[camera.left,camera.right,camera.top,camera.bottom]:null
- adapter.view={fov,ortho,zoom,near,far,position:position.toArray(),quaternion:quaternion.toArray(),pivot,
-  shift:view?.enabled?[view.offsetX/view.fullWidth,view.offsetY/view.fullHeight]:null,
-  elapsed,paused,wind:wind.value,lighting:adapter.lighting}
+ adapter.season=seasons?.initial
+ adapter.freeView=()=>freeEye?snapshot(freeEye):null
+ adapter.view={...snapshot(camera),pivot,elapsed,paused,wind:wind.value,lighting:adapter.lighting}
  return adapter
 }
