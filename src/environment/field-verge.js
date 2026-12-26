@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {scene,resetSeed,r,V,cos,sin,TAU,capture} from '../../materials/batches.js'
-import {brushEdges,coverageGLSL} from '../../materials/coverage.js'
-import {light,lightGLSL} from '../../lighting/light.js'
-import {clock,breeze,wind,gust} from '../../environment/wind.js'
-import {sheafInk} from '../../environment/golden-awns.js'
-import {meadowGreen} from '../../environment/land.js'
-import {understory} from '../../environment/understory.js'
+import {scene,resetSeed,r,V,cos,sin,TAU,capture} from '../materials/batches.js'
+import {brushEdges,coverageGLSL} from '../materials/coverage.js'
+import {light,lightGLSL} from '../lighting/light.js'
+import {clock,breeze,wind,gust} from './wind.js'
+import {sheafInk} from './golden-awns.js'
+import {meadowGreen} from './land.js'
+import {understory} from './understory.js'
 
 const {smoothstep}=T.MathUtils
 const tile=6,steps=23,count=steps*steps,reach=16

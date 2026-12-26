@@ -367,7 +367,8 @@
         "camp",
         "trees",
         "shrine",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -396,7 +397,8 @@
         "camp",
         "trees",
         "shrine",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -452,7 +454,8 @@
       "usedBy": [
         "giants",
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -589,7 +592,8 @@
       "thumbnailRevision": "26501267195fc19d",
       "usedBy": [
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -618,7 +622,8 @@
       "usedBy": [
         "giants",
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -700,7 +705,8 @@
       "thumbnailRevision": "51dbbbbc921550f2",
       "usedBy": [
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -728,7 +734,8 @@
       "thumbnailRevision": "adebef5accf3f5fe",
       "usedBy": [
         "forest",
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -915,7 +922,8 @@
       },
       "thumbnailRevision": "df22d526946845d7",
       "usedBy": [
-        "hedgerow"
+        "hedgerow",
+        "grove"
       ]
     },
     {
@@ -2057,6 +2065,27 @@
       "note": "从金色田坡出发，穿过灌木篱走到青松与橙叶白桦间。拖动进度条靠近，拖动画面环顾。",
       "page": "scenes/hedgerow.html",
       "thumbnail": "library/thumbs/hedgerow.webp"
+    },
+    {
+      "id": "grove",
+      "name": "麦坡林缘",
+      "en": "Grove Study",
+      "silent": true,
+      "comparison": true,
+      "startupTrees": true,
+      "refs": [
+        "tree.silver-birch",
+        "tree.pine",
+        "plant.hedgerow",
+        "tree.oak",
+        "tree.black-pine",
+        "tree.spruce",
+        "tree.juniper",
+        "tree.fir"
+      ],
+      "note": "在同一片麦坡对照近、中、远景。放大坡顶，拖动分隔线比较原件与精简后的树木和灌丛。",
+      "page": "scenes/grove.html",
+      "thumbnail": "library/thumbs/grove.webp"
     }
   ],
   "planting": [

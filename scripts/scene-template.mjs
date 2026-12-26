@@ -1,5 +1,9 @@
 import {readFileSync} from 'node:fs'
 
+export function renderComparisonHTML(appScript){
+ return readFileSync('src/ui/compare.html','utf8').replace('<!--app-->',()=>appScript)
+}
+
 export function renderSceneHTML({preset='',season='',transparent=false,styleHref='',baseHref='',appScript=''}={}){
  const attrs=[]
  if(transparent)attrs.push('data-transparent')

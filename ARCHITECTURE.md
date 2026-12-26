@@ -26,6 +26,8 @@
 - [树木预设](presets/风格化的树) 只负责树种和长势。共享树叶、草叶与岩面笔触放在材料目录。树冠移动和停步保持同一批实例，巨木森径使用固定于枝条的双面叶簇。
 - [library/stage.js](library/stage.js) 复用预览渲染器。关闭或切换时释放旧模型，丢弃过期异步结果。[library/ui](library/ui) 只负责目录、预览和导航，场景界面在 `src/ui/`。
 
+[麦坡林缘](src/scenes/grove/index.js)与麦田林缘共用[麦田地表](src/environment/field-ground.js)和[按距离分档的植被](src/environment/vegetation.js)，各自传入种植表、高程和路径。场景集与独立页通过 `comparison` 标记加载[固定机位对照](src/scenes/grove/compare.js)，模型齐备后再绘制。普通播放器和录制仍用相同场景的 `index.js`，按帧推进切换并释放远离镜头的细节。
+
 ## 新增一个场景
 
 1. 在 [场景目录](library/scenes.js) 登记 ID、名称、引用与简介。网页和离线播放器从目录生成下拉列表。

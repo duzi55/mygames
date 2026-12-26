@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>麦坡林缘 · 三档实景对照</title>
+<style>
+*{box-sizing:border-box}
+body{--ink:#203d34;--olive:#567769;--line:#cbcfc0;--accent:#255040;margin:0;background:#f6f4ea;color:var(--ink);font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{max-width:min(1680px,calc((100svh - 215px)*16/9));min-width:min(96%,920px);margin:auto;padding:clamp(12px,2.3vw,27px) 0 18px;width:94%}
+header,section,.line,.group,.actions,.row,.choices{display:flex;align-items:center}
+header,.row,.line{justify-content:space-between;gap:14px}
+header{margin-bottom:16px}
+h1{display:flex;align-items:baseline;gap:18px;line-height:1.2;font:650 clamp(26px,2.3vw,38px)/1.35 "Songti SC","Noto Serif CJK SC","SimSun",serif;margin:0;letter-spacing:.05em}
+h1 span{font:500 clamp(13px,1.3vw,16px)/1.5 system-ui,sans-serif;color:var(--olive);letter-spacing:.08em}
+button,select,a{font:inherit;color:inherit;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button,select{border-radius:7px;border:1px solid var(--line);background:#fffef7;height:38px;padding:0 15px}
+button:hover,select:hover{background:#e4eadf}
+button[aria-pressed=true]{color:#fffef4;background:var(--accent);border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #dc9d40;outline-offset:3px}
+.group{gap:10px}
+.group b{font-weight:500;color:#455d50}
+.choices{gap:0}
+.choices button{border-radius:0;margin-left:-1px}
+.choices button:first-child{border-radius:7px 0 0 7px;margin:0}
+.choices button:last-child{border-radius:0 7px 7px 0}
+.choices button[aria-pressed=true]{position:relative;z-index:1}
+#viewport{isolation:isolate;position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;background:#d5ddce;overflow:hidden;box-shadow:0 4px 18px #2d321b12}
+#viewport canvas{display:block;width:100%;height:auto}
+#labels{pointer-events:none;position:absolute;inset:0}
+#labels span{white-space:nowrap;position:absolute;transform:translateX(-50%);background:#132e2fd9;border:1px solid #fffae794;color:#fffef0;font-weight:650;letter-spacing:.02em;border-radius:99px;padding:.18em .87em .22em;font-size:clamp(12px,1.28vw,23px);line-height:1.5;box-shadow:0 1px 4px #25443424}
+#labels em{font:500 .92em/1.1 system-ui;color:#ffde9f;padding-left:.42em}
+#labels span:after{content:"";position:absolute;left:50%;height:var(--stick);width:2px;background:#fffbe0;top:100%}
+#labels span:before{content:"";position:absolute;left:calc(50% - 2px);height:6px;width:6px;background:#fffbe0;top:calc(100% + var(--stick) - 2px);border-radius:50%}
+#compare{position:absolute;inset:0;touch-action:pan-y;cursor:ew-resize;--ratio:40.5%}
+#original{position:absolute;inset:0;pointer-events:none;clip-path:inset(0 calc(100% - var(--ratio)) 0 0);will-change:clip-path}
+#compare i{position:absolute;width:2px;top:0;bottom:0;background:#fffde9;left:var(--ratio);box-shadow:0 0 4px #0006}
+#compare i:after{content:"‹ ›";position:absolute;left:1px;top:67%;transform:translate(-50%,-50%);font:600 23px/38px system-ui;color:var(--ink);background:#fffef0;border:1px solid #f5eed0;box-shadow:0 2px 6px #0003;width:38px;text-align:center;border-radius:50%}
+#compare span{position:absolute;inset:12px auto auto 12px;white-space:nowrap;pointer-events:none;background:#17352fd9;border-radius:5px;color:#fffdf1;font-weight:500;padding:.27em .8em;font-size:clamp(12px,1.29vw,18px)}
+#compare span:last-child{left:auto;right:12px}
+#compare:focus-visible{outline:3px solid #f4c373;outline-offset:-4px}
+[hidden]{display:none!important}
+#loading{inset:0;align-content:center;gap:10px;display:grid;place-items:center;position:absolute;z-index:4;background:#142e3380;color:#fffdf0;text-align:center;padding:24px}
+#retry{color:var(--ink)}
+#loading em{font-style:normal;padding:8px 14px;background:#1a392fd9;border-radius:8px}
+#tiers{margin:15px 0}
+#opts{display:flex;gap:8px}
+#legend{font-size:14px;color:#51685c;align-items:baseline;border-top:1px solid var(--line);padding-top:11px;flex-wrap:wrap}
+#legend strong{font-weight:600;color:#244437}
+#save{color:#265546;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+#sun{padding:0 9px}
+@media(max-width:1010px){
+ main{width:95%;min-width:0;max-width:1000px}
+ #tiers{flex-wrap:wrap;gap:10px}
+ .group{gap:7px}
+ button,select{padding-inline:11px;font-size:14px}
+ #legend{font-size:13px;gap:7px}
+ #labels span:after,#labels span:before{display:none}
+}
+@media(max-width:650px){
+ body{font-size:14px}main{width:100%;padding:14px 0 18px}
+ header,#tiers,#legend{margin-inline:12px}#tiers{margin-block:12px}
+ #viewport{border-radius:0}
+ .choices{width:100%}
+ .choices button{flex:1;padding-inline:5px}
+ h1{display:block;font-size:23px}h1 span{display:block;font-size:12px;letter-spacing:.025em}
+ .group{gap:6px}
+ #opts{width:100%;gap:6px}
+ #opts button{flex:1;padding-inline:4px}
+ #labels span{padding:.25em .6em;font-size:11px}
+ #labels em{display:none}
+ #sun{width:124px;max-width:none}
+ header{margin-bottom:12px;gap:4px}
+ #tiers button{height:40px}
+ #legend{line-height:1.75}
+ #compare i:after{width:30px;line-height:30px}
+ #compare span{inset:6px auto auto 6px}
+ #compare span:last-child{right:6px}
+}
+@media(max-width:365px){h1 span{display:none}.group b{display:none}button,select{font-size:13px}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <h1>麦坡林缘<span>植被三档对照</span></h1>
+ <div class="group"><label for="sun">光照</label><select id="sun" disabled><option value="9">09:00　上午</option><option value="12">12:00　正午</option><option value="15">15:00　下午</option><option value="17.5">17:30　傍晚</option></select></div>
+</header>
+<div id="viewport">
+ <canvas id="frame" width="1920" height="1080" aria-label="同一片麦坡，左侧近景，路旁中景，坡顶远景"></canvas>
+ <div id="labels">
+  <span style="left:19.2%;top:2.7%;--stick:1.04em">近景<em>11.8 m</em></span>
+  <span style="left:65.9%;top:17%;--stick:2.22em">中景<em>29.2 m</em></span>
+  <span style="left:40.45%;top:15%;--stick:3.14em">远景<em>77.6 m</em></span>
+ </div>
+ <div id="compare" hidden role="slider" tabindex="0" aria-label="原件与当前档位的分隔线" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"><canvas id="original" width="1920" height="1080" aria-hidden="true"></canvas><span>原件</span><i></i><span id="after">自动分档</span></div>
+ <div id="loading" role="status"><em>正在绘制麦坡…</em><button type="button" id="retry" hidden onclick="location.reload()">重新加载</button></div>
+</div>
+<section class="row" id="tiers">
+ <div class="choices" role="group" aria-label="场景植被档位">
+  <button disabled data-level="auto" aria-pressed="true">自动分档</button><button disabled data-level="near" aria-pressed="false">近景原件</button><button disabled data-level="middle" aria-pressed="false">统一中景</button><button disabled data-level="far" aria-pressed="false">统一远景</button>
+ </div>
+ <div id="opts">
+  <button disabled id="zoom" aria-pressed="false">放大坡顶</button><button disabled id="ab" aria-pressed="false">原件对照</button><button disabled id="tag" aria-pressed="true">距离标记</button>
+ </div>
+</section>
+<div class="line" id="legend"><div id="note" aria-live="polite">橙叶白桦与青松各自沿用同一份配方。相机固定，风力为零。</div><a id="save" hidden href="#" download="麦坡林缘.png">保存画面</a></div>
+</main>
+<!--app-->
+</body></html>

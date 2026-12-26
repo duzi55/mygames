@@ -66,17 +66,21 @@ function show(layer,visible,amount,showWood){
 // download leaves the previous tier intact, and never spawns models for
 // a camera position the player has already left.
 function onApproach(load,request){
- let value,loading=false,retry=0
- return ()=>{
+ let value,loading,retry=0
+ function wait(){
+  if(value)return Promise.resolve(value)
+  return loading??=load().then(result=>value=result).finally(()=>{loading=null})
+ }
+ function read(){
   if(!value&&!loading&&performance.now()>retry){
-   loading=true
-   load().then(result=>{value=result;request?.()},err=>{
+   wait().then(()=>request?.(),err=>{
     console.warn('植被细节载入失败，保留当前层级',err)
     retry=performance.now()+3000
-   }).finally(()=>{loading=false})
+   })
   }
   return value
  }
+ return {read,wait}
 }
 
 export function fieldVegetation(rows,ground,request,distant){
@@ -161,7 +165,8 @@ export function fieldVegetation(rows,ground,request,distant){
  for(const p of patches)build(p,0)
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),eye=new T.Vector3()
  const queue=[]
- function update(camera){
+ function select(camera,mode){
+  const fixed=mode==='near'?2:mode==='middle'?1:mode==='far'?0:null
   camera.updateWorldMatrix(true,false)
   eye.setFromMatrixPosition(camera.matrixWorld)
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -181,17 +186,24 @@ export function fieldVegetation(rows,ground,request,distant){
    for(let i=0;i<2;i++){
     const [start,end,limit]=bands[i]
     const size=camera.isPerspectiveCamera?Math.min(pixels,start*limit/nearest):pixels
-    targets[i]=smoothstep(size,start,end)
-    if(p.visible&&size>start*.84&&!layers[i+1]){
-     const source=p.low?true:i?details():middle.get(p.id)()
+    targets[i]=fixed===null?smoothstep(size,start,end):Number(fixed===i+1)
+    const needed=mode?targets[i]>0:size>start*.84
+    if(p.visible&&needed&&!layers[i+1]){
+     const reader=i?details:middle.get(p.id)
+     const source=p.low||(mode?reader.wait():reader.read())
      if(source)queue.push({p,level:i+1,priority:size/start,source})
     }
-    if(layers[i+1]&&size<start*.68)release(p,i+1)
+    // A split view revisits both sides every time the sun changes. Keep
+    // its requested models resident. Walks still evict distant geometry.
+    if(!mode&&layers[i+1]&&size<start*.68)release(p,i+1)
    }
   }
   // Discard stale priorities every frame. A large jump along the path
   // spreads work across frames and the coarse representation covers gaps.
   queue.sort((a,b)=>b.priority-a.priority)
+ }
+ function update(camera){
+  select(camera)
   const start=performance.now()
   let built=0,pending=false
   for(const {p,level,source} of queue){
@@ -199,10 +211,26 @@ export function fieldVegetation(rows,ground,request,distant){
    build(p,level,source)
    built++
   }
+  return display(false)||pending
+ }
+ // A fixed comparison must never capture a fallback or a half-finished
+ // transition. Await exactly the requested modules, even on a cold cache.
+ async function still(camera,mode){
+  if(!['auto','near','middle','far'].includes(mode))throw Error('未知植被档位 '+mode)
+  select(camera,mode)
+  const sources=await Promise.all(queue.map(job=>job.source))
+  queue.forEach(({p,level},i)=>build(p,level,sources[i]))
+  display(true)
+  return patches.map(({id,layers})=>({
+   id,shown:layers.flatMap((layer,i)=>layer?.group.visible?[i]:[])
+  }))
+ }
+ function display(instant){
+  let pending=false
   for(const {visible,layers,targets,weights} of patches){
    for(let i=0;i<2;i++){
     const target=layers[i+1]?targets[i]:0
-    weights[i]+=clamp(target-weights[i],-.16,.16)
+    weights[i]=instant?target:weights[i]+clamp(target-weights[i],-.16,.16)
     if(visible&&Math.abs(weights[i]-target)>.0001)pending=true
    }
    const fine=weights[1],mid=layers[1]?weights[0]:fine
@@ -221,5 +249,5 @@ export function fieldVegetation(rows,ground,request,distant){
   }
   return pending
  }
- return {root,update}
+ return {root,update,still}
 }
