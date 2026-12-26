@@ -240,7 +240,7 @@ function listen(a){
  <div class="line name"><h2>${a.name}</h2>${heart(a.id)}</div>
  <div class="ids"><code>${a.id}</code>${btn('copy:'+a.id,'复制素材编号','copy','',15)}<span>Sound · ${a.seconds} 秒</span></div>
  <p>${a.description}</p><audio controls loop preload="metadata"></audio>
- <div class="usage">默认选曲　${a.scenes.map(id=>`<a href="${sceneUrl(id)}">${sceneById[id].name}${I('right',15)}</a>`).join('')}</div>
+ <div class="usage">${a.scenes.length?'默认选曲　':'可在场景播放器和录制器中选用'}${a.scenes.map(id=>`<a href="${sceneUrl(id)}">${sceneById[id].name}${I('right',15)}</a>`).join('')}</div>
  <div class="actions"><a class="primary" download="${a.name}.mp3">${I('download',18)}下载 MP3</a></div>`
  const player=inspect.querySelector('audio')
  player.src=inspect.querySelector('[download]').href=songURL(a)

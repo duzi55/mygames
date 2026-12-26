@@ -209,4 +209,4 @@ const updateGrass = field.sow({bounds: [-20, -40, 20, 29], floorY: grassY, mask:
 
 - 程序化树木、草地、白狼、水体、岩石与山门建筑均由本项目着色器与几何生成器原创实现。
 - 四件露营木制道具（独轮车、橡木桶、木柴堆、小水桶）基于 Kay Lousberg 的 [KayKit Medieval Hexagon Pack 1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0)（[CC0 1.0](library/kaykit/LICENSE.txt)），经 [library/kaykit/paint.js](library/kaykit/paint.js) 重绘为营地手绘材质。
-- 场景纯音乐（`music.steps`、`music.brook`、`music.leaves`）由 Sound 生成；字体子集 Ma Shan Zheng 遵循 [SIL OFL](library/ui/OFL.txt)；Three.js 遵循 MIT 许可。
+- 场景纯音乐（`music.steps`、`music.brook`、`music.leaves`、`music.wheat-steps`、`music.shells`、`music.pine-wind`）由 Sound 生成。字体子集 Ma Shan Zheng 遵循 [SIL OFL](library/ui/OFL.txt)。Three.js 遵循 MIT 许可。

@@ -1,6 +1,6 @@
 import {strict as assert} from 'node:assert'
 import {createRequire} from 'node:module'
-import {existsSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {routeDist} from './serve-dist.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({
@@ -29,11 +29,17 @@ try{
  assert.equal(await p.locator('h1').textContent(),'微缩场景集')
  await click('nav a[href="#assets/tree"]')
  await click('a[href="#assets/music"]')
- assert.equal(await p.locator('#entries .hit').count(),3)
- await click('#entries .hit')
- await p.locator('#inspect audio').evaluate(async a=>{await a.play()})
- await p.waitForFunction(()=>document.querySelector('#inspect audio').currentTime>.25)
- await click('#inspect .close')
+ const tracks=JSON.parse(readFileSync('library/manifest.json','utf8')).assets.filter(a=>a.kind==='audio')
+ assert.equal(await p.locator('#entries .hit').count(),tracks.length)
+ for(const track of tracks){
+  await click('#entries [href="#asset/'+track.id+'"]')
+  const audio=p.locator('#inspect audio')
+  await audio.evaluate(a=>a.play())
+  await p.waitForFunction(()=>document.querySelector('#inspect audio').currentTime>.25)
+  assert.equal(await audio.evaluate(a=>a.currentSrc),base+track.source)
+  await click('#inspect .close')
+  await p.locator('#inspect').waitFor({state:'hidden'})
+ }
  console.log('preview passed')
  await click('a[href="#scenes"]')
  await click('a[href="#scene/shrine"]')

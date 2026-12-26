@@ -2030,6 +2030,57 @@
         "trees",
         "forest"
       ]
+    },
+    {
+      "id": "music.wheat-steps",
+      "category": "music",
+      "name": "麦田小步",
+      "en": "Wheatfield Steps",
+      "group": "轻快纯音乐",
+      "kind": "audio",
+      "defaults": {},
+      "version": 1,
+      "source": "library/music/wheat-steps.mp3",
+      "author": "Sound",
+      "seconds": 36,
+      "scenes": [],
+      "description": "长笛、尼龙弦吉他与轻快的拨弦",
+      "thumbnail": "library/thumbs/music.wheat-steps.webp",
+      "usedBy": []
+    },
+    {
+      "id": "music.shells",
+      "category": "music",
+      "name": "拾贝小曲",
+      "en": "Seashell Tune",
+      "group": "轻快纯音乐",
+      "kind": "audio",
+      "defaults": {},
+      "version": 1,
+      "source": "library/music/shells.mp3",
+      "author": "Sound",
+      "seconds": 36,
+      "scenes": [],
+      "description": "马林巴、单簧管与明亮的钟琴",
+      "thumbnail": "library/thumbs/music.shells.webp",
+      "usedBy": []
+    },
+    {
+      "id": "music.pine-wind",
+      "category": "music",
+      "name": "松林晚风",
+      "en": "Evening in the Pines",
+      "group": "轻快纯音乐",
+      "kind": "audio",
+      "defaults": {},
+      "version": 1,
+      "source": "library/music/pine-wind.mp3",
+      "author": "Sound",
+      "seconds": 36,
+      "scenes": [],
+      "description": "钢琴、中音长笛与温暖的弦乐",
+      "thumbnail": "library/thumbs/music.pine-wind.webp",
+      "usedBy": []
     }
   ],
   "scenes": [
