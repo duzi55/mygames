@@ -13,6 +13,7 @@ const loaders={
  nature:()=>import('./builders/nature.js'),
  camp:()=>import('./builders/camp.js'),
  sky:()=>import('./builders/sky.js'),
+ house:()=>import('./builders/house.js'),
  shrine:()=>import('./builders/shrine.js')
 }
 function loadCategory(category){
