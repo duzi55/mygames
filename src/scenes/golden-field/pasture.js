@@ -4,7 +4,7 @@ import {bankLeaves} from '../../materials/bank-leaves.js'
 import {grassFans} from '../../environment/grass-fans.js'
 import {sheafInk} from '../../environment/golden-awns.js'
 import {light} from '../../lighting/light.js'
-import {cultivated,sown} from './landscape.js'
+import {cultivated,sown,paddock} from './landscape.js'
 
 const {sin,cos,min,max,abs}=Math
 const {smoothstep:smooth,clamp}=T.MathUtils
@@ -18,7 +18,8 @@ function contour(x,z){
 }
 function extent(x,z,patch){
  const d=max(.79*abs(x+.72*sin(z*.83)),z-5.6,-z+4.8)-1.21*patch
- return (1-smooth(d,19.8,27.1))*smooth(Math.hypot(x*.71,z-2)+patch,4.8,9.1)
+ const slope=(1-smooth(d,19.8,27.1))*smooth(Math.hypot(x*.71,z-2)+patch,4.8,9.1)
+ return max(slope,paddock(x,z)*(.94+.06*sin(.731*x-z*.42)))
 }
 export function pastureSoil(x,z){
  if(z>35||z< -23||abs(x)>35||!cultivated(x,z,.06))return 0
@@ -30,9 +31,16 @@ export function pastureSoil(x,z){
 // The mat below the taller grass reaches the same boundaries. It stays
 // low in a dry hollow and grows stronger on the damp edge of the copse.
 export function pastureTurf(x,z){
- if(z>34||z< -22||abs(x)>33)return 0
+ if(z>38||z< -22||abs(x)>33)return 0
  const patch=contour(x,z),area=extent(x,z,patch)
- return area>0?area*(1-sown(x,z))*(.49+.43*smooth(patch,-.71,.82)):0
+ return area>0?area*(1-sown(x,z))*(.28+.51*smooth(patch,-.71,.82)):0
+}
+
+const dryGrass=palette('312918 4e4922 6d622f 8e7837 a69242 bca455 cfb463')
+export function pastureTint(colour,x,z,tone){
+ if(z>38||z< -22||abs(x)>33)return
+ const c=contour(x,z),amount=extent(x,z,c)
+ if(amount>.02)colour.lerp(dryGrass(tone+.02+.076*c),min(.96,.96*amount))
 }
 
 export function pasture(ground){
@@ -44,7 +52,7 @@ export function pasture(ground){
  const {heightAt}=ground
  // The same wild grass grows from the hollows into short pasture. A
  // near leaf unfolds from inside the tuft instead of rising out of the soil.
- for(let i=-6;i<6;i++)for(let j=-4;j<6;j++){
+ for(let i=-6;i<6;i++)for(let j=-4;j<7;j++){
   let state=61913^Math.imul(i,91733)^Math.imul(j,1253)
   const r=(a=0,b=1)=>a+(b-a)*((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296)
   const box=new T.Box3(),data=[]
@@ -57,13 +65,13 @@ export function pasture(ground){
    if(cover<r(.045,.93))continue
    const y=heightAt(x,z)
    const dry=1-smooth(y+patch*1.37+.47*cos(z*.72),1.3,6.3)
-   const height=r(.171,.331)*(.73+.36*cover)*(.94+.17*patch)
-   const a=r(-.66,.66)+.44*sin(z*.89+x*.381),w=(.456+.811*height)*r(.81,1.26)
+   const height=r(.212,.401)*(.68+.37*cover)*(.94+.161*patch)
+   const a=r(-1.3,1.3)+.56*sin(z*.89+x*.381),w=(.34+.637*height)*r(.88,1.24)
    const dx=(heightAt(x+w,z)-heightAt(x-w,z))/(2*w)
    const dz=(heightAt(x,z+w)-heightAt(x,z-w))/(2*w)
    if(Math.hypot(dx,dz)>1.12)continue
-   const tone=.451+.071*patch+.092*sin(x*.67-z*.819)+r(-.09,.089)
-   const color=green(tone).lerp(hay(tone+.086),dry*(.44+.28*sin(z*.376+patch*.4)))
+   const tone=.451+.071*patch+.065*paddock(x,z)+.092*sin(x*.67-z*.819)+r(-.09,.089)
+   const color=green(tone).lerp(hay(tone+.086),dry*min(.94,.44+.28*sin(z*.376+patch*.4)+.22*paddock(x,z)))
    data.push(x,y,z,height,cos(a)*w,sin(a)*w,dx,dz,...color,r(0,16))
    box.expandByPoint(pos.set(x,y,z))
    size=max(size,Math.sqrt(height*w))

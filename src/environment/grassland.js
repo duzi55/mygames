@@ -284,7 +284,7 @@ function fieldBrush(id,options={}){
     gl_FragColor.rgb=aerial(gl_FragColor.rgb);
    }`
  }
- function sow({bounds:[left,back,right,front],floorY,mask}){
+ function sow({bounds:[left,back,right,front],floorY,mask,tint}){
   const count=Math.round((64-34*fusion)*density),mat=fieldMaterial(fusion),blades=scatter(count,fusion)
   const stride=11,tiles=[],steps=1/cell
   for(let i=Math.floor(left);i<right;i++)for(let j=Math.floor(back);j<front;j++){
@@ -304,7 +304,10 @@ function fieldBrush(id,options={}){
     const h=bladeHeight*(.26+.74*cover)*(1+b*1.06)*(1+fusion*(.12+.24*crest))
     const dx=(floorY(x+.076,z)-floorY(x-.076,z))/.152
     const dz=(floorY(x,z+.076)-floorY(x,z-.076))/.152
-    data.push(x,floorY(x,z)-.008,z,dx,dz,h,angle,...green(tone+b+t+fusion*(crest-.42)*.083),count*Math.sqrt(cover)*accent)
+    const value=tone+b+t+fusion*(crest-.42)*.083
+    const colour=green(value)
+    tint?.(colour,x,z,value)
+    data.push(x,floorY(x,z)-.008,z,dx,dz,h,angle,...colour,count*Math.sqrt(cover)*accent)
    }
    if(data.length)tiles.push({x:i+.5,z:j+.5,data:new Float32Array(data)})
   }

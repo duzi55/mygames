@@ -38,14 +38,14 @@ export function bankLeaves(atlas){
      id=-1.;
     }else{
      vec3 v=mix(corners,position,detail);
-     across=v.xz-.34*mix(taper,position.xz*(1.-t),detail);
+     across=v.xz-.56*mix(taper,position.xz*(1.-t),detail);
      height=v.y+.245*(1.-t);
      id=mod(floor(stroke.w)+normal.y,16.);
     }
     vec2 delta=turn*across;
     // Let the tips fall across the slope in broad swathes. Preserve the
     // flow at all distances, including when the short blades disappear.
-    vec2 lean=vec2(.47+.26*sin(.73*anchor.z+anchor.x*.81),.13);
+    vec2 lean=vec2(.29+.3*sin(.73*anchor.z+anchor.x*.81),.15);
     delta+=lean*anchor.w*mix(t,t*t,detail);
     world=anchor.xyz+vec3(delta.x,height*anchor.w+dot(plot.zw,delta)-.032,delta.y);
     world+=bladeBend(anchor.xyz,anchor.w)*mix(t,t*t,detail)*.57;
@@ -75,7 +75,7 @@ export function bankLeaves(atlas){
     l=mix(l,floor(l*6.+.5)/6.,.58);
     vec3 n=normalize(facing);
     float f=dot(n,beam);
-    vec3 ink=tint*mix(vec3(.27,.29,.33),vec3(1.32,1.26,1.14),l)*(.86+.28*value);
+    vec3 ink=tint*mix(vec3(.24,.26,.31),vec3(1.43,1.32,1.16),l)*(.86+.28*value);
     gl_FragColor=vec4(illuminate(ink*(.86+.35*f),world,0.,f,n),coverage);
     #include <colorspace_fragment>
    }`

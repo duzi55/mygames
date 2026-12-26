@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'esbuild'
+import {levelPlugin} from './prepare-levels.mjs'
+import {impostorPlugin} from './prepare-impostors.mjs'
 import {options} from './options.mjs'
 
 async function inspect({scene,field,trail,ground,blocked,camera,Raycaster,Vector3}){
@@ -139,10 +141,81 @@ async function inspect({scene,field,trail,ground,blocked,camera,Raycaster,Vector
    if(m.name.startsWith('tree.')&&m.name.endsWith(' / 2'))detailed=true
   })
  }
- return {samples,zoom:windows[1],maxRootError,maxOuterError,cuts,maxSeam,detailed,maxReducedPixels}
+ // Walk to the same oak, not a different copy of its recipe. A change
+ // of view must not insert the simplified tree between card and model.
+ const distance=o=>Math.hypot(o.position.x+9.54,o.position.z-16.12)
+ const trees=[]
+ scene.traverse(o=>{if(o.name==='tree.oak / 0')trees.push(o)})
+ const base=trees.sort((a,b)=>distance(a)-distance(b))[0],track=base.parent
+ if(distance(base)>.8)throw Error('Missing slope oak')
+ const {x,z}=base.position
+ function approach(d){
+  const pitch=Math.atan2(ground(x,z)+.41-ground(x,z+d),d)
+  frame(x,z+d,0,pitch)
+ }
+ // A fixed strip of pasture remains in the centre of both frusta.
+ const plants=new Map()
+ function rootCheck(){
+  let coarse=0,fine=0
+  scene.traverseVisible(o=>{
+   if(o.name!=='山坡草丛')return
+   const {anchor}=o.geometry.attributes
+   const simple=o.geometry.index.count===18
+   for(let i=0;i<o.geometry.instanceCount;i++){
+    const x=anchor.getX(i),y=anchor.getY(i),z=anchor.getZ(i)
+    if(x< -13||x> -7||z<19||z>23)continue
+    if(Math.abs(ground(x,z)-y)>.0001)throw Error('Pasture root above the bank')
+    const key=x+'/'+z
+    if(simple){plants.set(key,anchor.getW(i));coarse++}
+    else if(plants.get(key)===anchor.getW(i))fine++
+   }
+  })
+  return {coarse,fine}
+ }
+ for(let j=0;j<80;j++){
+  approach(92)
+  if(j%6===0)await new Promise(r=>setTimeout(r,6))
+ }
+ const distant=rootCheck()
+ const overlap=[0,0]
+ let last,worst=0,least=1
+ function read(d){
+  const sizes=[0,0,0,0]
+  for(const child of track.children){
+   if(!child.visible||!child.position.equals(base.position))continue
+   if(child.userData.level==='impostor')sizes[0]=child.children[0].material.uniforms.plantOpacity.value
+   else if(child.name.startsWith('tree.oak / '))sizes[1+Number(child.name.at(-1))]=child.children[0].userData.plantOpacity
+  }
+  if(sizes[1]>.001)throw Error('Unexpected fallback on the approach at '+d)
+  if(sizes[0]&&sizes[2])overlap[0]++
+  if(sizes[2]&&sizes[3])overlap[1]++
+  if(last)worst=Math.max(worst,...sizes.map((v,i)=>Math.abs(last[i]-v)))
+  least=Math.min(least,Math.max(...sizes))
+  if(base.children.some(m=>m.userData.shadowSource))throw Error('View-dependent shadow shape')
+  last=sizes
+ }
+ read(92)
+ if(last[0]<.999)throw Error('No ready multi-view atlas')
+ let close
+ for(let i=1;i<=440;i++){
+  const d=92-i*.2
+  approach(d);read(d)
+  if(i===400)close=rootCheck()
+  if(i%13===0)await new Promise(r=>setTimeout(r,0))
+ }
+ if(last[3]<.999)throw Error('Full oak missing on arrival')
+ for(let i=1;i<=440;i++){
+  const d=4+i*.2
+  approach(d);read(d)
+ }
+ if(last[0]<.999)throw Error('No far atlas on return')
+ return {samples,zoom:windows[1],maxRootError,maxOuterError,cuts,maxSeam,detailed,maxReducedPixels,
+  bank:{distant,close,overlap,worst,least}}
 }
 
-const bundle=await build({...options,stdin:{resolveDir:process.cwd(),contents:`
+const species=['tree.oak','tree.apple','tree.juniper']
+const plugins=[await levelPlugin({only:species}),await impostorPlugin({only:[...species,'plant.hedgerow']})]
+const bundle=await build({...options,plugins,stdin:{resolveDir:process.cwd(),contents:`
  import {PerspectiveCamera,Raycaster,Vector3} from 'three'
  import {scene} from './src/materials/batches.js'
  import {build as field,trail,floorY as ground,view} from './src/scenes/golden-field/index.js'
@@ -168,6 +241,10 @@ try{
  console.log('Trail sampling scale',result.zoom,'max seam error',result.maxSeam)
  assert(result.zoom>1.5&&result.maxSeam<.5)
  assert(result.detailed)
+ console.log('Hill round trip',result.bank)
+ const {distant,close,overlap,worst,least}=result.bank
+ assert(distant.coarse>20&&close.fine===distant.coarse)
+ assert(overlap.every(n=>n>5)&&worst<.12&&least>.78)
  console.log('Largest projected tuft on reduced mesh',result.maxReducedPixels,'px')
  console.log('Stable wheat, terrain, open route, path joins and full trees passed',result.maxRootError,result.maxOuterError,result.maxSeam)
 }finally{await browser.close()}

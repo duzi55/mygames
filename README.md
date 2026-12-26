@@ -158,7 +158,11 @@ renderer.render(scene, camera)
 - F 在自由视角和小径漫步间切换，H 隐藏或恢复界面。沿径漫步可以用进度条定位，从任意位置再次进入自由视角。
 - 沿路下降，越过断续的灌木田界便到农舍，继续沿石阶走进城门。面向山城时从农舍前左转，穿过田埂，沿草沟下坡可到海湾。
 
-[种植器](src/environment/wheat-field.js) 复用素材库 `plant.golden-ears` 的穗形、叶面和颜料，`plant.golden-awns` 仍作为另一种长草独立保留。[田块](src/scenes/golden-field/country.js) 决定地表底色、局部倒伏和留草地带。麦秆沿世界风场摆动，设置无风可静看。近处能分辨单穗和折叶，中远处的[麦丛](src/environment/grain-stands.js)由弯曲、有厚度的交叉笔触组成，从侧面和上方都能看到高低。草沟、树根和路边各自留出草本生长带。靠近树丛时按[树木与灌丛的分级约定](library/levels/README.md) 加载细节。
+[种植器](src/environment/wheat-field.js) 复用素材库 `plant.golden-ears` 的穗形、叶面和颜料，`plant.golden-awns` 仍作为另一种长草独立保留。[田块](src/scenes/golden-field/country.js) 决定地表底色、局部倒伏和留草地带。麦秆沿世界风场摆动，设置无风可静看。近处能分辨单穗和折叶，中远处的[麦丛](src/environment/grain-stands.js)由弯曲、有厚度的交叉笔触组成，从侧面和上方都能看到高低。草沟、树根和路边各自留出草本生长带。
+
+城墙下的[草坡](src/scenes/golden-field/pasture.js)复用金芒野草的笔触和低矮的连绵草甸。远处每丛草有三个方向的带纹理曲面。走近后，弧度和独立长叶逐渐显现。草冠与地表共用根点，转身和停下时草叶保持朝向。田埂以内留下矮草和荆棘，越过篱带才种高麦。
+
+栎树、圆柏、苹果树和田埂灌丛使用[多角度植被贴图](library/levels/README.md)。远处从相邻角度采样深度、色板和法线，按场景光照着色。接近时提前加载枝叶，在同一位置逐渐交叠到中景与原件。树的投影固定使用同一套简化树冠与枝干，光向变化时重新计算。
 
 ### 手绘地表与土径
 

@@ -1,4 +1,4 @@
-import {grassMargin,swale} from './country.js'
+import {grassMargin,swale,headgate} from './country.js'
 import * as T from 'three'
 import {ascent,terraces,elevations,laneDistance as laneClear} from '../../../library/models/hamlet/terraces.js'
 import {houses} from '../../../library/models/hamlet/settlement.js'
@@ -23,6 +23,14 @@ function strand(x,z,y){
 // These trees stand on the uphill headland, behind the opening view.
 // Their live shadows cross the path. Keep tilled soil off the root collars.
 export const headland=[[5.29,110.07,6.21,2.22],[4.28,107.88,6.03,1.74]]
+// Keep the enclosed strip above the lower hedge as pasture. The short
+// contour between its thorn roots and the scarp is too narrow to plough.
+export function paddock(x,z){
+ if(z<14||z>40||x< -37||x> -2)return 0
+ const width=smooth(-x,2.2,7.8)*(1-smooth(-x,23.1,33.7))
+ const limit=headgate(x)+.28*cos(1.42*x+.86*z)+.12*sin(3.17*z+x*1.9)
+ return width*smooth(z,14,21)*(1-smooth(z-limit,.32,2.05))
+}
 export function sown(x,z,stands=false){
  const border=stands?1:smooth(min(64-abs(x),z+48,144-z),1.5,7)
  const end=border*smooth(coastDistance(x,z),4.4,7.5)*(1-grassMargin(x,z))
@@ -32,7 +40,7 @@ export function sown(x,z,stands=false){
   const bank=max(abs(x)*.83,z-7+1.3*sin(x*.65),-z+5.4)
   if(bank<21||!cultivated(x,z,stands?1.42:.63))return 0
   const limit=smooth(bank+.85*cos(x*1.63+z),stands?24:21,stands?33:26)
-  return end*limit
+  return end*limit*(1-paddock(x,z))
  }
  if(z<106||x<1)return end
  let amount=end

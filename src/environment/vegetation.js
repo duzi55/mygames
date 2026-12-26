@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {blendPlant} from '../materials/plant-transition.js'
 import {capture} from '../materials/batches.js'
 import {light} from '../lighting/light.js'
 import {wind} from './wind.js'
@@ -49,6 +50,12 @@ function instance(group,asset){
  })
 }
 
+function blendLayer(){
+ const {material}=this
+ material.uniforms.plantOpacity.value=this.userData.plantOpacity
+ material.uniformsNeedUpdate=true
+}
+
 function scaleSprays(){
  const {material}=this
  material.uniforms.sprayScale.value=this.userData.spraySize
@@ -57,6 +64,11 @@ function scaleSprays(){
 
 function show(layer,visible,amount,showWood){
  if(!layer)return
+ if(layer.blend){
+  layer.group.visible=visible&&amount>.001
+  for(const mesh of layer.group.children)mesh.userData.plantOpacity=amount
+  return
+ }
  layer.crown.visible=amount>.001
  layer.crown.userData.spraySize=amount
  if(layer.wood)layer.wood.visible=showWood
@@ -90,6 +102,12 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
  // backs away. Its lifetime belongs to this stand, even if now hidden.
  shareResources(root,shared,()=>{for(const item of shared)item.dispose()})
  const patches=rows.map(row=>planPatch(row,ground,distant)),pool=new Map(),middle=new Map()
+ if(impostors){
+  // Start handing off below the atlas resolution. Even small shrubs
+  // have a sizeable overlap at eye level on a narrow mobile display.
+  const tree=[[71,149,71],[218,359,22]],hedge=[[22,48,44],[83,153,14]]
+  for(const p of patches)p.bands=p.low?hedge:tree
+ }
  const details=onApproach(()=>import('../../library/builders/tree.js').then(m=>m.builders),request)
  const cards=new Map()
  for(const {id,low,plan} of patches){
@@ -123,6 +141,7 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
    delete asset.content.userData.treePart
    asset.content.material.uniforms.air={value:.00165}
    asset.content.material.uniforms.windPower=wind
+   if(impostors)blendPlant(asset.content.material,true)
    root.add(asset.root)
    p.card=asset
    return
@@ -150,7 +169,7 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
    model.uses++
    instance(group,model.asset)
   }
-  const layer={group}
+  const layer={group,blend:impostors}
   for(const mesh of group.children){
    const {material,userData}=mesh
    layer[userData.treePart]=mesh
@@ -164,6 +183,10 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
     material.uniforms.sprayScale={value:1}
     mesh.onBeforeRender=scaleSprays
    }else material.defines.RIDGED_BARK=1
+   if(impostors){
+    blendPlant(material)
+    mesh.onBeforeRender=blendLayer
+   }
    userData.fixed=false
   }
   root.add(group)
@@ -203,19 +226,23 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
    }
    if(p.low)for(const {root,h} of plan.plants)measure(root,h)
    else measure(plan.origin,plan.h)
+   // Prepare nearby plants on both sides of the player, including
+   // just behind them. No visible gap on reversing or turning round.
+   const anticipate=impostors&&(p.visible||nearest<16)
    for(let i=0;i<2;i++){
     const [start,end,limit]=bands[i]
     const size=camera.isPerspectiveCamera?Math.min(pixels,start*limit/nearest):pixels
     targets[i]=fixed===null?smoothstep(size,start,end):Number(fixed===i+1)
-    const needed=mode?targets[i]>0:size>start*.84
-    if(p.visible&&needed&&!layers[i+1]){
+    const needed=mode?targets[i]>0:size>start*(impostors?.68:.84)
+    if((p.visible||anticipate)&&needed&&!layers[i+1]){
      const reader=i?details:middle.get(p.id)
      const source=p.low||(mode?reader.wait():reader.read())
      if(source)queue.push({p,level:i+1,priority:size/start,source})
     }
     // A split view revisits both sides every time the sun changes. Keep
     // its requested models resident. Walks still evict distant geometry.
-    if(!mode&&layers[i+1]&&size<start*.68)release(p,i+1)
+    if(!mode&&layers[i+1]&&size<start*(impostors?.52:.68)&&
+      (!impostors||p.weights[i]===0))release(p,i+1)
    }
    // Comparisons change only the fully distant patches. For walks,
    // retain a panel until the first three-dimensional tier can take over.
@@ -223,13 +250,14 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
    // A player built without the catalogue can still use the small
    // geometry. Never bake a forest synchronously during a walk.
    p.useCard=mode?mode==='impostor'&&far:impostors&&!!atlases[p.id]
-   const needed=mode?far:targets[0]<.85&&!targets[1]
-   if(p.visible&&p.useCard&&needed&&!p.card){
+   // Keep the small panel material resident for the return trip.
+   // All patches of a species share one atlas.
+   if(p.visible&&p.useCard&&!p.card){
     const reader=cards.get(p.id)
     const source=mode?reader.wait():reader.read()
     if(source)queue.push({p,level:3,priority:1/nearest,source})
    }
-   if(!mode&&p.card&&targets[0]===1&&p.weights[0]===1){
+   if(!mode&&!impostors&&p.card&&targets[0]===1&&p.weights[0]===1){
     p.card.dispose()
     p.card=null
     p.mix=0
@@ -244,7 +272,7 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
   const start=performance.now()
   let built=0,pending=false
   for(const {p,level,source} of queue){
-   if(built>=4||built&&performance.now()-start>=3){pending=true;break}
+   if(built>=(level===3?18:4)||built&&performance.now()-start>=3){pending=true;break}
    build(p,level,source)
    built++
   }
@@ -267,9 +295,10 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
   let pending=false
   for(const p of patches){
    const {visible,layers,targets,weights,card}=p
+   const step=impostors?.047:.16
    for(let i=0;i<2;i++){
     const target=layers[i+1]?targets[i]:0
-    weights[i]=instant?target:weights[i]+clamp(target-weights[i],-.16,.16)
+    weights[i]=instant?target:weights[i]+clamp(target-weights[i],-step,step)
     if(visible&&Math.abs(weights[i]-target)>.0001)pending=true
    }
    const fine=weights[1],mid=layers[1]?weights[0]:fine
@@ -284,14 +313,18 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
     // approach. Do not bring the fallback back between it and the model.
     const target=p.useCard?1:0
     const previous=p.mix||0
-    mix=p.mix=instant?target:previous+clamp(target-previous,-.16,.16)
+    mix=p.mix=instant?target:previous+clamp(target-previous,-step,step)
     if(visible&&Math.abs(mix-target)>.0001)pending=true
     const fade=incoming(mix)*distant
     card.root.visible=visible&&fade>.001
-    card.content.material.uniforms.fade.value=fade
+    const uniforms=card.content.material.uniforms
+    if(impostors)uniforms.plantOpacity.value=fade
+    else uniforms.fade.value=fade
    }
    const caster=fine>=.55?layers[2]:mid>=.55?layers[1]:null
-   for(const part of ['wood','crown']){
+   // A walking field keeps the original low-poly depth proxy alive.
+   // Moving the eye through a blend should not also switch the shadow.
+   if(!impostors)for(const part of ['wood','crown']){
     const base=layers[0][part]
     if(base)base.userData.shadowSource=!caster&&mix>=.55?(part==='wood'?false:card.content):caster?.[part]||null
    }

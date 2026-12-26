@@ -9,7 +9,7 @@ import {recipe} from '../../../library/catalog.js'
 import {wheatField} from '../../environment/wheat-field.js'
 import {meadowWash} from '../../environment/grassland.js'
 import {margins,flattened,grassMargin,paintBanks} from './country.js'
-import {pasture,pastureSoil,pastureTurf} from './pasture.js'
+import {pasture,pastureSoil,pastureTurf,pastureTint} from './pasture.js'
 import {orchard} from './orchard.js'
 import {skyline} from './sky.js'
 import {land,town,sown,trail,route,eyeFloor,blocked,cultivated} from './landscape.js'
@@ -95,7 +95,7 @@ export function build(season,request){
  // margins. Leave the sandy strand, path and building aprons alone.
  const meadow=meadowWash({seed:961,tone:.291,fusion:.824,density:.72,bladeHeight:.139})
  const banks=meadow.sow({
-  bounds:[-62,-15,62,137],floorY:surface,
+  bounds:[-62,-15,62,137],floorY:surface,tint:pastureTint,
   mask(x,z){
    const wet=Math.max(grassMargin(x,z),pastureTurf(x,z))
    if(!wet||lane.clearance(x,z)<.47||!cultivated(x,z))return 0
