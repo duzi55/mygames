@@ -226,3 +226,11 @@ dialog::backdrop{background:#162e25a1;backdrop-filter:blur(5px)}
 .view-count:empty,#entries:not(.onlyScenes) .view-count{display:none}
 @media(max-width:700px){.view-count{margin-left:7px;font-size:11px}.landscape .related{font-size:12px}}
 @media(max-width:420px){.onlyScenes:not(.list) .landscape .related{bottom:10px;right:12px}.onlyScenes:not(.list) .landscape .caption{padding-bottom:11px}}
+.trail-tools{position:absolute;left:14px;top:14px;display:flex;gap:3px;padding:3px;border-radius:23px;background:#fffef6ee;box-shadow:0 1px 6px #26352317}
+.trail-tools button{font-size:13px;padding:8px 14px;border-radius:19px;color:var(--green)}
+.trail-tools button[aria-pressed=true]{background:var(--green);color:white}
+.trail-tools button:disabled{opacity:.43;cursor:default}
+.preview.painting canvas{cursor:crosshair}
+.preview.painting .sun-field,.preview.painting .controls button{display:none}
+.preview.painting .controls span{display:inline;background:#fffef6e3;padding:5px 11px;border-radius:20px}
+.row.preset select{grid-column:2/-1;flex:1;min-width:0;height:32px;border:1px solid var(--line);background:#f8f8f2;color:var(--green);padding:0 10px;border-radius:9px;font:inherit;cursor:pointer}

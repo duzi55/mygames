@@ -10,13 +10,98 @@
     "tree": "树木",
     "plant": "花草",
     "animal": "动物",
-    "nature": "山石与水",
+    "nature": "地形与山水",
     "camp": "露营",
     "sky": "天气",
     "shrine": "山门建筑",
     "music": "音乐"
   },
   "parameters": {
+    "pathStyle": {
+      "label": "路径样式",
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "choices": [
+        {
+          "name": "麦田土径",
+          "key": "wheat"
+        },
+        {
+          "name": "林下苔径",
+          "key": "woodland"
+        },
+        {
+          "name": "原野浅径",
+          "key": "downland"
+        }
+      ]
+    },
+    "trailWidth": {
+      "label": "路宽",
+      "min": 0.35,
+      "max": 3,
+      "step": 0.05,
+      "unit": "m"
+    },
+    "leftGrass": {
+      "label": "左侧草密度",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%"
+    },
+    "rightGrass": {
+      "label": "右侧草密度",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%"
+    },
+    "groundStyle": {
+      "label": "地表色板",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "choices": [
+        {
+          "key": "woodland",
+          "name": "林间草坡"
+        },
+        {
+          "key": "harvest",
+          "name": "金色旷野"
+        }
+      ]
+    },
+    "plotSize": {
+      "label": "样地跨度",
+      "min": 8,
+      "max": 160,
+      "step": 4,
+      "unit": "m"
+    },
+    "shortGrass": {
+      "label": "短草点缀",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%"
+    },
+    "strokeScale": {
+      "label": "笔触大小",
+      "min": 0.45,
+      "max": 2,
+      "step": 0.05,
+      "unit": "×"
+    },
+    "ochre": {
+      "label": "土色占比",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%"
+    },
     "earHeight": {
       "label": "穗高",
       "min": 0.14,
@@ -783,6 +868,47 @@
       "usedBy": [
         "forest"
       ]
+    },
+    {
+      "id": "nature.painted-trail",
+      "category": "nature",
+      "name": "手绘土径",
+      "en": "Painted Footpath",
+      "group": "地形刷",
+      "kind": "trail",
+      "defaults": {
+        "pathStyle": 0,
+        "trailWidth": 1.2,
+        "leftGrass": 63,
+        "rightGrass": 84,
+        "seed": 712,
+        "wind": 0.25
+      },
+      "version": 1,
+      "source": "src/environment/painted-trail.js",
+      "thumbnail": "library/thumbs/nature.painted-trail.webp",
+      "usedBy": []
+    },
+    {
+      "id": "nature.painted-ground",
+      "category": "nature",
+      "name": "手绘地表",
+      "en": "Painted Ground",
+      "group": "地形刷",
+      "kind": "terrain",
+      "defaults": {
+        "groundStyle": 1,
+        "plotSize": 72,
+        "strokeScale": 1,
+        "ochre": 43,
+        "shortGrass": 58,
+        "seed": 712,
+        "wind": 0
+      },
+      "version": 1,
+      "source": "src/environment/terrain.js",
+      "thumbnail": "library/thumbs/nature.painted-ground.webp",
+      "usedBy": []
     },
     {
       "id": "nature.fern-rock",

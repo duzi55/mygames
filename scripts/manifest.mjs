@@ -49,7 +49,7 @@ export async function writeManifest(){
   factory:'library/create.js',
   builders:'library/builders',
   categories,
-  parameters:Object.fromEntries(Object.entries(fields).map(([id,[label,min,max,step,unit]])=>[id,{label,min,max,step,unit}])),
+  parameters:Object.fromEntries(Object.entries(fields).map(([id,[label,min,max,step,unit,choices]])=>[id,{label,min,max,step,unit,choices}])),
   assets:assets.map(a=>({...a,thumbnail:preview(a),usedBy:a.scenes??scenes.filter(s=>s.refs.includes(a.id)).map(s=>s.id)})),
   scenes:scenes.map(s=>({...s,page:'scenes/'+s.id+'.html',thumbnail:preview(s)})),
   planting

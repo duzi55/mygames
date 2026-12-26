@@ -34,7 +34,7 @@
 
 - **统一手绘渲染风格**：以白底微缩绘本与块面笔触为视觉基准，用 32 行色板查表（`DataTexture`）与共享世界空间法线驱动冷暖色阶，避免塑料反光与烘焙死阴影。
 - **实时动态光照系统**：所有场景与 3D 素材接入同一套太阳方向、昼夜天空色、实时深度阴影图以及最多 5 组局部点/线光源（灯笼、帐篷、篝火），可随时拖动太阳验证五向受光与投影。
-- **48 件参数化素材**：覆盖树木、花草与草地刷、白狼、山石与水体、露营道具、流云、山门建筑及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
+- **50 件参数化素材**：覆盖树木、花草与草地刷、白狼、手绘地表与土径、山石与水体、露营道具、流云、山门建筑及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
 - **现代化按需分包架构**：线上版本将图库壳层、外部缓存样式、共享 3D 运行时、6 个独立场景（`js/scenes/*.js`）及 7 个 3D 素材分类（`js/assets/*.js`）彻底拆包并在构建期做依赖隔离校验，保证首屏轻量与长期可扩展。详见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ## 快速开始
@@ -102,6 +102,69 @@ renderer.render(scene, camera)
 ```
 
 局部光源（灯笼、帐篷、篝火）接入见 [LIGHTING.md](LIGHTING.md#局部光源)。
+
+### 手绘地表与土径
+
+在「地形与山水 → 地形刷」可分别打开 [手绘地表](src/environment/terrain.js)（`nature.painted-ground`）和 [手绘土径](src/environment/painted-trail.js)（`nature.painted-trail`）。
+
+**先看地形**
+
+手绘地表默认展示 72 米的金色旷野。样地跨度可调到 8 至 160 米，也可以切换成林间草坡。拖动转向，用滚轮或双指拉近。把短草点缀调成 0，可单独检查底色与坡面的笔触。风力默认为 0。
+
+| 观看距离 | 地表上的内容 | 调整方法 |
+| --- | --- | --- |
+| 脚边 | 土色与草色的交界、断笔、独立草丛和石根接触色 | 调整土色占比、路宽与两边草密度 |
+| 坡面 | 依据局部坡度转向的宽笔，疏密成组的短草 | 调整笔触大小与短草点缀 |
+| 远处 | 保留丘陵上的大片赭黄、橄榄色或绿色，把过细的纹理交给多级纹理过滤 | 用同一张地表拉远检查，避免移动相机时重新撒草 |
+
+地形、场景草甸和路径共享局部坐标。密草与麦田可用 `trail.clearance` 划出留白，避免整片地按相同密度播种。给建筑基脚、石块和灌丛加土色时可调用 `ground.underpaint?.(x,z,radius)`，半径用地形局部单位。此笔只有接触处的颜色，正式阴影由场景主光投射。
+
+**再画路线**
+
+打开手绘土径，点「刷路」后在坡面拖动。第一笔替换示例，接着可以补画分岔，松手后生成两侧草簇。点「完成」恢复转动和缩放。支持触屏、撤回、清空和恢复默认。左右按每笔从起点到终点的行进方向区分，转动相机不会交换两边。路宽按水平投影计量，可调 0.35 至 3 米。两边草密度各为 0 至 100%，风力为 0 时停止自然摆动。
+
+三种路径样式共用路线。切换时保留路宽、左右草密度和种子，每块地表上的多笔路线一起切换。
+
+| 样式 | 配方编号与代码 | 用途 |
+| --- | --- | --- |
+| 麦田土径（默认） | 0 · `wheat` | 大块浅赭和沙色交叠，碎石与干笔穿过草缘 |
+| 林下苔径 | 1 · `woodland` | 冷褐碎石、苔色和蕨草，分散的短笔触 |
+| 原野浅径 | 2 · `downland` | 金黄地表上的浅色土路，尘土与枯草接入远坡 |
+
+点「下载配方」保存路线和参数，在另一台设备或下次打开时点「导入」选择这个 JSON。导入后可继续补画，撤回一次可还原导入前的路径和参数。文件保存在本地。默认示例和自画路线都会导出 `paths`，每一笔是一串有序的 `[x, z]` 坐标。场景复用时将路线和地形放在相同的局部 XZ 坐标系里，`metresPerUnit` 表示每个场景单位对应的米数，默认为 1。
+
+```js
+import {paintedTerrain} from './src/environment/terrain.js'
+import {paintedTrail} from './src/environment/painted-trail.js'
+
+const ground = paintedTerrain({
+  bounds: [-4, -4, 4, 4], segments: [96, 96],
+  floorY: (x, z) => .24 * Math.sin(x - .4*z),
+  groundStyle: 0, strokeScale: 1, ochre: 34, shortGrass: 0, seed: 712
+})
+scene.add(ground.mesh)
+const paths = [[[1, 4], [0, 2], [-1, 1], [-.5, -1], [1, -4]]]
+const trail = paintedTrail(ground, paths, {trailWidth: 1.2, leftGrass: 45, rightGrass: 86})
+// 也可传入已画的配方 paintedTrail(ground, saved.paths, saved.params)
+trail.setParams({trailWidth: .9, leftGrass: 0})
+trail.setPaths([...paths, [[-1, 1], [-3, .25], [-4, -1]]])
+trail.setStyle('woodland')  // 切回麦田土径用 'wheat'
+const spot = trail.pointAt(.45, .7)  // 沿路径走到 45%，向右偏 0.7 米
+shadows.attach(scene, 14)
+```
+
+- 复用远坡时给 `paintedTerrain` 传入 `{groundStyle:1, plotSize:72, shortGrass:58}`，再用 `trail.setStyle('downland')`。样地跨度按 X 轴换算米数。场景若已有自己的比例，显式设置 `metresPerUnit` 优先。场景省略两者时，每个局部单位为 1 米。
+- 已有高度网格可直接用 [terrainMaterial](src/materials/terrain.js)，传入同一份 `bounds`、`floorY` 和 `metresPerUnit`。复用刷路时提供 `{mesh, bounds, metresPerUnit, heightAt}`，让 `heightAt(x,z)` 返回实际三角面上的局部高度，地形范围外返回 `null`。地形函数应能在地块外延一小段距离，供跨越边缘的宽笔取样。
+- `trail.pointAt(fraction, offset)` 按笔画顺序累计水平长度，不计算两笔之间的空隙。偏移按米计，左负右正，返回地形局部三维坐标，空路线和地形外返回 `null`。沿路运镜时使用连续的单笔路线。
+- `trail.clearance(x,z)` 返回到路缘的有符号水平距离，单位为米，路内为负。这个查询用于附近的植被避让，超过距路中线 2.6 米的范围后取饱和值。交叉处按最近一笔的路段判断。
+- 同一地表用一个土径图层容纳多笔。调整路径或草丛分布后重新调用场景的 `shadows.attach`，移动太阳和相机时只需正常更新光影。清空路线用 `trail.setPaths([])`，卸下整层用 `trail.dispose()`。整体销毁地形时也可直接 `disposeObject(ground.mesh)`。
+- 先运行 `npm run build`，再用 `node scripts/check-trail.mjs` 验证素材库操作、配方复用、单侧清空、交叉口与坡面贴合。
+
+**扩展新的路面画法**
+
+1. 在 [trail-styles.js](src/environment/trail-styles.js) 末尾追加样式，指定唯一的 `key` 和中文名。保持已有顺序，配方中的 `pathStyle` 编号从 0 开始。素材库菜单和清单会读取同一份定义。
+2. 分别设定土底、踩踏面、草缘、外围地表和石屑的色板，再指定主笔角度、散布、笔触尺度、边缘起伏和石屑量。草丛高度、叶色、草种比例独立调整，无需改路线计算。
+3. [trail-paint.js](src/materials/trail-paint.js) 按每笔的落点选色，再把整笔画到地表。对已有自定义曲线的场景也可直接调用 `trailInk`，用 `site(x,z)` 提供到边界的有符号局部距离 `edge`、干土地表权重 `dry` 和可选的落叶比例 `litter`。返回 `null` 可跳过落点。`stoneAt` 给出石屑位置，`scumble(x,z,h)` 让真实草根与底色衔接。统一由场景光源处理明暗和投影。
 
 ### 草地地形刷
 

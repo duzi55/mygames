@@ -1,9 +1,15 @@
+import {trailStyles} from '../src/environment/trail-styles.js'
 // Stable references are independent of labels and gallery order. Shared by
 // the HTML catalogue, Three.js builders, scene plans and offline exports.
 export const categories = {
- tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气',shrine:'山门建筑',music:'音乐'
+ tree:'树木', plant:'花草', animal:'动物', nature:'地形与山水', camp:'露营', sky:'天气',shrine:'山门建筑',music:'音乐'
 }
 export const fields = {
+ pathStyle:['路径样式',0,trailStyles.length-1,1,undefined,trailStyles.map(({name,key})=>({name,key}))],
+ trailWidth:['路宽',.35,3,.05,'m'],leftGrass:['左侧草密度',0,100,1,'%'],rightGrass:['右侧草密度',0,100,1,'%'],
+ groundStyle:['地表色板',0,1,1,undefined,[{key:'woodland',name:'林间草坡'},{key:'harvest',name:'金色旷野'}]],
+ plotSize:['样地跨度',8,160,4,'m'],shortGrass:['短草点缀',0,100,1,'%'],
+ strokeScale:['笔触大小',.45,2,.05,'×'],ochre:['土色占比',0,100,1,'%'],
  earHeight:['穗高',.14,.48,.01],grassHeight:['草高',.14,.48,.01],sowing:['播种密度',.5,1.4,.05],
  fusion:['连片程度',.1,1,.05],
  bladeHeight:['草叶高度',.045,.23,.005],
@@ -56,6 +62,8 @@ add('plant.golden-awns','金芒野草','Golden Wild Grass','地被','grassland',
 add('plant.wind-grass','风草地','Windswept Grass','地被','grassland',{density:1,bladeHeight:.115,tone:.5,seed:961,wind:.3},{source:'src/environment/grassland.js'})
 add('plant.meadow-wash','连绵草甸','Painted Meadow','地被','grassland',{fusion:.85,density:1,bladeHeight:.115,tone:.58,seed:961,wind:.3},{source:'src/environment/grassland.js'})
 add('animal.wolf','白狼','White Wolf','林地动物','wolf',{tail:1,ears:1,pace:1})
+add('nature.painted-trail','手绘土径','Painted Footpath','地形刷','trail',{pathStyle:0,trailWidth:1.2,leftGrass:63,rightGrass:84,seed:712,wind:.25},{source:'src/environment/painted-trail.js'})
+add('nature.painted-ground','手绘地表','Painted Ground','地形刷','terrain',{groundStyle:1,plotSize:72,strokeScale:1,ochre:43,shortGrass:58,seed:712,wind:0},{source:'src/environment/terrain.js'})
 add('nature.fern-rock','蕨苔岩','Fern & Moss Rock','山石','rock',{cover:.63,seed:232,wind:.3},{source:'src/environment/fern-rock.js'})
 add('nature.boulder','覆苔岩','Mossy Boulder','山石','rock',{width:1,tall:1,seed:92})
 add('nature.shale','溪边碎石','River Stones','山石','rock',{width:1,tall:1,seed:687})

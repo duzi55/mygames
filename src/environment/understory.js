@@ -7,7 +7,7 @@ import {fir} from '../materials/brush.js'
 
 // Each tile carries pigment value and a cut-out silhouette. V increases from
 // root to tip. Use a separate seed so atlas edits never change planting.
-function impressions(){
+function impressions(terrain){
  let seed=1304
  const rand=(a=0,b=1)=>a+(b-a)*((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const tile=256
@@ -104,7 +104,7 @@ function impressions(){
    }
    c.restore()
   }
- })
+ },terrain?{willReadFrequently:true}:undefined)
 }
 
 export function understory(grass,relight=false){
@@ -155,16 +155,26 @@ export function understory(grass,relight=false){
     floor(r(0,4))+(fern?12:8),dark,tip)
   }
  }
- function finish(range=0){
+ function finish(range=0,terrain){
+  if(!patches.size)return range?()=>{}:undefined
   const nearby=[]
+  // A route edit regenerates positions only. Keep the painted canvas on
+  // that brush, with independently disposable GPU textures per batch.
+  const terrainScale=terrain?.metresPerUnit||0
+  const atlas=terrain?.atlas?new T.CanvasTexture(terrain.atlas):impressions(terrain)
+  if(terrain)terrain.atlas=atlas.image
   // World-space, arched strips with cupped side edges. They keep their
   // orientation while walking around them. The same wind moves all sections.
   const mat=new T.ShaderMaterial({
-   side:T.DoubleSide,...brushEdges,defines:relight?{LIT_UNDERSTORY:1}:{},
-   uniforms:{...light,air,range:{value:range},brushSamples:{value:0},brush:{value:impressions()},seconds:clock,windPower:wind,gustPoint:gust},
+   side:T.DoubleSide,...brushEdges,defines:{...(relight?{LIT_UNDERSTORY:1}:{}),...(terrainScale?{ON_TERRAIN:1}:{}),...(terrain?.paint?{ROOT_PAINT:1}:{})},
+   uniforms:{...light,air,...(terrain?.paint?{underpaint:terrain.paint,region:terrain.region}:{}),terrainScale:{value:terrainScale},range:{value:range},brushSamples:{value:0},brush:{value:atlas},seconds:clock,windPower:wind,gustPoint:gust},
    vertexShader:`
     ${breeze}
-    uniform float range;
+    uniform float range,terrainScale;
+    #ifdef ROOT_PAINT
+     varying vec2 soilUV;
+     uniform vec4 region;
+    #endif
     attribute vec3 anchor,shade,light;
     attribute vec4 facing,dims;
     varying vec2 tex;
@@ -180,9 +190,18 @@ export function understory(grass,relight=false){
      vec3 p=anchor+vec3(xz.x,h,xz.y);
      float bend=(dims.y+.53*dims.z)*t;
      world=p; base=shade;glow=light;
-     p+=bladeBend(anchor,bend)*.62;
-     #ifdef LIT_UNDERSTORY
-      world=(modelMatrix*vec4(p,1.)).xyz;
+     #ifdef ROOT_PAINT
+      soilUV=(p.xz-region.xy)*region.zw;
+     #endif
+     #ifdef ON_TERRAIN
+      vec3 root=(modelMatrix*vec4(anchor,1.)).xyz;
+      p=(modelMatrix*vec4(p,1.)).xyz+bladeBend(root,bend*terrainScale)*(.62/terrainScale);
+      world=p;
+     #else
+      p+=bladeBend(anchor,bend)*.62;
+      #ifdef LIT_UNDERSTORY
+       world=(modelMatrix*vec4(p,1.)).xyz;
+      #endif
      #endif
      if(range>0.){
       float fade=1.-smoothstep(.63*range,range,distance(anchor,cameraPosition));
@@ -196,6 +215,10 @@ export function understory(grass,relight=false){
     ${depthTint}
     ${coverageGLSL}
     uniform sampler2D brush;
+    #ifdef ROOT_PAINT
+     varying vec2 soilUV;
+     uniform sampler2D underpaint;
+    #endif
     varying vec2 tex;
     varying vec3 base,glow;
     varying float rise; varying vec3 world;
@@ -206,6 +229,11 @@ export function understory(grass,relight=false){
      float lightness=clamp(.12+.83*rise+.82*(v-.50),.01,1.);
      lightness=mix(lightness,floor(lightness*6.+.5)/6.,.57);
      vec3 color=mix(base,glow,lightness)*(.79+.41*v);
+     #ifdef ROOT_PAINT
+      // Carry the colour of the contact stroke a short way up each tuft.
+      vec3 ink=sRGBTransferEOTF(texture2D(underpaint,soilUV)).rgb;
+      color=mix(ink,color,.34+.66*rise);
+     #endif
      #ifdef LIT_UNDERSTORY
       vec3 n=normalize(cross(dFdx(world),dFdy(world)));
       if(n.y<0.)n=-n;

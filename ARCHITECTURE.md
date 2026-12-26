@@ -16,6 +16,12 @@
 
 共享模块通过参数接收地形、相机和行为，不能直接导入特定场景。单个场景不能引入另一场景的实现。共用的河床与溪流装配放在 [stream.js](src/environment/stream.js)。每个场景自行选择生境和地被，保留巨木森径的苔蕨林下层与溪畔营地的开阔草甸。
 
+新地形先铺手绘底层，再按生境覆盖草和林下植物。共享的 [地表材质](src/materials/terrain.js) 负责大色块、交错干笔和太阳受光。[地表](src/environment/terrain.js) 提供网格和三角面高度查询，[土径](src/environment/painted-trail.js) 提供多笔路线、路宽、两侧草带和植被避让查询。路色直接写入同一地表，转身、拉远或降低草密度时仍能看见完整笔触。已有的专属生态地表可继续使用。接入方法见 [手绘地表与土径](README.md#手绘地表与土径)。
+
+近处与远处共享地形和主光。[远坡底色](src/materials/slope-wash.js) 在地形创建时按米布置笔触，每一笔在落点取高度、坡向与色阶，再用和路径共用的 [干笔](src/materials/dry-stroke.js) 整笔铺开。局部肌理与跨坡笔触随像素覆盖面积连续过滤。[短草](src/environment/field-grass.js) 集中在一个网格内，画路和清空时只调整需要显示的三角形索引。同一批几何也供太阳投影使用。无风时无需持续重绘。
+
+路径系统将走向与画法分开。[trail-field.js](src/environment/trail-field.js) 从有序笔画计算累计长度、沿线坐标、到中线的距离和方向侧别。[trail-styles.js](src/environment/trail-styles.js) 保存可扩展的色板、笔触和路边生境参数。[trail-paint.js](src/materials/trail-paint.js) 依落点选色，完整的大笔触可以跨过路缘。[painted-trail.js](src/environment/painted-trail.js) 组合三者并在实际三角面上种植。[素材库操作](library/ui/trail-controls.js) 只负责落笔、撤回和读写配方。场景无需引入界面或复制路面画法。
+
 ## 素材与预览
 
 - [library/catalog.js](library/catalog.js) 登记稳定 ID、种类、参数、来源和许可。[library/scenes.js](library/scenes.js) 登记场景名称、引用、种植与布局。它们在首页加载，保持纯数据和轻量函数。

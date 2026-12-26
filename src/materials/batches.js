@@ -169,10 +169,10 @@ export function litSolids(){
   vec3 tone=mix(vec3(.62,.74,.85),vec3(1.58,1.49,1.25),smoothstep(-.3,.78,f));
   gl_FragColor=vec4(illuminate(ink*tone,world+.025*axis,0.,f,axis),1.);`)
 }
-export function texture(size,draw){
+export function texture(size,draw,contextOptions){
  const cvs=document.createElement('canvas')
  cvs.width=cvs.height=size
- draw(cvs.getContext('2d'),size)
+ draw(cvs.getContext('2d',contextOptions),size)
  const tex=new T.CanvasTexture(cvs)
  return tex
 }

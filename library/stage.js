@@ -45,7 +45,7 @@ export function stage(canvas){
  const scene=new T.Scene()
  const lamps=localLights(),shadows=treeShadows(renderer)
  let shadow,model,pad,scale=1,base,focus,az,tilt,zoom,spin=false,time=0
- let width=1,height=1,margin=1
+ let width=1,height=1,margin=1,shadowSpan=1
  function resize(w,h){
   if(w<=0||h<=0||width===w&&height===h)return
   width=w;height=h
@@ -75,9 +75,9 @@ export function stage(canvas){
   const {root,bounds}=model,a=byId[id],tree=a.category==='tree'
   scene.add(root)
   const dim=bounds.getSize(new T.Vector3())
-  const views={'plant.golden-ears':[-.19,.235],'plant.golden-awns':[-.33,.31],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
+  const views={'plant.golden-ears':[-.19,.235],'plant.golden-awns':[-.33,.31],trail:[.18,.88],terrain:[-.55,.62],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
   const [yaw,pitch]=views[id]||views[a.file]||views[a.kind]||({'shrine.fox':[.53,.14],'shrine.stairs':[.37,.54],'shrine.paving':[.21,.95],'shrine.lantern':[.44,.26],'shrine.gate':[-.24,.23]})[id]||[0,.156]
-  base={yaw,pitch}
+  base={yaw,pitch,minPitch:['trail','terrain'].includes(a.kind)?.15:-.24}
   if(!keep||!Number.isFinite(az))reset()
   const h=dim.y*Math.cos(pitch)+dim.z*Math.sin(pitch)
   scale=tree?Math.max(dim.y*1.13,dim.x*.94):Math.max(h,dim.x*.89,dim.z*.66)*1.19
@@ -87,18 +87,21 @@ export function stage(canvas){
   if(a.kind==='water')scale=11.4
   if(a.kind==='plant')scale*=1.06
   focus=bounds.getCenter(new T.Vector3())
-  const lit=tree||a.category==='shrine'||['rock','fire','tent','grassland'].includes(a.kind)
+  const lit=tree||a.category==='shrine'||['rock','fire','tent','grassland','terrain','trail'].includes(a.kind)
   lamps.attach(root)
   light.enabledForest.value=lit?1:0
   if(!keep)setHour(9)
   if(lit){
    if(tree)focus.y*=.97
-   shadows.attach(root,Math.max(dim.y*1.55,dim.x*1.7,dim.z*1.7))
-   shadow=paperShadow(tree?dim.y*.68:Math.max(dim.x,dim.y,dim.z)*.85)
-   scene.add(shadow)
+   shadowSpan=Math.max(dim.y*1.55,dim.x*1.7,dim.z*1.7)
+   shadows.attach(root,shadowSpan)
+   if(!['trail','terrain'].includes(a.kind)){
+    shadow=paperShadow(tree?dim.y*.68:Math.max(dim.x,dim.y,dim.z)*.85)
+    scene.add(shadow)
+   }
   }
   if(a.kind==='fire')focus.set(0,.47,0)
-  if(!['water','cloud','grassland'].includes(a.kind)){
+  if(!['water','cloud','grassland','terrain','trail'].includes(a.kind)){
    pad=foot(tree?Math.min(dim.y*.77,dim.x*1.18):Math.max(dim.x,dim.z)*1.45,tree)
    if(tree)pad.position.y=.018
    scene.add(pad)
@@ -130,11 +133,33 @@ export function stage(canvas){
  function power(value){
   if(model)setLightPower(model.root,value)
  }
+ function terrainPoint(x,y){
+  const mesh=model?.content.trail?.mesh
+  if(!mesh)return
+  const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster()
+  ray.setFromCamera({x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height},camera)
+  const hit=ray.intersectObject(mesh,false)[0]
+  if(!hit)return
+  const p=mesh.worldToLocal(hit.point)
+  return [+p.x.toFixed(3),+p.z.toFixed(3)]
+ }
+ function paintTrail(paths,preview=false,params){
+  const trail=model?.content.trail
+  if(!trail)return
+  if(trail.setPaths(paths??trail.example,preview,params))shadows.attach(model.root,shadowSpan)
+ }
+ function tuneTrail(params){
+  model.content.trail.setParams(params)
+  shadows.attach(model.root,shadowSpan)
+ }
  function setWind(value){
+  if(model?.content.trail)model.content.trail.setParams({wind:value})
   model?.root.traverse(o=>{
    const power=o.material?.uniforms?.windPower
    if(power)power.value=value
   })
  }
- return {show,power,setWind,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
+ return {show,power,setWind,terrainPoint,paintTrail,tuneTrail,
+  get examplePaths(){return model?.content.trail?.example},
+  get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,base?.minPitch??-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
 }
