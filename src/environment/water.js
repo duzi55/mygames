@@ -121,8 +121,9 @@ export function water(brush,stones=streamStones){
    col=mix(col,vec3(.965,.994,.959),smoothstep(.004,.84,tail)*.94);
 
    vec3 ink=sRGBTransferEOTF(vec4(col,1.)).rgb;
-   vec3 up=vec3(0.,1.,0.);
-   vec3 litWater=illuminate(ink,world,0.,beam.y,up);
+   vec3 up=normalize(vec3(.17*(grain-.5),1.,.2*sin(stroke.y*39.-t*2.)));
+   float facing=dot(up,beam);
+   vec3 litWater=illuminate(ink*(1.+.29*(facing-beam.y)),world,0.,facing,up);
    litWater+=nearby(world,up)*(.045+.36*lit+.125*b);
    gl_FragColor=vec4(litWater,1.);
    #include <colorspace_fragment>

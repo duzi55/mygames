@@ -26,6 +26,8 @@
 
 - [library/catalog.js](library/catalog.js) 登记稳定 ID、种类、参数、来源和许可。[library/scenes.js](library/scenes.js) 登记场景名称、引用、种植与布局。它们在首页加载，保持纯数据和轻量函数。
 - [library/create.js](library/create.js) 提供公开的异步 `createAsset(id, params)`。选择树木、植物、动物、自然、营地、天空、山门或[山城建筑](presets/风格化的房屋/README.md)时才加载 [对应分类](library/builders)。浏览器复用成功导入的模块。失败后保留缩略图和参数，允许重试，也可以打开同类其他素材。再次失败可手动刷新。
+- [library/levels](library/levels/README.md) 为每个三维条目自动生成中远景。网页构建按素材 ID 和层级各出一个按需模块，`createThumbnail(id, level, params)` 复用原件的锚点、色板、材质与共享光照。近景和普通场景不主动请求分级数据。
+- [潮汐海岸](src/environment/coast.js) 在 `createAsset(id, params, site)` 的第三个参数里接收岸线和地形函数。游戏中的坐标原点位于平均海平面，素材库通过 `site.preview` 选择局部展示。使用示例见 [海岸接入](README.md#将潮汐海岸接到已有地形)。
 - [library/models](library/models) 放多处复用的实体造型。[library/scenery.js](library/scenery.js) 让山门同步调用同一套树形与岩石生成器。新增造型只写一份，预览和场景按需引用，避免场景打包整个分类。
 - [树木预设](presets/风格化的树) 只负责树种和长势。共享树叶、草叶与岩面笔触放在材料目录。树冠移动和停步保持同一批实例，巨木森径使用固定于枝条的双面叶簇。
 - [library/stage.js](library/stage.js) 复用预览渲染器。关闭或切换时释放旧模型，丢弃过期异步结果。[library/ui](library/ui) 只负责目录、预览和导航，场景界面在 `src/ui/`。
@@ -33,13 +35,13 @@
 ## 新增一个场景
 
 1. 在 [场景目录](library/scenes.js) 登记 ID、名称、引用与简介。网页和离线播放器从目录生成下拉列表。
-2. 创建 `src/scenes/<id>/index.js`，导出同步的 `build(season)`。返回值按需包含 `brush`、`shadowSpan`、`flow(seconds)`、`animate(seconds, camera)`、`seasonPaint`。可选的 `view` 描述构图与交互能力，例如 `homeTilt`、`shadowSpan`、`daylight`。沉浸式路径导出 `floorY` 和 `pathCamera`。场景模块只在调用构建函数时创建场景。
+2. 创建 `src/scenes/<id>/index.js`，导出同步的 `build(season, request)`，异步加载完成后可用可选的 `request` 请求重绘。返回值按需包含 `brush`、`shadowSpan`、`flow(seconds)`、`animate(seconds, camera)`、`seasonPaint`。可选的 `view` 描述构图与交互能力，例如 `homeTilt`、`shadowSpan`、`daylight`。沉浸式路径导出 `floorY` 和 `pathCamera`。场景模块只在调用构建函数时创建场景。
 3. 在 [离线注册表](src/scenes/registry.js) 注册模块。网页构建会替换静态注册表，由 [加载器](src/core/web-loader.js) 并行导入共享运行时和指定场景。跨目录的独占依赖在 [网页构建](scripts/web.mjs) 的 `sceneOwners` 声明。
 4. 生成缩略图，构建并运行测试。网页兼容 `#scene/<id>`、`scene.html?preset=<id>` 和 `scenes/<id>.html`。部署子目录由模板中的基准路径处理。
 
 ## 新增一种素材
 
-在目录中登记参数和来源，复用或扩展对应分类生成器，并在使用场景的 `refs` 登记。新建分类还需在 `library/create.js` 登记动态加载函数，并在 `scripts/web.mjs` 的 `categoryOwners` 声明独占依赖。外部模型继续走 KayKit 加载和重绘流程。新素材完成后重新生成真实预览图。
+在目录中登记参数和来源，复用或扩展对应分类生成器，并在使用场景的 `refs` 登记。新建分类还需在 `library/create.js` 登记动态加载函数，并在 `scripts/web.mjs` 的 `categoryOwners` 声明独占依赖。外部模型继续走 KayKit 加载和重绘流程。运行 `npm run build`，新增条目与变更的生成器会自动更新三档预览和中远景三维数据。
 
 ## 验证和发布
 
@@ -49,10 +51,16 @@ npm test
 node scripts/check-flight.mjs
 node scripts/check-floor.mjs stable
 node scripts/check-giants.mjs
-npm run build:offline -- giants shrine
+node scripts/check-coast.mjs
+npm run build:offline -- giants shrine coast
 node scripts/check-giants.mjs --offline
+node scripts/check-coast.mjs --offline
 ```
 
 更新缩略图可运行 `node scripts/thumbs.mjs tree.redwood giants`，随后重新构建。默认构建校验目录、素材来源、场景引用和打包依赖，测试核对网页与离线注册、分类模块失败恢复、预览、光照、季节和配乐。分包节省传输量，帧时间与显存另按 [性能计划](PERFORMANCE.md) 测量。
 
 GitHub Pages 发布 `dist/`。日常工作使用短期任务分支，验证、合并和清理按 [AGENTS.md](AGENTS.md) 执行。主线保持可构建，离线文件按需导出。
+
+## 录制组件
+
+登记到场景注册表的场景与素材库预览共用[本机录制组件](docs/recorder.md)。新场景沿用现有入口即可。独立生成器可用 [bindRecorder](src/ui/record-button.js) 绑定按钮，用 [sceneCapture](src/camera/capture.js) 提供相机和光照适配器。[轨迹](src/camera/take.js)与[编码](src/core/record.js)独立于具体模型。

@@ -8,6 +8,8 @@ import {localLights} from '../lighting/local-lights.js'
 import {soundtrack} from '../ui/soundtrack.js'
 import {sceneById} from '../../library/scenes.js'
 import {clearScene} from './resources.js'
+import {bindRecorder} from '../ui/record-button.js'
+import {groveSceneCapture} from './scene-recording.js'
 import {light} from '../lighting/light.js'
 import {treeShadows,paperShadow} from '../lighting/shadows.js'
 import {sundial} from '../lighting/day.js'
@@ -100,7 +102,7 @@ export function loadScene(value,plan=plans[value]){
   identify=plan.identify
  }
  if(plan.pathCamera)walk=plan.pathCamera(request,camera)
- const built=plan.build(seasons.querySelector(':checked').value)
+ const built=plan.build(seasons.querySelector(':checked').value,request)
  const {brush}=built
  animateScene=built.animate
  seasonPaint=built.seasonPaint
@@ -129,8 +131,9 @@ const touch=matchMedia('(pointer:coarse)').matches
 if(touch)$('zoomHint').textContent='双指缩放'
 let home=.475
 const clamp=T.MathUtils.clamp
-let spin=false,frame=0,last=0
+let capturing=false,spin=false,frame=0,last=0
 function resize(){
+ if(capturing)return
  const a=innerWidth/innerHeight
  const h=atGate?max(18.1,16.45/a):view.woodland?max(21.8,28.7/a):view.pair?max(8.48,10.25/a):max(12.35,15.65/a,innerHeight<530?13:0)
  camera.left=-a*h/2;camera.right=a*h/2
@@ -143,12 +146,12 @@ function resize(){
 function request(){if(!frame)frame=requestAnimationFrame(render)}
 function render(now){
  frame=0
+ if(capturing)return
  const delta=max(0,(now-last)/1000),dt=min(.15,delta);last=now
  if(!paused)elapsed+=min(.22,delta)
  clock.value=elapsed
  const changingSeason=seasonPaint?.tick(now)
  day.tick(paused?0:dt)
- shadows.update()
  cloud.update(elapsed,dt,paused)
  // Suspend rail progress, spin and follow input while the separate
  // perspective camera is in use. Keep the world and seasons alive.
@@ -159,7 +162,7 @@ function render(now){
   const night=(walk.active||animal.active)?light.sky.value.z:0
   if(paper&&!portrait&&!night)renderer.setClearColor(0xffffff,1)
   else renderer.setClearColor(0x14233c,night)
-  flow?.(elapsed);animateScene?.(elapsed,eye);lamps.update()
+  flow?.(elapsed);animateScene?.(elapsed,eye);lamps.update();shadows.update()
   const interacting=!view.immersive&&(moving||day.dragging)
   if(interacting&&delta>.067)slowFrames++
   for(const m of surfaces)m.geometry=(interacting&&slowFrames>=3&&m.userData.draft)||m.userData.full
@@ -177,6 +180,7 @@ function render(now){
   shown=eye
   if(view.immersive)day.sync(eye.rotation.y)
   animateScene?.(elapsed,eye)
+  shadows.update()
   optics.render(scene,eye,0)
   if(!paused)request()
   return
@@ -193,6 +197,7 @@ function render(now){
  frameOverview(camera,bounds,view,orbit.yaw,orbit.tilt,orbit.zoom,orbit.offset,portrait?closeCamera:null)
  flow?.(elapsed);animateScene?.(elapsed,camera)
  lamps.update()
+ shadows.update()
  const moving=pending||spin
  // Keep the same shadow casters while the main pass uses fewer dabs.
  // Releasing the sun requests one full-quality frame even when paused.
@@ -350,3 +355,31 @@ if(plans){
  $('mode').onchange=e=>{open(e.target.value);canvas.focus()}
  open(document.body.dataset.preset||'forest')
 }
+
+bindRecorder($('captureScene'),()=>{
+ if(!shown||capturing)return
+ flight.stop()
+ const eye=flight.active?flight.update(0).eye:shown
+ const pivot=eye===camera||eye===closeCamera?
+  eye.getWorldDirection(new T.Vector3()).multiplyScalar(eye.userData.focusDistance).add(eye.position).toArray():null
+ const depth=eye===camera&&macro?Number($('depth').value)/100:0
+ const close=eye===closeCamera
+ const audio=window.frameElement?.grovePlayer?.audio||$('score')
+ const playing=!audio.paused,muted=audio.muted
+ const adapter=groveSceneCapture({
+  renderer,camera:eye,pivot,flow,animate:animateScene,lamps,shadows,
+  draw(cam){if(close)optics.portrait(scene,cam);else optics.render(scene,cam,depth)},
+  elapsed,paused,lightEnabled:view.daylight!==false,
+  restore(){
+   audio.muted=muted;capturing=false
+   last=performance.now();resize()
+  }
+ })
+ audio.muted=true;capturing=true
+ return {
+  adapter,title:sceneById[mode].name,
+  asset:{kind:'scene',id:mode,version:1,depth,close,season:seasons.querySelector(':checked').value},
+  settings:{motion:'still',start:adapter.angle,end:adapter.angle+30,
+   song:playing?audio.dataset.track:'',volume:Math.round(audio.volume*100)}
+ }
+})

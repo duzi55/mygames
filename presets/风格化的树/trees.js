@@ -1,14 +1,31 @@
 import {paint,renderMarks,fir,autumn} from '../../src/materials/brush.js'
 import {paletteRow} from '../../src/lighting/light.js'
 import {V,C,sin,cos,pow,sqrt,abs,floor,exp,min,max,TAU,r,choose,sat,woodTone,palette,scene,tri,resetSeed,solids} from '../../src/materials/batches.js'
-const birchWood=palette('493239 71535a 998184 bfa9a1 dfd0b9 f6e5c8 fff2d8')
-const pineWood=palette('311e23 442521 603227 80442a 9e5930 c08047')
+export const barks={
+ birch:palette('493239 71535a 998184 bfa9a1 dfd0b9 f6e5c8 fff2d8'),
+ pine:palette('311e23 442521 603227 80442a 9e5930 c08047'),
+ cedar:palette('211f27 30262a 423131 604136 906043 de914c ffc571'),
+ longleaf:palette('2c252b 382f32 483634 574239 715040 8f674f')
+}
+const apple=palette('631831 a92521 e7421b fe7630 ffdb7c')
+// Keep the original fruit centres and pigment at every level. Only the
+// number of facets changes. Fruit is lit by the same solar pass as bark.
+export function pome(center,size,n=10,rows=6){
+ const point=(a,t)=>center.clone().add(V(cos(a)*cos(t),sin(t)*.93,sin(a)*cos(t)).multiplyScalar(size))
+ const color=p=>woodTone(apple,.47,p.clone().sub(center).normalize(),.44)
+ for(let k=0;k<n;k++)for(let m=0;m<rows;m++){
+  const a=k*TAU/n,t=(m-rows/2)*Math.PI/rows
+  const A=point(a,t),B=point(a+TAU/n,t),C=point(a,t+Math.PI/rows),D=point(a+TAU/n,t+Math.PI/rows)
+  if(m)tri(A,B,C,color(A),color(B),color(C))
+  if(m<rows-1)tri(C,B,D,color(C),color(B),color(D))
+ }
+}
 const scar=palette('291d26 483036 66423a')
 const marks=[]
 // Tapered, curved branch segments with intermittent dark lenticels on the birch.
 export function wood(line,birch,n=7,roughness=.06,finish=null){
  let last,prior,axis=V(0,0,1)
- const bark=finish||(birch?birchWood:pineWood)
+ const bark=finish||(birch?barks.birch:barks.pine)
  const stripes=Array.from({length:n},()=>r(-.1,.1))
  for(let i=0;i<line.length;i++){
   const [x,y,z,w]=line[i],p=V(x,y,z)

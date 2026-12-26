@@ -19,9 +19,10 @@ export function cirrus(brush,seed=21973){
  let state=seed
  const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
  const colors=palette('729caa 93b7c2 aecbd1 c6dce0 dce9e6 f5eedb ffeac2 fff9e7')
- const anchors=[],ink=[],direction=[],shape=[]
- function stroke(x,y,z,l,w,a,t){
+ const anchors=[],ink=[],direction=[],shape=[],axes=[]
+ function stroke(x,y,z,l,w,a,t,normal=[0,.8,.2]){
   anchors.push(x,y,z);ink.push(...colors(t))
+  axes.push(...normal)
   direction.push(1,0,0,0)
   shape.push(l,w,a,Math.floor(random()*16))
  }
@@ -29,9 +30,11 @@ export function cirrus(brush,seed=21973){
   const u=random()*2-1,[x,y,z,h,d]=section(u)
   const a=i*2.39996,b=sin(a),f=cos(a),k=.84+random()*.19
   const yy=y+h*b*k,zz=z+d*f*k
-  const light=.354+.23*b+.33*yy+.064*cos(9*u+3*b+zz*7)-.038*u+.075*(random()-.5)
+  const tint=.437+.115*b+.12*yy+.064*cos(9*u+3*b+zz*7)+.075*(random()-.5)
+  const [,y1,z1,h1,d1]=section(u+.01)
+  const slope=((y1-y+(h1-h)*b)*b+(z1-z+(d1-d)*f)*f)/.0169
   const width=(.06+.083*random())*(1-.74*u*u)
-  stroke(x,yy,zz,.163+.214*random(),width,.22*(random()-.5)-.16*u*Math.max(0,b),Math.round(light*11)/11)
+  stroke(x,yy,zz,.163+.214*random(),width,.22*(random()-.5)-.16*u*Math.max(0,b),Math.round(tint*11)/11,[-slope,b,f])
  }
  for(const [x,y,z,width,curve,t] of [[.94,.094,-.045,.59,-.075,.52],[-1.43,-.135,.1,.64,.022,.47],[.54,-.172,.21,1.02,.035,.31],[1.63,-.028,.10,.62,.041,.47],[-.14,.01,.339,.72,.042,.60]]){
   for(let i=0;i<108;i++){
@@ -40,6 +43,12 @@ export function cirrus(brush,seed=21973){
   }
  }
  const body=renderMarks(anchors,ink,direction,shape,brush)
+ body.geometry.setAttribute('cloudNormal',new T.InstancedBufferAttribute(new Float32Array(axes),3))
+ const draft=body.userData.draft
+ const normals=new Float32Array(draft.instanceCount*3)
+ for(let i=0;i<draft.instanceCount;i++)normals.set(axes.slice(18*i,18*i+3),3*i)
+ draft.setAttribute('cloudNormal',new T.InstancedBufferAttribute(normals,3))
+ body.material.defines.LIT_CLOUD=1
  body.userData.fixed=false
  body.name='流云'
  return body

@@ -1,4 +1,5 @@
 import {trailControls} from './trail-controls.js'
+import {bindRecorder} from '../../src/ui/record-button.js'
 import {visit,viewed,captions} from '../views.js'
 import {loadingScreen} from './loading.js'
 import {assets,byId,categories,fields,recipe} from '../catalog.js'
@@ -67,7 +68,7 @@ function card(a){
  const isScene=!!a.refs
  return `<article class="card ${isScene?'landscape':''}">
   <a class="hit" href="${isScene?sceneUrl(a.id):assetUrl(a.id)}">
-   <span class="picture"><img loading="lazy" decoding="async" alt="${a.name}" src="${images[a.id]||images.placeholder}" draggable="false">${a.license?'<span class="mark">CC0</span>':''}</span>
+   <span class="picture${a.kind==='cloudBank'?' cloud-sky':''}"><img loading="lazy" decoding="async" alt="${a.name}" src="${images[a.id]||images.placeholder}" draggable="false">${a.license?'<span class="mark">CC0</span>':''}</span>
    <span class="caption" data-group="${isScene?'':categories[a.category]+'  /  '+a.group}"><strong>${a.name}${isScene?'<span class="view-count" data-views="scene-'+a.id+'"></span>':''}</strong><small>${a.en}</small>${isScene?'<p>'+a.note+'</p>':''}</span>
   </a>
   ${heart(a.id)}
@@ -229,7 +230,12 @@ function details(a){
  const parents=scenes.filter(s=>s.refs.includes(a.id))
  inspect.className='details'
  inspect.innerHTML=`<div class="preview"><img src="${images[a.id]||images.placeholder}" alt="${a.name}">
-  <div class="controls">${btn('turn','自动旋转','rotate','',22)}${btn('recenter','视角复位','reset')}<span>拖动旋转 · 滚轮缩放</span></div>
+  <div class="controls">${btn('turn','自动旋转','rotate','',22)}${btn('recenter','视角复位','reset')}<button id="capture" disabled>录制</button><span>拖动旋转 · 滚轮缩放</span></div>
+  <div class="levels" role="group" aria-label="素材缩略预览">
+   <button data-level="near" aria-pressed="true" title="近景 · 原素材">近景</button>
+   <button data-level="middle" aria-pressed="false" title="中景缩略">中景</button>
+   <button data-level="far" aria-pressed="false" title="远景缩略">远景</button>
+  </div>
   <div class="loading">载入模型中…</div>
  </div>
  <div class="info">
@@ -239,7 +245,7 @@ function details(a){
  <div class="line paramTitle"><h3>${a.license?'模型参数':'生成参数'}</h3><button id="restore">${I('reset',15)}恢复默认</button></div>
  <div id="params">${Object.entries(params).map(([key,value])=>{
   const [title,min,max,step,,choices]=fields[key]
-  const label=a.kind==='grassland'&&key==='density'?'草叶密度':title
+  const label=a.kind==='grassland'&&key==='density'?'草叶密度':a.kind==='coast'&&key==='speed'?'浪速':title
   if(choices)return `<label class="row preset"><span>${label}</span><select data-key="${key}" aria-label="${label}">${choices.map(({name},i)=>`<option value="${i}" ${i===value?'selected':''}>${name}</option>`).join('')}</select></label>`
   if(key==='seed')return `<div class="row"><label for="seed">${label}</label><input type="number" min="1" max="999999" id="seed" data-key="seed" value="${value}"><button id="random">${I('dice',17)}换一组</button></div>`
   return `<label class="row"><span>${label}</span><input aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" data-key="${key}" value="${value}"><output></output></label>`
@@ -248,11 +254,23 @@ function details(a){
  ${parents.length?`<div class="usage">引用场景　${parents.map(s=>`<a href="${sceneUrl(s.id)}">${s.name} ${I('right',13)}</a>`).join('')}</div>`:''}
  <div class="actions"><button id="config" class="primary">${I('copy',16)}复制参数引用</button><button id="download" title="下载 JSON 配方">${I('download',17)}下载配方</button></div></div>`
  const box=$('.preview'),hint=$('.loading')
+ const bank=a.kind==='cloudBank'
+ if(bank){
+  box.classList.add('cloud-sky')
+  box.querySelector('.controls').insertAdjacentHTML('beforeend','<button id="cycle" aria-pressed="false" title="预览整片云的生成与消散">自动聚散</button>')
+  box.insertAdjacentHTML('beforeend','<output class="cycle-note" hidden></output>')
+ }
+ const cycle=box.querySelector('#cycle'),note=box.querySelector('.cycle-note')
  canvas.style.opacity=0
  box.querySelector('img').after(canvas)
- let solar
+ let solar,level='near'
+ function showPoster(){
+  const poster=box.querySelector('img')
+  poster.src=images[level+'/'+a.id]||images[a.id]||images.placeholder
+  poster.hidden=false
+ }
  inspect.showModal()
- let stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
+ let recording,stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
  const trail=a.kind==='trail'?trailControls(box,canvas,()=>stage,schedule,{
   params,notify,update(){clearTimeout(timer);display()}
  }):null
@@ -261,9 +279,15 @@ function details(a){
    const key=el.dataset.key,v=params[key]
    el.value=v
    if(key==='seed'||el.tagName==='SELECT')continue
+   if(key==='opticalDepth'){
+    el.disabled=params.cloudShade===0
+    el.parentElement.title=el.disabled?'纯色时不计算阴影，提高阴影浓度后可调节厚度':''
+   }
    const [,lo,hi,,unit]=fields[key]
    el.style.setProperty('--value',(v-lo)*100/(hi-lo)+'%')
-   el.nextElementSibling.textContent=key==='wind'||key==='density'?Math.round(v*100)+'%':v+(unit||'')
+   const percent=['wind','density','cloudCover','cloudShade'].includes(key)
+   const output=percent?Math.round(v*100)+'%':v+(unit||'')
+   el.nextElementSibling.textContent=key==='cloudShade'&&!v?'纯色 0%':output
   }
  }
  function read(){
@@ -271,33 +295,46 @@ function details(a){
   return {id:a.id,version:a.version,params:normalized,...(trail?{paths:trail.paths??stage?.examplePaths}:{})}
  }
  const resize=()=>{
+  if(recording)return
   const d=Math.min(1.7,devicePixelRatio)
   stage.resize(Math.round(box.clientWidth*d),Math.round(box.clientHeight*d))
  }
  function schedule(){
-  if(!disposed&&ready&&!frame)frame=requestAnimationFrame(draw)
+  if(!disposed&&ready&&!frame&&!recording)frame=requestAnimationFrame(draw)
  }
  function draw(t){
   frame=0
   if(disposed)return
-  stage.draw(start?Math.min(.12,(t-start)/1000):0)
+  const event=stage.draw(start?Math.min(.12,(t-start)/1000):0)
+  if(note){
+   note.hidden=!event
+   if(event){
+    const state=!params.wind?'风停':!params.cloudCover||!event.coverage?'晴空':event.coverage===1?'成云':event.age<event.duration*.5?'凝聚中':'消散中'
+    const text=state+' · '+Math.round(params.cloudCover*event.coverage*100)+'%'
+    if(note.textContent!==text)note.textContent=text
+   }
+  }
   solar?.sync(stage.yaw)
   start=t
-  let animated=!['shrine','rock','tent','house'].includes(a.kind)
-  if(a.kind==='grassland')animated=params.wind>0
+  let animated=bank?params.wind>0&&params.cloudCover>0:
+   'wind' in params?params.wind>0:a.kind==='coast'?params.speed>0:a.kind==='water'||level==='near'&&['wolf','fire'].includes(a.kind)
   if(a.kind==='terrain')animated=params.wind>0&&params.shortGrass>0
   if(trail) animated=params.wind>0&&!trail.drawing&&trail.paths?.length!==0&&(params.leftGrass||params.rightGrass)
   if(spin||animated)schedule()
  }
  async function refresh(first=false){
   if(!stage||disposed)return
+  $('#capture').disabled=true
   const current=++generation
   try{
-   await stage.show(a.id,params,ready&&!first)
+   await stage.show(a.id,params,ready&&!first,level,trail?.paths)
    if(disposed||current!==generation)return
-   if(trail?.paths)stage.paintTrail(trail.paths)
-   trail?.ready()
-   ready=true
+   trail?.ready(level==='near')
+   if(a.kind==='coast')stage.setTide(params)
+   if(bank)for(const k of ['opticalDepth','cloudCover','cloudShade'])stage.setCloud(k,params[k])
+   if('wind' in params)stage.setWind(params.wind)
+   if('lightPower' in params)stage.power(params.lightPower)
+   ready=true;$('#capture').disabled=false
    canvas.style.opacity=1;box.querySelector('img').hidden=true;hint.hidden=true
    schedule()
   }catch(e){if(current===generation)fallback(e)}
@@ -307,7 +344,7 @@ function details(a){
  function fallback(error){
   if(disposed)return
   console.warn('预览载入失败',error)
-  ready=false
+  ready=false;$('#capture').disabled=true
   cancelAnimationFrame(frame);frame=0
   hint.hidden=false
   hint.textContent='暂时无法载入三维预览。'
@@ -322,19 +359,29 @@ function details(a){
    else startPreview()
   }
   hint.append(retry)
-  canvas.style.opacity=0;box.querySelector('img').hidden=false
+  canvas.style.opacity=0;showPoster()
  }
  async function startPreview(){
   try{
    const {stage:make,sunHandle}=await import('../stage.js')
    if(disposed)return
    stage=previewStage??=make(canvas)
-   if(['tree','shrine','house'].includes(a.category)||['rock','fire','tent','grassland','terrain','trail'].includes(a.kind))solar=sunHandle(box,schedule,true)
+   solar=sunHandle(box,schedule,true)
    stage.spin(spin);resize();observer.observe(box);refresh(true)
   }catch(error){fallback(error)}
  }
  startPreview()
+ const unbind=bindRecorder($('#capture'),()=>{
+  if(!ready||recording||disposed)return
+  cancelAnimationFrame(frame);frame=0
+  recording=true
+  return {
+   title:a.name,asset:read(),adapter:stage.capture(),
+   onClose(){recording=false;start=0;if(!disposed){resize();schedule()}}
+  }
+ })
  cleanup=()=>{
+  unbind()
   disposed=true;generation++
   clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect()
   canvas.onpointerdown=canvas.onpointermove=canvas.onlostpointercapture=canvas.onwheel=null
@@ -344,28 +391,52 @@ function details(a){
   stage?.release()
  }
  display()
+ $('.levels').onclick=e=>{
+  const value=e.target.dataset.level
+  if(!value||value===level)return
+  level=value
+  trail?.ready(false)
+  clearTimeout(timer)
+  if(!ready)showPoster()
+  for(const b of box.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',String(b.dataset.level===value))
+  hint.textContent='载入中…'
+  hint.hidden=false
+  refresh()
+ }
  function change(){
-  display();clearTimeout(timer)
+  $('#capture').disabled=true;display();clearTimeout(timer)
   timer=setTimeout(()=>{
-   if(trail&&ready){stage.tuneTrail(params);schedule()}
+   if(trail&&ready&&level==='near'){stage.tuneTrail(params);$('#capture').disabled=false;schedule()}
    else refresh()
   },95)
  }
  $('#restore').onclick=()=>{
   Object.assign(params,a.defaults)
   solar?.reset();stage?.reset();trail?.reset()
-  if(trail&&ready){
+  if(trail&&ready&&level==='near'){
    clearTimeout(timer);stage.paintTrail(null,false,params);display();schedule()
-  }else change()
+  }else if(bank){cycle.setAttribute('aria-pressed','false');clearTimeout(timer);display();refresh(true)}
+  else change()
+ }
+ if(cycle)cycle.onclick=()=>{
+  if(!ready)return
+  const active=cycle.getAttribute('aria-pressed')!=='true'
+  cycle.setAttribute('aria-pressed',active)
+  stage.setCloud('cycle',active)
+  schedule()
  }
  if($('#random'))$('#random').onclick=()=>{params.seed=(params.seed+Math.floor(Math.random()*999998))%999999+1;change()}
  $('#params').oninput=e=>{
   const input=e.target,k=input.dataset.key
   if(!k||input.value==='')return
   params[k]=recipe(a.id,{[k]:+input.value}).params[k]
-  if(k==='wind'&&['grassland','trail','terrain'].includes(a.kind)&&ready){stage.setWind(params[k]);display();schedule();return}
+  if(a.kind==='coast'&&ready&&(k==='swell'||k==='speed')){
+   stage.setTide(params);display();schedule();return
+  }
+  if(bank&&['opticalDepth','cloudCover','cloudShade'].includes(k)&&ready){stage.setCloud(k,params[k]);display();schedule();return}
+  if(k==='wind'&&ready){stage.setWind(params[k]);display();schedule();return}
   if(k==='lightPower'&&ready){stage.power(params[k]);display();schedule();return}
-  if(k==='seed'&&!trail){clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
+  if(k==='seed'&&!trail){$('#capture').disabled=true;clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
  }
  $('#params').onchange=()=>display()
  $('#config').onclick=()=>copy(JSON.stringify(read()))

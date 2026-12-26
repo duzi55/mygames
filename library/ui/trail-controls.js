@@ -109,7 +109,11 @@ export function trailControls(box,canvas,view,schedule,{params,notify,update}){
   }
   stroke=pointer=undefined
  }
- function ready(){mode.disabled=load.disabled=false;clear.disabled=paths?.length===0}
+ function ready(editable=true){
+  panel.hidden=!editable
+  if(!editable)toggle(false)
+  mode.disabled=load.disabled=!editable;clear.disabled=paths?.length===0
+ }
  function reset(){
   revision++
   cancelAnimationFrame(frame);frame=0

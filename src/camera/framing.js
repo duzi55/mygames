@@ -63,11 +63,13 @@ export function frameOverview(camera,bounds,view,yaw,tilt,zoom,offset,closeCamer
  const y=((base+crown)*.5+(view.woodland?-.33:view.pair?.055:-.21))/h
  const fit=view.gate?min(1.05,15.25/(crown-base)):view.pair?1:min(1.027,(view.woodland?15.93:9.26)/(crown-base))
  camera.position.set(22*cos(pitch)*sin(yaw),y+22*sin(pitch),22*cos(pitch)*cos(yaw))
+ camera.userData.focusDistance=22
  camera.lookAt(0,y,0)
  camera.translateX(offset.x);camera.translateY(offset.y)
  camera.zoom=zoom*fit;camera.updateProjectionMatrix()
  if(closeCamera){
   closeCamera.position.set(-.52+13.35*h*sin(yaw),3.65+13.35*d,13.35*h*cos(yaw))
+  closeCamera.userData.focusDistance=13.35
   closeCamera.lookAt(-.52,3.65,0)
   fitGate(closeCamera,bounds,zoom)
  }

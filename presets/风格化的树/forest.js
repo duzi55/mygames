@@ -1,24 +1,9 @@
 import {paletteRow} from '../../src/lighting/light.js'
-import {tri,resetSeed,branchOwner,V,TAU,cos,sin,sqrt,floor,exp,r,max,min,sat,woodTone,palette,texture,solids} from '../../src/materials/batches.js'
-import {wood} from './trees.js'
-import {renderMarks,autumn,fir} from '../../src/materials/brush.js'
+import {scene,resetSeed,branchOwner,V,TAU,cos,sin,sqrt,floor,exp,r,max,min,solids} from '../../src/materials/batches.js'
+import {wood,pome} from './trees.js'
+import {renderMarks,canopyAtlas} from '../../src/materials/brush.js'
 
-// The campsite is our colour key. Let species differ in the midtones
-// while keeping the same pine shadows and amber sunlit edges.
-const pineTint=(stops,amount)=>{
- const accent=palette(stops)
- return t=>fir(t).lerp(accent(t),amount)
-}
-const gold=palette('623531 904325 af5b21 c97423 de9229 efa936 f4bf54 f8d274 ffe09b')
-const palettes={
- 苹果树:pineTint('18352e 2e5336 527538 83a245 bbc454 e6d56a',.85),
- 红枫:autumn,白桦:autumn,黑松:fir,冷杉:fir,银杏:gold,落叶松:gold,
- 栎树:pineTint('203733 33503b 627c39 8fa041 b0b254 e7ce80',.58),
- 蓝杉:pineTint('162736 1c3a44 295454 447875 679891 93b4a3 c8d3a0',.48),
- 云杉:pineTint('172532 254342 2c5949 407358 809e63 e3da92',.28),
- 圆柏:pineTint('192835 274643 345947 476b40 8c9e56 d9d994',.32),
- 山樱:palette('582537 813745 a44951 c26560 dd816f eb9c7e f6c298 ffdbaf')
-}
+import {palettes} from '../../src/materials/tree-colours.js'
 import {grove} from '../../library/scenes.js'
 export {grove}
 const picks=[]
@@ -32,43 +17,6 @@ export function identify(ndc,camera){
   }
  }
  return tree
-}
-// A denser centre and a few split, translucent-looking edge strokes keep
-// the backlit underside from resolving into rows of identical oval stamps.
-function canopyAtlas(){
- let state=62839
- const rand=(a,b)=>a+(b-a)*((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
- return texture(768,c=>{
-  for(let i=0;i<16;i++){
-   c.save()
-   c.translate(192*(i%4+.5),192*(floor(i/4)+.5))
-   c.beginPath();c.rect(-91,-91,182,182);c.clip()
-   function stroke(x,y,w,h,angle,value){
-    c.save();c.translate(x,y);c.rotate(angle)
-    const shade=Math.floor(255*sat(value))
-    c.fillStyle='rgb('+shade+','+shade+','+shade+')'
-    for(let k=0;k<18;k++){
-     const u=rand(-.9,.9)
-     c.beginPath()
-     c.ellipse(rand(-.23,.23)*w,u*h,w*sqrt(1-u*u)*rand(.7,1.08),rand(.13,.42)*h,rand(-.15,.15),0,TAU)
-     c.fill()
-    }
-    c.restore()
-   }
-   const tilt=rand(-.38,.38)
-   stroke(0,0,57,48,tilt,.40)
-   for(let j=0;j<32;j++){
-    const a=j*2.4,f=rand(.29,1),x=55*f*cos(a),y=51*f*sin(a)
-    const w=rand(14,33)
-    stroke(x,y,w,w*rand(.39,.78),tilt+rand(-.68,.68),rand(.26,.82)-y*.002)
-   }
-   for(let j=0;j<21;j++){
-    const a=j*2.4,f=rand(.78,1)
-    stroke(73*f*cos(a),70*f*sin(a),rand(5,16),rand(3,10),rand(-.74,.74),rand(.28,.92))
-   }
-   c.restore()
-  }
- })
 }
 export function forestTrees(ground,rows=grove,upright=false){
  const grove=rows,modelOnly=rows.length===1
@@ -273,8 +221,8 @@ export function forestTrees(ground,rows=grove,upright=false){
   joint.y-=.017
   limb([[root,.0054],[joint,.0039],[tip,.0021]],birch,3)
  }
+ const fruit=[]
  // Attach apples at the outer lower edge of distinct leaf clusters.
- const apple=palette('631831 a92521 e7421b fe7630 ffdb7c')
  for(const [index,row] of grove.entries()){
   const amount=row[5].fruit
   if(!amount)continue
@@ -283,18 +231,14 @@ export function forestTrees(ground,rows=grove,upright=false){
   for(let j=0;j<Math.min(amount,sites.length);j++){
    const [,center]=sites[(j*53)%sites.length]
    const size=.072+.027*(.5+.5*cos(5*j))
-   const point=(a,t)=>center.clone().add(V(cos(a)*cos(t),sin(t)*.93,sin(a)*cos(t)).multiplyScalar(size))
-   const color=p=>woodTone(apple,.47,p.clone().sub(center).normalize(),.44)
-   for(let k=0;k<10;k++)for(let m=-3;m<3;m++){
-    const a=k*TAU/10,t=m*TAU/12
-    const A=point(a,t),B=point(a+.2*Math.PI,t),C=point(a,t+TAU/12),D=point(a+.2*Math.PI,t+TAU/12)
-    tri(A,B,C,color(A),color(B),color(C));tri(C,B,D,color(C),color(B),color(D))
-   }
+   fruit.push([...center,size])
+   pome(center,size)
    limb([[center,.011],[center.clone().add(V(.042,.153,0)),.009]],false,4)
   }
  }
  branchOwner(null)
  solids(true)
+ if(fruit.length)scene.children.at(-1).userData.fruit=fruit
  // Keep only local pigment, normals and crown offsets. The shader samples
  // the current light-space depth of this tree and all its neighbours.
  const offsets=[],ink=[],directions=[],shape=[],normals=[]

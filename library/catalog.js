@@ -10,7 +10,10 @@ export const fields = {
  groundStyle:['地表色板',0,1,1,undefined,[{key:'woodland',name:'林间草坡'},{key:'harvest',name:'金色旷野'}]],
  plotSize:['样地跨度',8,160,4,'m'],shortGrass:['短草点缀',0,100,1,'%'],
  strokeScale:['笔触大小',.45,2,.05,'×'],ochre:['土色占比',0,100,1,'%'],
+ cloudSpan:['云带跨度',.4,16,.1,' km'],billow:['云团起伏',.5,1.5,.05],opticalDepth:['云层厚度',.4,1.8,.05],cloudCover:['云量',0,1,.01],
+ cloudShade:['阴影浓度',0,1,.05],
  roofHeight:['屋脊高度',.65,1.45,.05],
+ bushHeight:['灌丛高度',.5,1.9,.05,'m'],hedgeLength:['篱带长度',2,8,.1,'m'],
  earHeight:['穗高',.14,.48,.01],grassHeight:['草高',.14,.48,.01],sowing:['播种密度',.5,1.4,.05],
  fusion:['连片程度',.1,1,.05],
  bladeHeight:['草叶高度',.045,.23,.005],
@@ -22,7 +25,7 @@ export const fields = {
  density:['枝叶密度',.45,1.45,.05], fruit:['挂果量',0,72,1,'颗'],
  width:['横向比例',.6,1.45,.05], tall:['纵向比例',.6,1.4,.05], count:['簇数',1,45,1],
  tail:['尾巴长度',.72,1.22,.02], ears:['耳朵大小',.75,1.35,.05], pace:['动作速度',.25,1.8,.05],
- speed:['流速',0,2,.05], wind:['风力',0,1,.05], tone:['叶色明度',.3,.88,.02],
+ swell:['浪高倍率',.25,1.5,.05],speed:['流速',0,2,.05], wind:['风力',0,1,.05], tone:['叶色明度',.3,.88,.02],
  lightPower:['灯光强度',0,2,.05],depth:['纵深比例',.6,1.5,.05],flame:['火焰高度',.5,1.6,.05]
 }
 const all=[]
@@ -58,6 +61,7 @@ for(const [id,name,en,group,count,tone] of [
  ['tuft','细叶草','Meadow Grass','地被植物',32,.66],['rosette','阔叶草','Rosette','地被植物',7,.58],
  ['aster','金色野菊','Golden Aster','野花',19,.62],['lupine','紫花羽扇豆','Lupine','野花',15,.64]
 ]) add('plant.'+id,name,en,group,'plant',{count,tone,seed:461,wind:.3})
+add('plant.hedgerow','田埂灌丛','Field Hedgerow','灌木','hedgerow',{bushHeight:1.25,hedgeLength:4.6,density:1,seed:318,wind:.3},{source:'library/models/hedgerow.js'})
 add('plant.golden-ears','金穗长草甸','Golden Ears','地被','grassland',{earHeight:.21,sowing:1,seed:932,wind:.25},{source:'src/environment/golden-ears.js'})
 add('plant.golden-awns','金芒野草','Golden Wild Grass','地被','grassland',{grassHeight:.29,sowing:1,seed:407,wind:.25},{source:'src/environment/golden-awns.js'})
 add('plant.wind-grass','风草地','Windswept Grass','地被','grassland',{density:1,bladeHeight:.115,tone:.5,seed:961,wind:.3},{source:'src/environment/grassland.js'})
@@ -68,6 +72,7 @@ add('nature.painted-ground','手绘地表','Painted Ground','地形刷','terrain
 add('nature.fern-rock','蕨苔岩','Fern & Moss Rock','山石','rock',{cover:.63,seed:232,wind:.3},{source:'src/environment/fern-rock.js'})
 add('nature.boulder','覆苔岩','Mossy Boulder','山石','rock',{width:1,tall:1,seed:92})
 add('nature.shale','溪边碎石','River Stones','山石','rock',{width:1,tall:1,seed:687})
+add('nature.coast','潮汐海岸','Tidal Shore','水体','coast',{swell:1,speed:1,seed:7321},{source:'src/environment/coast.js'})
 add('nature.brook','浅溪','Brook','水体','water',{width:1,speed:1})
 add('camp.tent','暖光帐篷','Canvas Tent','营地装备','tent',{width:1,tall:1,lightPower:1,seed:278})
 add('camp.fire','篝火','Campfire','营地装备','fire',{flame:1,pace:1,seed:462})
@@ -76,6 +81,16 @@ for(const [id,name,en,file] of [
  ['logs','木柴堆','Lumber','resource_lumber'],['pail','小水桶','Water Bucket','bucket_water']
 ]) add('camp.'+id,name,en,'木制道具','gltf',{width:1,tall:1,depth:1},{file,license:'CC0 1.0',author:'Kay Lousberg'})
 add('sky.cloud','流云','Drifting Cloud','云雾','cloud',{width:1,tall:1,seed:21973})
+for(const [form,name,en,seed,cloudSpan,cloudShade] of [
+ ['cumulus','晴日积云','Sunlit Cumulus',4729,3.6,.75],
+ ['swept','阔笔积云','Broad Stroke Cumulus',1307,4.8,.95],
+ ['stratus','天际层云','Horizon Stratus',578,7.2,.7],
+ ['fair','素白浮云','Fair Weather Cloud',2108,1.8,0],
+ ['fractus','随风碎云','Drifting Fractus',6132,3.2,.35],
+ ['cirrus','羽状卷云','Feather Cirrus',1827,6.4,.2]
+])add('sky.'+form,name,en,'云雾','cloudBank',
+ {cloudSpan,tall:1,depth:1,billow:1,cloudShade,opticalDepth:1,cloudCover:1,seed,wind:.3},
+ {form,source:'src/environment/cloud-bank.js'})
 add('tree.longleaf','高干羽叶树','High Canopy', '阔叶树','longleaf',
  {canopy:11,radius:2.4,density:1,green:0,seed:4141,wind:.3},{source:'presets/风格化的树/longleaf.js'})
 for(const [key,name,en,group] of [

@@ -69,16 +69,70 @@ export function giantPlan(){
   {id:'tree.mist-fir',x:-3.35,z:-27,params:{stature:11,spread:2,seed:384}}
  ]
 }
+// Metres in the meadow. The gap between the two runs of hedge is the
+// crossing. Each row is an independent streaming unit with a fixed seed.
+export function hedgerowPlan(){
+ // The species and its library seed never change. Variation within a stand
+ // is a rigid rotation and uniform size change, identical at every tier.
+ const tree=(species,x,z,yaw=0,scale=1)=>({id:'tree.'+species,x,z,yaw,scale})
+ const hedge=(x,z,yaw,bushHeight,hedgeLength,seed)=>({id:'plant.hedgerow',x,z,yaw,params:{bushHeight,hedgeLength,seed}})
+ return [
+  // At the mouth of the path, the two signature specimens, full size.
+  tree('pine',-2.88,-8.8),tree('silver-birch',2.12,-10.1,-.31),tree('oak',4.65,-5.65,-1.18,1.08),
+  tree('oak',-5.74,-5.74,.87,1.02),tree('black-pine',-4.8,-10.43,2.04,.72),
+  tree('spruce',-5.97,-8.72,1.6,1.02),tree('fir',-3.3,-13.9,1.5,1.24),
+  tree('juniper',-4.05,-4.2,.73,.69),tree('oak',-1.68,-17.1,-1.4,1.11),
+  tree('spruce',1.69,-15.8,.34,.83),tree('pine',3.79,-12.4,1.14,.77),
+  tree('black-pine',-.22,-12.87,.71,.63),tree('pine',6.8,-9.26,.51,1.18),
+  tree('oak',5.03,-15.16,1.73,1.43),tree('oak',8.02,-12.38,2.63,1.15),
+  // Overlapping crowns form an uneven ridge with low, spreading flanks.
+  tree('oak',8.38,-6.74,-2.1,.88),tree('juniper',6.77,-4.76,.42,.71),
+  tree('black-pine',10.08,-5.46,1.14,.71),tree('oak',11.09,-8.64,.57,.92),
+  tree('pine',12.41,-13.84,2.44,.93),tree('spruce',9.41,-16.18,1.7,1.19),
+  tree('oak',14.13,-11.78,1.43,.83),tree('black-pine',14.9,-7.74,1.09,.68),
+  tree('oak',16.96,-9.48,-1.37,.55),tree('juniper',17.24,-8.44,1.48,.49),
+  tree('black-pine',-8.28,-5.1,-.37,.83),tree('oak',-9.28,-8.39,-1.74,1.14),
+  tree('pine',-8.35,-11.38,-.66,.74),tree('oak',-12.28,-9.46,.42,.87),
+  tree('oak',-10.6,-4.15,1.42,.59),tree('black-pine',-13.22,-5.17,-1.4,.55),
+  tree('juniper',-12.8,-6.02,1.97,.41),tree('oak',-15.13,-7.27,-.65,.44),
+  // Thorn, suckers and shaded skirt beneath the boles. Break the edge
+  // into separate low runs rather than a parallel row of individuals.
+  hedge(-9.4,-6.62,-.14,1.85,7.4,106),hedge(-3.15,-7.57,.64,1.43,4.8,823),
+  hedge(-2.65,-11.6,-.13,1.62,4.1,112),hedge(2.18,-13.56,-.81,1.47,5.6,7),
+  hedge(4.04,-9.01,.46,1.76,4.9,910),hedge(8.24,-7.03,-.43,1.56,6.5,58),
+  hedge(-5.17,-3.58,-.6,1.63,6,909),hedge(-2.32,-2.49,1.32,1.06,3.7,270),
+  hedge(-10.2,-2.67,-.23,1.42,6.9,56),hedge(-13.56,-3.53,.71,1.32,4.7,897),
+  hedge(-17.24,-2.1,-.26,.87,7,671),hedge(-14.2,.37,-.64,1.18,7,418),
+  hedge(-21.1,2.11,-.61,.65,6.7,618),hedge(-8.25,.03,-.45,.83,6.76,898),
+  hedge(-3.48,.23,.23,.65,2.6,20),hedge(1.69,-6.42,.87,.87,3.1,844),
+  hedge(3.33,-3.62,.08,1.51,4.06,23),hedge(7.22,-2.66,-.31,1.25,6.7,89),
+  hedge(12.98,-4.89,-.46,1.44,7.4,117),hedge(16.11,-6.73,-.43,1.03,6.54,76),
+  hedge(19.66,-7.92,-.24,.48,4.3,814),hedge(4.63,-.14,-.83,.79,5.7,96),
+  hedge(10.21,-1.24,-.5,.81,4.4,903),
+  // The nearer, sunlit field boundary trails off into gaps at both ends.
+  hedge(-26.3,23.61,.26,.52,3.2,223),hedge(-20.1,24.54,.19,.87,7.6,679),
+  hedge(-14.59,25.85,.14,1.66,5.9,318),hedge(-11.32,26.29,.61,1.23,3.8,76),
+  hedge(-9.65,27.41,.29,1.85,5.94,17),hedge(-5.59,28.16,.02,1.14,5.62,113),
+  hedge(-2.68,28.96,.43,1.39,4.5,683),hedge(-.37,29.63,.73,.91,2.92,92),
+  hedge(4.89,30.32,.19,.77,4.8,913),hedge(8.73,31.31,.4,.55,4.7,414),
+  hedge(15.1,32,.15,.51,2,271),hedge(23.52,33.7,.48,.8,7,325),
+  hedge(28.88,35.19,.1,1.21,6.47,275),hedge(20.7,16.43,-.25,.68,6.8,914)
+ ]
+}
 export const scenes=[
  {id:'giants',name:'巨木森径',en:'Cathedral Pines',silent:true,
   refs:['tree.redwood','tree.sun-pine','tree.mist-fir','nature.fern-rock','plant.wind-grass','plant.sorrel','tree.spruce','tree.blue-spruce','tree.fir','plant.tuft','plant.fern','plant.rosette','nature.boulder'],
   note:'在高耸的松杉之间沿径漫步。拖动环顾，滚轮或 W / S 前后移动。'},
+ {id:'coast',name:'长风海岸',en:'Windward Coast',silent:true,
+  refs:['nature.coast'],note:'从远处走到浪线，观察涌浪与退潮。拖动环顾，滚轮或 W / S 前后移动。'},
  {id:'forest',name:'秋日森径',en:'Autumn Woodland',refs:[...new Set(planting.map(p=>p.id)),'plant.tuft','plant.sorrel','plant.fern','plant.rosette','animal.wolf','sky.cloud'],note:'沿小路漫步，跟随白狼探索昼夜变化的森林。'},
  {id:'camp',name:'溪畔营地',en:'Creekside Camp',refs:[...twins,...meadow,'plant.meadow-wash','camp.tent','camp.fire','sky.cloud'],note:'帐篷旁的篝火、树间的灯串与缓流的溪水。'},
  {id:'trees',name:'风格化的树',en:'Birch & Pine',refs:[...twins,'sky.cloud'],note:'旋转观察白桦与青松的枝层、叶色和迎风姿态。'},
  {id:'meadow',name:'溪石与草',en:'Stream Meadow',refs:[...meadow,'sky.cloud'],note:'沿溪岸观察草叶、苔石和水面笔触。'},
  {id:'shrine',name:'四季山门',en:'Four Seasons Gate',
   refs:[...new Set(shrinePlan().map(a=>a.id)),'shrine.paving','plant.fern','plant.tuft','plant.lupine','plant.aster'],
-  note:'立在石阶前，看春花、夏荫、秋枫和冬雪。'}
+  note:'立在石阶前，看春花、夏荫、秋枫和冬雪。'},
+ {id:'hedgerow',name:'麦田林缘',en:'Along the Hedgerow',silent:true,startupTrees:true,refs:[...new Set(hedgerowPlan().map(p=>p.id))],
+  note:'从金色田坡出发，穿过灌木篱走到青松与橙叶白桦间。拖动进度条靠近，拖动画面环顾。'}
 ]
 export const sceneById=Object.fromEntries(scenes.map(s=>[s.id,s]))

@@ -9,6 +9,12 @@ export function boundsOf(root){
  root.traverse(obj=>{
   if(!obj.geometry||obj.isInstancedMesh)return
   const g=obj.geometry.attributes
+  // When instance positions live in a texture, the shared vertex buffer
+  // describes only the template. Use the bounds of all authored instances.
+  if(obj.geometry.isInstancedBufferGeometry&&!g.anchor&&obj.geometry.boundingBox){
+   box.union(obj.geometry.boundingBox.clone().applyMatrix4(obj.matrixWorld))
+   return
+  }
   const b=new T.Box3().setFromBufferAttribute(g.anchor||g.position)
   if(g.dims){
    const size=g.dims

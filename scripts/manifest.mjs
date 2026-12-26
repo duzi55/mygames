@@ -1,15 +1,11 @@
 // Emit a plain-data index usable from another tool without Three.js / WebGL.
-import {build} from 'esbuild'
-import {writeFileSync,existsSync,readdirSync} from 'node:fs'
+import {writeFileSync,existsSync,readdirSync,readFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
+import {execFileSync} from 'node:child_process'
+import {writeFarSet,prepareLevels,loadCatalogue} from './prepare-levels.mjs'
 
 export async function writeManifest(){
- const result=await build({bundle:true,write:false,format:'esm',stdin:{
-  resolveDir:process.cwd(),
-  contents:"export * from './library/catalog.js';export * from './library/scenes.js'"
- }})
- const catalog=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
- const {categories,fields,assets,byId,recipe,scenes,planting}=catalog
+ const {categories,fields,assets,byId,recipe,scenes,planting}=await loadCatalogue()
  assert.equal(new Set([...assets,...scenes].map(a=>a.id)).size,assets.length+scenes.length,'Duplicate ID')
  // A misplaced source should fail the build, not the first visit to the scene.
  const sections=['camera','core','environment','lighting','materials','scenes','ui']
@@ -18,6 +14,15 @@ export async function writeManifest(){
  assert.deepEqual(sceneDirs.sort(),scenes.map(s=>s.id).sort(),'Scene directories differ from catalogue')
  for(const {id} of scenes)assert.ok(existsSync('src/scenes/'+id+'/index.js'),id+' 缺少入口')
  const preview=a=>'library/thumbs/'+a.id+'.webp'
+ const thumbnails=a=>({near:preview(a),middle:'library/thumbs/middle/'+a.id+'.webp',far:'library/thumbs/far/'+a.id+'.webp'})
+ const previous=existsSync('library/manifest.json')?JSON.parse(readFileSync('library/manifest.json','utf8')).assets:[]
+ const {revision}=await prepareLevels()
+ const changes=assets.filter(a=>{
+  if(a.kind==='audio')return false
+  const old=previous.find(b=>b.id===a.id)
+  return old?.thumbnailRevision!==revision(a)||Object.values(thumbnails(a)).some(path=>!existsSync(path))
+ })
+ if(changes.length)execFileSync(process.execPath,['scripts/thumbs.mjs',...changes.map(a=>a.id)],{stdio:'inherit'})
  for(const a of [...assets,...scenes]){
   if(!existsSync(preview(a)))console.warn('缺少预览图，请执行 node scripts/thumbs.mjs '+a.id)
   if(a.refs){
@@ -40,6 +45,9 @@ export async function writeManifest(){
   }
  }
  assert.ok(planting.length<=32,'Increase the transmission uniform capacity in light.js before planting more trees')
+ for(const scene of scenes)if(scene.startupTrees){
+  await writeFarSet(scene.refs.filter(id=>byId[id].category==='tree'),'src/scenes/'+scene.id+'/canopies.json')
+ }
  const output={
   schemaVersion:1,
   entry:'index.html',
@@ -47,10 +55,12 @@ export async function writeManifest(){
   guide:'AGENTS.md',
   architecture:'ARCHITECTURE.md',
   factory:'library/create.js',
+  thumbnailFactory:'library/create.js#createThumbnail',
   builders:'library/builders',
   categories,
   parameters:Object.fromEntries(Object.entries(fields).map(([id,[label,min,max,step,unit,choices]])=>[id,{label,min,max,step,unit,choices}])),
-  assets:assets.map(a=>({...a,thumbnail:preview(a),usedBy:a.scenes??scenes.filter(s=>s.refs.includes(a.id)).map(s=>s.id)})),
+  assets:assets.map(a=>({...a,thumbnail:preview(a),...(a.kind==='audio'?{}:{thumbnails:thumbnails(a),thumbnailRevision:revision(a)}),
+   usedBy:a.scenes??scenes.filter(s=>s.refs.includes(a.id)).map(s=>s.id)})),
   scenes:scenes.map(s=>({...s,page:'scenes/'+s.id+'.html',thumbnail:preview(s)})),
   planting
  }

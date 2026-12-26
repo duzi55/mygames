@@ -9,7 +9,7 @@ import {grainGLSL} from '../materials/grain.js'
 // Alpha and pigment variation for the smaller stems in a sheaf. These marks
 // wrap over swept surfaces between the separate three-dimensional seed heads.
 // No direction of illumination is stored in this atlas.
-function sheafInk(){
+export function sheafInk(){
  return texture(1024,(ctx,n)=>{
   const cell=n/4
   for(let tile=0;tile<16;tile++){
@@ -188,7 +188,12 @@ export function wildAwnPatch({grassHeight,sowing,seed},floor=()=>0,cover=patchCo
    void main(){
     vec3 root=(modelMatrix*vec4(anchor,1.)).xyz;
     float d=projectionMatrix[2].w==0.?0.:length(root-cameraPosition);
-    float fade=1.-smoothstep(2.13+habit.w*2.65,3.35+habit.w*3.9,d);
+    // A reduced asset is already thinned. Its caller controls visibility.
+    #ifdef ASSET_THUMBNAIL
+     float fade=1.;
+    #else
+     float fade=1.-smoothstep(2.13+habit.w*2.65,3.35+habit.w*3.9,d);
+    #endif
     float h=position.y;
     float phase=fract(17.*habit.y);
     float crest=part>2.5?.92+.13*phase:(phase<.59?.66:1.08);

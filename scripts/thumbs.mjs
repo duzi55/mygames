@@ -1,14 +1,17 @@
 // Run from the project root. Only needed when art or definitions change.
 import {build} from 'esbuild'
 import {options} from './options.mjs'
+import {levelPlugin} from './prepare-levels.mjs'
 import {renderSceneHTML} from './scene-template.mjs'
 import {createRequire} from 'node:module'
 import {writeFileSync,readFileSync,existsSync,mkdirSync} from 'node:fs'
 const {chromium}=createRequire(import.meta.url)('playwright')
-const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
-const filter=process.argv.slice(2)
+const onlyLevels=process.argv.includes('--levels-only')
+const filter=process.argv.slice(2).filter(s=>s!=='--levels-only')
+const levels=await levelPlugin()
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||['/usr/bin/chromium','/usr/bin/google-chrome'].find(existsSync),args:['--disable-accelerated-2d-canvas','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
 const want=id=>!filter.length||filter.includes(id)
-mkdirSync('library/thumbs',{recursive:true})
+for(const dir of ['middle','far'])mkdirSync('library/thumbs/'+dir,{recursive:true})
 function save(id,data){
  const bytes=Buffer.from(data.split(',')[1],'base64')
  writeFileSync('library/thumbs/'+id+'.webp',bytes)
@@ -19,17 +22,23 @@ try{
  const errors=[]
  page.on('pageerror',e=>{errors.push(e);console.error(e)})
  page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,750))}})
- const bundle=await build({...options,stdin:{resolveDir:process.cwd(),contents:`
+ const bundle=await build({...options,plugins:[levels],stdin:{resolveDir:process.cwd(),contents:`
  import {stage} from './library/stage.js'
  import {assets} from './library/catalog.js'
  import {scenes} from './library/scenes.js'
  const el=document.createElement('canvas'),view=stage(el)
- view.resize(564,466)
- window.list=assets.map(a=>a.id)
+ window.list=assets.filter(a=>a.kind!=='audio').map(a=>a.id)
  window.scenes=scenes.map(s=>s.id)
- window.thumb=async id=>{
-  await view.show(id);view.draw(.1)
-  return el.toDataURL('image/webp',.94)
+ window.thumb=async ([id,level])=>{
+  const [w,h]={near:[564,466],middle:[282,233],far:[141,117]}[level]
+  const scale=level==='near'?1:2
+  view.resize(w*scale,h*scale)
+  await view.show(id,{},false,level);view.draw(.1)
+  if(scale===1)return el.toDataURL('image/webp',.94)
+  const c=document.createElement('canvas');c.width=w;c.height=h
+  const ctx=c.getContext('2d')
+  ctx.imageSmoothingQuality='high';ctx.drawImage(el,0,0,w,h)
+  return c.toDataURL('image/webp',.94)
  }`}})
  await page.setContent('<!doctype html><body></body>')
  await page.addScriptTag({content:bundle.outputFiles[0].text})
@@ -37,27 +46,34 @@ try{
  // The sleeve reuses an actual scene render. Audio never enters the 3D stage.
  const albums={'music.steps':['shrine','#a44d2c'],'music.brook':['camp','#3f7481'],'music.leaves':['forest','#59734b']}
  for(const id of ids.filter(want)){
-  if(albums[id])continue
-  save(id,await page.evaluate(id=>thumb(id),id))
-  if(errors.length)throw errors[0]
+  const preset=onlyLevels&&existsSync('library/thumbs/'+id+'.webp')?['middle','far']:['near','middle','far']
+  for(const level of preset){
+   save(level==='near'?id:level+'/'+id,await page.evaluate(args=>thumb(args),[id,level]))
+   if(errors.length)throw errors[0]
+  }
  }
- const wantedScenes=sceneIds.filter(want)
+ const wantedScenes=onlyLevels?[]:sceneIds.filter(want)
  if(wantedScenes.length){
-  const sceneBundle=await build({...options,entryPoints:['src/core/main.js']})
+  const sceneBundle=await build({...options,entryPoints:['src/core/main.js'],plugins:[levels]})
   const sceneScript='<script>'+sceneBundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')+'</script>'
   for(const id of wantedScenes){
    const html=renderSceneHTML({preset:id,transparent:true,appScript:sceneScript})
     .replace('<head>','<head><script>window.framesToDraw=[];requestAnimationFrame=f=>framesToDraw.push(f)</script>')
    await page.goto('about:blank')
    await page.setContent(html)
-   save(id,await page.evaluate(()=>{
+   save(id,await page.evaluate(id=>{
+    if(id==='coast'){
+     const distance=document.getElementById('distance')
+     distance.value=978
+     distance.dispatchEvent(new Event('input'))
+    }
     framesToDraw.splice(0).forEach(f=>f(240))
     return document.querySelector('#view').toDataURL('image/webp',.94)
-   }))
+   },id))
    if(errors.length)throw errors[0]
   }
  }
- for(const id of Object.keys(albums).filter(want)){
+ for(const id of onlyLevels?[]:Object.keys(albums).filter(want)){
   const [cover,accent]=albums[id]
   const src='data:image/webp;base64,'+readFileSync('library/thumbs/'+cover+'.webp','base64')
   save(id,await page.evaluate(async({src,accent})=>{

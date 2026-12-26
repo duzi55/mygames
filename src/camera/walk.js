@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {air} from '../materials/batches.js'
-export function routeCamera(request,overview,trail,floorY,metresPerUnit=1){
- const immersive=metresPerUnit!==1
+export function routeCamera(request,overview,trail,floorY,metresPerUnit=1,profile={}){
+ const immersive=metresPerUnit!==1||!!profile.frame
 
  // Arc length along the actual painted path, independent of the viewing direction.
- const route=[{z:8.87,s:0}]
+ const startZ=profile.startZ??8.87,endZ=profile.endZ??(startZ-(immersive?18:13.57))
+ const route=[{z:startZ,s:0}]
  for(let i=1;i<=400;i++){
-  const z=8.87-(immersive?18:13.57)*i/400,prev=route.at(-1)
+  const z=startZ-(startZ-endZ)*i/400,prev=route.at(-1)
   route.push({z,s:prev.s+Math.hypot(z-prev.z,trail(z)-trail(prev.z))})
  }
  const length=route.at(-1).s
@@ -63,7 +64,7 @@ export function routeCamera(request,overview,trail,floorY,metresPerUnit=1){
  function update(dt){
   if(playing&&entry<1)entry=Math.min(1,entry+dt/2.3)
   else if(playing){
-   progress=Math.min(1,progress+dt/(immersive?length*metresPerUnit/1.42:28))
+   progress=Math.min(1,progress+dt/(immersive?length*metresPerUnit/(profile.speed??1.42):28))
    if(progress>=1)play(false)
   }
   bar.value=Math.round(progress*1000)
@@ -74,20 +75,22 @@ export function routeCamera(request,overview,trail,floorY,metresPerUnit=1){
   angle+=(goalAngle-angle)*ease;pitch+=(goalPitch-pitch)*ease
   const aspect=innerWidth/innerHeight
   cam.aspect=aspect
-  cam.fov=immersive?T.MathUtils.clamp(35/Math.sqrt(aspect),34,44):T.MathUtils.clamp(66/Math.sqrt(aspect/1.54),55,91)
+  cam.fov=profile.fov?.(aspect,progress)??(immersive?T.MathUtils.clamp(35/Math.sqrt(aspect),34,44):T.MathUtils.clamp(66/Math.sqrt(aspect/1.54),55,91))
 
   // Look through a bend, averaging nearby tangents so turns start gently.
-  const lookZ=z-(immersive?6.5:2.42)
+  const lookZ=z-(profile.lookAhead??(immersive?6.5:2.42))
   const aimX=(trail(lookZ-.65)+trail(lookZ+.65)+2*trail(lookZ))*.25
   const heading=Math.atan2(aimX-trail(z),z-lookZ)*(immersive?T.MathUtils.smoothstep(progress,0,.34):1)
   cam.position.set(trail(z),eye(z),z)
   // Raise the crop instead of pitching the lens up. Vertical trunks
   // remain parallel while the path falls in the lower third.
   if(immersive){
-   const shift=T.MathUtils.clamp(.29-.14*aspect,.075,.21)
+   const shift=profile.shift?.(aspect,progress)??T.MathUtils.clamp(.29-.14*aspect,.075,.21)
    cam.setViewOffset(innerWidth,innerHeight,0,-innerHeight*shift,innerWidth,innerHeight)
   }
-  cam.rotation.set(pitch+(immersive?-.10*T.MathUtils.smoothstep(progress,0,.29):-.102),-heading+angle,0,'YXZ')
+  const tilt=profile.pitch?.(progress,aspect)??(immersive?-.10*T.MathUtils.smoothstep(progress,0,.29):-.102)
+  cam.rotation.set(pitch+tilt,angle-(profile.heading?.(progress,heading)??heading),0,'YXZ')
+  profile.frame?.(cam,progress,angle,pitch)
   // Match the overview scale and orbit centre at take-off, then lower the
   // eye to the trail as the field of view opens up. No background plate.
   air.value=T.MathUtils.smoothstep(entry,.61,1)
@@ -103,7 +106,7 @@ export function routeCamera(request,overview,trail,floorY,metresPerUnit=1){
    cam.quaternion.slerp(start,1-k)
    cam.position.set(0,0,dist).applyQuaternion(cam.quaternion).add(focus)
   }
-  cam.far=entry<1?Math.max(80,cam.position.length()+45):65
+  cam.far=entry<1?Math.max(80,cam.position.length()+45):(profile.far??65)
   cam.updateProjectionMatrix()
   cam.updateMatrixWorld()
   if(playing||Math.abs(goalAngle-angle)+Math.abs(goalPitch-pitch)>.0001)request()

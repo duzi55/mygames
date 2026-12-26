@@ -111,6 +111,7 @@ export function camp(fireOnly=false,flame=byId['camp.fire'].defaults.flame){
   bug.push({x:cos(a)*radius,z:sin(a)*radius*.72,y:r(.57,2.52),s:r(.22,.53),a:r(0,TAU)})
   glows.setColorAt(i,C(i<fixed.length?(fixed[i].bulb?0xffcb52:0xff7312):i<fixed.length+17?0xff9b30:choose([0xffdc49,0xffae26,0xffcd46])))
  }
+ glows.userData.billboard=true
  glows.frustumCulled=false;glows.renderOrder=4;scene.add(glows)
  const obj=new T.Object3D()
  return (t,camera)=>{

@@ -51,7 +51,7 @@ try{
  assert.equal(await page.locator('[data-views="site"]').textContent(),'全站访问 12,345 次')
  let raw=0,gzip=0,code=0
  for(const [path,body] of files){
-  assert(!path.endsWith('.mp3')&&!path.startsWith('scene.html')&&!path.startsWith('js/scenes/')&&!path.startsWith('js/assets/'))
+  assert(!path.endsWith('.mp3')&&!path.startsWith('scene.html')&&!path.startsWith('js/scenes/')&&!path.startsWith('js/assets/')&&!path.startsWith('js/levels/'))
   if(path.startsWith('library/thumbs/'))assert(cards.includes(path.split('/').pop().slice(0,-5)))
   const text=/\.(js|css|html)$/.test(path)
   if(text)code+=body.length
@@ -103,9 +103,26 @@ try{
  const assetChunks=()=>[...files.keys()].filter(f=>f.startsWith('js/assets/'))
  assert.equal(assetChunks().length,1)
  assert(assetChunks()[0].startsWith('js/assets/tree-'))
+ const levels=()=>[...files.keys()].filter(p=>p.startsWith('js/levels/'))
+ assert.equal(levels().length,0)
+ assert.equal(await page.locator('[data-level=near]').getAttribute('aria-pressed'),'true')
  assert(!await page.locator('#inspect .orb').isVisible())
  await page.locator('#inspect .light-toggle').click()
  assert(await page.locator('#inspect .orb').isVisible())
+ for(const name of ['far','middle','near']){
+  await page.locator('[data-level='+name+']').click()
+  await page.waitForSelector('#inspect[open] .loading[hidden]',{state:'attached'})
+  assert.equal(await page.locator('[data-level='+name+']').getAttribute('aria-pressed'),'true')
+  assert(await page.locator('#inspect #capture').isEnabled())
+  assert(await page.evaluate(()=>{
+   const a=document.querySelector('#inspect .controls').getBoundingClientRect()
+   const b=document.querySelector('#inspect .levels').getBoundingClientRect()
+   return a.right<=b.left||a.top>=b.bottom
+  }),'preview controls overlap')
+  assert(await page.locator('#inspect .orb').isVisible())
+  assert.equal(levels().length,name==='far'?1:2)
+  if(name!=='near')assert(levels().at(-1).startsWith('js/levels/tree.pine.'+name+'-'))
+ }
  await page.locator('#inspect .light-toggle').click()
  assert(!await page.locator('#inspect .orb').isVisible())
  await page.locator('#inspect .close').click()
@@ -113,6 +130,7 @@ try{
  await page.locator('aside [href="#assets/camp"]').click()
  await page.locator('#entries [href="#asset/camp.pail"]').click()
  await page.waitForSelector('#inspect[open] .loading[hidden]',{state:'attached'})
+ assert.equal(await page.locator('[data-level=near]').getAttribute('aria-pressed'),'true')
  assert(assetChunks().some(f=>f.startsWith('js/assets/camp-')))
  assert(!assetChunks().some(f=>f.startsWith('js/assets/animal-')||f.startsWith('js/assets/shrine-')))
  await page.locator('#inspect .close').click()
@@ -148,6 +166,26 @@ try{
  assert.equal(await direct.locator('#mode').inputValue(),'trees')
  assert([...directFiles].some(f=>f.startsWith('js/scenes/trees-')))
  assert(![...directFiles].some(f=>f.startsWith('js/scenes/shrine-')||f.startsWith('js/scenes/giants-')))
+ // The distant planting is present on the first draw. Only approaching
+ // the grove may fetch medium records and eventually the tree generator.
+ directFiles.clear()
+ direct.setDefaultTimeout(90000)
+ await direct.goto(base+'scenes/hedgerow.html')
+ await direct.locator('.grove-loading').waitFor({state:'hidden'})
+ assert.equal(await direct.locator('#mode').inputValue(),'hedgerow')
+ assert(![...directFiles].some(f=>f.startsWith('js/assets/')||f.startsWith('js/levels/')))
+ async function seek(value,match){
+  const arrival=direct.waitForRequest(r=>match.test(r.url()))
+  await direct.locator('#distance').evaluate((bar,n)=>{
+   bar.value=n;bar.dispatchEvent(new Event('input'))
+  },value)
+  await arrival
+ }
+ await seek(580,/\/js\/levels\/tree\..+\.middle-/)
+ assert(![...directFiles].some(f=>f.startsWith('js/assets/tree-')))
+ await seek(950,/\/js\/assets\/tree-/)
+ assert(![...directFiles].some(f=>f.startsWith('js/levels/')&&!f.includes('.middle-')))
+ console.log('Distant, middle and original tree requests passed')
  await direct.close()
  console.log('Direct categorized scene page passed')
  // A blocked counter must leave the gallery usable. Other deployments

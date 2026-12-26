@@ -50,7 +50,7 @@ function pigment(seed){
     stroke(x,y,w,h,angle,pick(colors),opacity*rand(.8,1))
    }
   }
- },{willReadFrequently:true})
+ },undefined,{willReadFrequently:true})
  map.wrapS=map.wrapT=T.RepeatWrapping
  map.anisotropy=4
  return map

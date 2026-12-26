@@ -3,11 +3,12 @@ import {wildAwnPatch} from '../../src/environment/golden-awns.js'
 import {grasslandSample} from '../../src/environment/grassland.js'
 import {understory} from '../../src/environment/understory.js'
 import {meadowGreen,sampleLand} from '../../src/environment/land.js'
-import {V,r,solids} from '../../src/materials/batches.js'
+import {V,r,litSolids} from '../../src/materials/batches.js'
 import {paint} from '../../src/materials/brush.js'
+import {hedgerow} from '../models/hedgerow.js'
 
 function vegetation(id,p){
- const plants=understory(meadowGreen)
+ const plants=understory(meadowGreen,true)
  const flowers=['plant.aster','plant.lupine'].includes(id)
  const make=({flower}={})=>{
   for(let i=0;i<p.count;i++){
@@ -23,11 +24,12 @@ function vegetation(id,p){
   }
   plants.finish()
  }
- if(flowers){sampleLand(paint(),make);solids()}
+ if(flowers){sampleLand(paint(),make);litSolids()}
  else make()
 }
 
 export const builders={
+ hedgerow,
  grassland:(a,p)=>{
   if(a.id==='plant.golden-ears')return goldenEarPatch(p)
   if(a.id==='plant.golden-awns')return wildAwnPatch(p)

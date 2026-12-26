@@ -1,15 +1,17 @@
-# 林间集 · 程序化风格化自然素材库与微缩场景集
+# 林间集 · 程序化风格化自然素材库与实时三维场景集
 
 ![溪畔营地](library/thumbs/camp.webp)
 
 基于 **Three.js + WebGL 2** 的程序化风格化自然素材库与实时三维场景集。无需外部贴图包或预烘焙光影，全部树木、草地、山石、水流、白狼与山门建筑均由程序化几何与自定义着色器实时绘制，支持 360° 手动拖光、昼夜切换、风场控制、四季变换与自由漫游。
+
+全项目优先考虑玩家在正常游戏尺度下看到的画面，沿实际路线检查从远望到近看的变化。微缩景观和白底素材展示可保留为辅助预览。
 
 - **在线体验**：[打开场景集](https://duzi55.github.io/mygames/) · [浏览素材库](https://duzi55.github.io/mygames/#assets/tree)
 - **核心文档**：[架构与演进规划](ARCHITECTURE.md) · [光源与素材接入](LIGHTING.md) · [性能预算与实测](PERFORMANCE.md) · [视觉参考](REFERENCES.md) · [开发协作约定](AGENTS.md)
 
 ## 源码导航
 
-| [运行核心](src/core) | [光照](src/lighting) | [生态环境](src/environment) | [相机](src/camera) | [共享材质](src/materials) | [六个场景](src/scenes) | [交互界面](src/ui) |
+| [运行核心](src/core) | [光照](src/lighting) | [生态环境](src/environment) | [相机](src/camera) | [共享材质](src/materials) | [场景](src/scenes) | [交互界面](src/ui) |
 | --- | --- | --- | --- | --- | --- | --- |
 | 渲染与释放 | 主光与阴影 | 地形、风和水 | 自由与自动 | 笔触与着色 | 布局与行为 | 输入与取景 |
 
@@ -20,10 +22,12 @@
 | 场景 | 亮点 | 在线直达 |
 | --- | --- | --- |
 | **巨木森径** (`giants`) | 第一人称红杉林道漫步、空气透视、生境地被与蕨苔岩 | [进入场景](https://duzi55.github.io/mygames/scenes/giants.html) · [实拍图集](docs/giants/portrait.jpg) |
+| **长风海岸** (`coast`) | 沿海岸走近浪线，观察远海、涌浪、白沫与退水后的湿沙 | [场景源码](src/scenes/coast/index.js) |
 | **四季山门** (`shrine`) | 春花/夏荫/秋枫/冬雪实时平滑换季、唐破风山门与夜间暖灯 | [进入场景](https://duzi55.github.io/mygames/scenes/shrine.html) |
 | **溪畔营地** (`camp`) | 风格化溪流、暖光帐篷、跳动篝火、灯串与连绵草甸 | [进入场景](https://duzi55.github.io/mygames/scenes/camp.html) |
 | **秋日森径** (`forest`) | 32 株多树种批量种植、白狼自主探索与跟随漫步 | [进入场景](https://duzi55.github.io/mygames/scenes/forest.html) |
 | **风格化的树** (`trees`) | 橙叶白桦与青松双树形态、枝层与风动观察 | [进入场景](https://duzi55.github.io/mygames/scenes/trees.html) |
+| **麦田林缘** (`hedgerow`) | 沿小径接近田埂灌丛和树林，观察同一株植被的三档细节 | 本地构建后打开 `scenes/hedgerow.html` |
 | **溪石与草** (`meadow`) | 削面苔岩、河道笔触与动态水流高光 | [进入场景](https://duzi55.github.io/mygames/scenes/meadow.html) |
 
 | ![四季山门](library/thumbs/shrine.webp) | ![巨木森径](docs/giants/landscape.jpg) | ![秋日森径](library/thumbs/forest.webp) |
@@ -32,10 +36,11 @@
 
 ## 核心特性
 
-- **统一手绘渲染风格**：以白底微缩绘本与块面笔触为视觉基准，用 32 行色板查表（`DataTexture`）与共享世界空间法线驱动冷暖色阶，避免塑料反光与烘焙死阴影。
+- **统一手绘渲染风格**时，以成组的色块和笔触塑造体积，结合色板查表（`DataTexture`）与世界空间法线表现冷暖变化。
 - **实时动态光照系统**：所有场景与 3D 素材接入同一套太阳方向、昼夜天空色、实时深度阴影图以及最多 5 组局部点/线光源（灯笼、帐篷、篝火），可随时拖动太阳验证五向受光与投影。
-- **56 件参数化素材**：覆盖树木、花草与草地刷、白狼、手绘地表与土径、山石与水体、露营道具、流云、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
-- **现代化按需分包架构**：线上版本将图库壳层、外部缓存样式、共享 3D 运行时、6 个独立场景（`js/scenes/*.js`）及 8 个 3D 素材分类（`js/assets/*.js`）彻底拆包并在构建期做依赖隔离校验，保证首屏轻量与长期可扩展。详见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+- **64 件素材**包含树木、花草与草地刷、白狼、手绘地表与土径、山石与水体、露营道具、流云与动态云层、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及 3 首场景纯音乐。
+- **61 件三维素材**各有近、中、远三张[分级缩略图](library/levels/README.md)。打开单件预览，可以在同一机位和光照下切换三档，旋转、俯视、拖动太阳、调参、换种子和导出 JSON 配方。
+- **网页按需加载**图库、共享 3D 运行时、8 个独立场景（`js/scenes/*.js`）、8 个三维分类（`js/assets/*.js`）以及每件素材的中景和远景（`js/levels/*.js`）。构建期间校验模块依赖。详见[架构说明](ARCHITECTURE.md)。
 
 ## 快速开始
 
@@ -43,9 +48,11 @@
 
 ```sh
 npm ci
+# 首次构建需本地 Chrome 或 Chromium，可用 CHROME_BIN 指定路径
 npm run build         # 校验索引并构建模块化站点至 dist/
 npm run preview       # 启动本地预览服务 (http://127.0.0.1:4173/)
-npm test              # 运行全套 Playwright 浏览器回归测试
+npm test              # 运行 Playwright 浏览器回归测试
+npm run test:levels   # 检查全部三维素材的形状、光照和绘制量
 ```
 
 - **构建 GitHub Pages 产物**：`npm run build:web`（自动由 `.github/workflows/mygames-pages.yml` 部署 `dist/`）。
@@ -60,10 +67,11 @@ npm test              # 运行全套 Playwright 浏览器回归测试
 
 ## 场景交互说明
 
-- **自由视角**：六个场景均可点击「自由视角」或按 `F` 切换（桌面 `WASD` + 鼠标环顾 + `Q`/`E` 升降 + `Shift` 加速；触屏摇杆平移 + 拖动环顾；`Home`/双击复位，`Esc`/`F` 返回原视角）。
+- 全部场景均可点击**自由视角**或按 `F` 切换。桌面用 `WASD` 移动、鼠标环顾、`Q`/`E` 升降、`Shift` 加速。触屏用摇杆平移、拖动环顾。按 `Home` 或双击复位，按 `Esc` 或 `F` 返回原视角。
 - **手动打光**：点击右上角时间 →「手动打光」可拖动太阳方向，双击复位；时间滑杆独立控制昼夜。
 - **四季山门**：右上角「春、夏、秋、冬」平滑切换季节（约 1.4 秒，保持机位与手动光向不变），支持「阶前仰望 / 回到全景」。
 - **巨木森径**：默认沿红杉林道漫步，滚轮、`W`/`S` 或底部进度条控制前后位置，按 `H` 进入纯净取景模式。
+- **长风海岸**从高处望向海湾。按 `W` / `S`、滚轮或拖动底部进度条前后移动，在约 95% 处沿岸看浪，拉到终点可站在水边看退潮。
 - **纯净取景与配乐**：按 `H` 或点击取景框按钮隐藏全部界面（轻点画面、`H` 或 `Esc` 恢复）；左上角唱片可切歌、拖动进度与调节音量（每个场景独立记忆配置）。
 
 ## 作为素材库复用
@@ -85,6 +93,38 @@ scene.add(apple.root)
 ```
 
 全部素材 ID、参数范围、缩略图路径与场景引用关系由构建自动同步至 [library/manifest.json](library/manifest.json)，配置源在 [library/catalog.js](library/catalog.js) 与 [library/scenes.js](library/scenes.js)。
+
+### 将潮汐海岸接到已有地形
+
+[潮汐海岸](src/environment/coast.js)（`nature.coast`）可独立使用。默认提供远海、近浪和一段延伸到岸上 1.25 个单位的潮间带。海平面位于局部坐标 `y = 0`，沿 X 轴延伸，向 −Z 出海。`shore(x)` 返回海岸线的 Z 坐标。已有沙滩时，给海面传入相同的高程函数，设 `sand: false` 保留原地形。
+
+```js
+import {createAsset} from './library/create.js'
+
+const shore = x => .4 * Math.sin(.8 * x)
+const height = (x, z) => .07 * (z - shore(x))
+const sea = await createAsset('nature.coast', {swell: 1, speed: 1, seed: 7321},
+  {shore, height, sand: false})
+scene.add(sea.root)
+// 渲染前调用 sea.update(seconds, camera)，离场时调用 sea.dispose()
+```
+
+[长风海岸](src/scenes/coast/index.js)按每单位 4 米设置步行视角。远处在稀疏网格上采样笔触贴图，走近时按相机与海岸各段的距离增加几何细节。素材库使用 `{preview: true}` 预览一小段浪线。网页构建后运行 `node scripts/check-coast.mjs`，单文件构建 `npm run build:offline -- coast` 后可加 `--offline` 复测。
+
+### 使用同一素材的中景和远景
+
+在目录登记新素材后，运行 `npm run build` 即可生成三档预览和中、远景三维数据。原有 `createAsset` 仍然加载原件。展示列表可读取索引条目的 `thumbnails.near`、`thumbnails.middle` 和 `thumbnails.far`。需要旋转、换光或投影时，调用下面的接口。
+
+```js
+import {createThumbnail} from './library/create.js'
+
+const pine = await createThumbnail('tree.pine', 'far', {wind: 0})
+scene.add(pine.root)
+// 可以把 'far' 换为 'middle' 或 'near'，三档共用种子和坐标原点。
+// 移除时调用 pine.dispose()
+```
+
+场景自行决定何时请求某一档。缩略系统不会监听全局相机或注册地图事件。详见[生成规则、性能边界和新素材接入](library/levels/README.md)。
 
 ### 接入共享主光与实时阴影
 
@@ -167,6 +207,42 @@ shadows.attach(scene, 14)
 1. 在 [trail-styles.js](src/environment/trail-styles.js) 末尾追加样式，指定唯一的 `key` 和中文名。保持已有顺序，配方中的 `pathStyle` 编号从 0 开始。素材库菜单和清单会读取同一份定义。
 2. 分别设定土底、踩踏面、草缘、外围地表和石屑的色板，再指定主笔角度、散布、笔触尺度、边缘起伏和石屑量。草丛高度、叶色、草种比例独立调整，无需改路线计算。
 3. [trail-paint.js](src/materials/trail-paint.js) 按每笔的落点选色，再把整笔画到地表。对已有自定义曲线的场景也可直接调用 `trailInk`，用 `site(x,z)` 提供到边界的有符号局部距离 `edge`、干土地表权重 `dry` 和可选的落叶比例 `litter`。返回 `null` 可跳过落点。`stoneAt` 给出石屑位置，`scumble(x,z,h)` 让真实草根与底色衔接。统一由场景光源处理明暗和投影。
+
+### 动态云层
+
+在「天气 → 云雾」选择素材，拖动太阳可以查看一片云内部的遮光。打开「自动聚散」可观察成云和消散。阴影浓度调到 0% 时使用单一颜色，轮廓和聚散继续变化，昼夜统一改变色温。35% 可保留浅阴影，100% 显示完整的明暗层次。浓度大于零时，可用云层厚度改变透光量。换种子保留这些参数。旧的 `sky.cloud` 继续用于场景里的拖动送风。
+
+| 素材 | 编号 | 初始种子 | 跨度 | 初始阴影浓度 |
+| --- | --- | ---: | ---: | ---: |
+| 晴日积云 | `sky.cumulus` | 4729 | 3.6 km | 75% |
+| 阔笔积云 | `sky.swept` | 1307 | 4.8 km | 95% |
+| 天际层云 | `sky.stratus` | 578 | 7.2 km | 70% |
+| 素白浮云 | `sky.fair` | 2108 | 1.8 km | 0% |
+| 随风碎云 | `sky.fractus` | 6132 | 3.2 km | 35% |
+| 羽状卷云 | `sky.cirrus` | 1827 | 6.4 km | 20% |
+
+晴日积云用厚涂色块表现前后叠压的云峰。阔笔积云用宽笔扫出亮面，笔向随云团弯曲，触及外轮廓时收短。两种画法可分别调用，也可以在同一片天空里统一选择。每片云使用一张三维密度场计算实时内部遮光。当前没有向地面或其他独立云片投影。
+
+```js
+import {createAsset} from './library/create.js'
+import {skyCamera} from './library/cloud-sky.js'
+
+const cloud = await createAsset('sky.swept', {seed: 1307, cloudShade: .35})
+cloud.root.position.set(-750, 506, -8670)
+cloudScene.add(cloud.root)
+const far = skyCamera(camera)
+
+function drawSky(seconds) {
+  skyCamera(camera, far)
+  cloud.update(seconds, far, {
+    wind: .3, coverage: 1, velocity: {x: 7, z: -1.5}
+  })
+  renderer.render(cloudScene, far)
+}
+// 离开时调用 cloud.dispose()
+```
+
+`cloudSpan` 以千米输入，模型单位为米，原点在云底中央。透视场景先用独立远景相机画云，再清深度画近景，避免公里外的笔触争抢深度。要按温度、露点、抬升和高空冰湿度生成整片天空，请看[天气配置、分层渲染与观测依据](docs/clouds.md)。用 `npm run test:clouds` 检查云形、受光、动态、天气条件和资源回收。
 
 ### 草地地形刷
 

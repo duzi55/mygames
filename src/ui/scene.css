@@ -246,3 +246,11 @@ body.flying #view:active{cursor:grabbing}
  body.flying #hideUI{bottom:calc(var(--bottom) + 110px)}
 }
 body:has(#finishLight:not([hidden])) :is(#freeCamera,.flight){visibility:hidden}
+#captureScene{position:fixed;right:calc(var(--pad) + 50px);bottom:calc(var(--bottom) + 72px);z-index:4;height:40px;align-items:center;gap:6px;background:#fffef9f5;padding:0 13px;border-radius:24px;box-shadow:0 0 0 1px #66562616,0 2px 9px #172e2714;font-size:13px}
+#captureScene::before{content:"";width:9px;height:9px;border-radius:50%;background:#b05235}
+body:has(#finishLight:not([hidden])) #captureScene{visibility:hidden}
+@media(max-width:650px){#captureScene{bottom:calc(var(--bottom) + 58px)}}
+@media(max-width:540px){body:is(.woodland,.atGate):not(.flying) #captureScene{right:var(--pad);bottom:calc(var(--bottom) + 156px)}}
+@media(max-height:550px){#captureScene{bottom:62px}}
+body.flying #captureScene{bottom:calc(var(--bottom) + 50px)}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:720px){body.flying #captureScene{bottom:calc(var(--bottom) + 110px)}}
