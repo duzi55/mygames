@@ -12,6 +12,7 @@
     "preview": "node scripts/serve.mjs",
     "sync:status": "node scripts/sync-status.mjs",
     "test": "node scripts/check-architecture.mjs && node scripts/check-web.mjs && node scripts/check-retry.mjs && node scripts/check-previews.mjs && node scripts/check-trail.mjs && node scripts/check-light.mjs && node scripts/check-levels.mjs tree.pine plant.hedgerow shrine.gate house.barn nature.coast sky.cumulus && node scripts/check-shrine.mjs && node scripts/check-local-lights.mjs && node scripts/check-soundtrack.mjs && npm run test:clouds",
+    "test:golden": "node scripts/check-golden-layers.mjs && node scripts/check-golden.mjs",
     "test:clouds": "node scripts/check-cloud-layers.mjs && node scripts/check-clouds.mjs"
   },
   "repository": {

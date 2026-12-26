@@ -3,7 +3,7 @@ import {recipe} from '../../library/catalog.js'
 import {disposeObject} from '../core/resources.js'
 import {capture,palette,resetSeed,r,V,TAU} from '../materials/batches.js'
 import {understory} from './understory.js'
-import {trailInk} from '../materials/trail-paint.js'
+import {trailInk,trailLookupGLSL} from '../materials/trail-paint.js'
 import {trailStyles} from './trail-styles.js'
 import {imprint,cellSize,cellsPerBin,reach} from './trail-field.js'
 import {wind} from './wind.js'
@@ -12,7 +12,7 @@ function sow(ground,field,params,target,foliage,scumble){
  const {heightAt,metresPerUnit:m}=ground
  const {trailWidth,leftGrass,rightGrass,seed}=params
  const style=trailStyles[params.pathStyle]
- const plants=understory(palette(style.leaves),true)
+ const plants=understory(palette(style.leaves),true,foliage.range>0)
  const shadow=[]
  // Ground-locked clusters: changing either slider only thins that bank.
  // Neither the stroke tangent nor the camera sets a blade's direction.
@@ -24,7 +24,7 @@ function sow(ground,field,params,target,foliage,scumble){
    resetSeed(key)
    const cx=(i+r())*cell,cz=(j+r())*cell
    const patch=field.sample(cx,cz)
-   if(!patch||Math.abs(patch.distance-trailWidth*.5-.36)>.78)continue
+   if(!patch||Math.abs(patch.distance-trailWidth*.5-.36)>.78+foliage.margin)continue
    const count=Math.floor(r(3,9)),tint=r(.26,.62),height=r(...style.height)
    for(let k=0;k<count;k++){
     resetSeed(key+Math.imul(k+1,83492791))
@@ -33,12 +33,13 @@ function sow(ground,field,params,target,foliage,scumble){
     const hit=field.sample(x,z)
     if(!hit||r(0,100)>=(hit.right?rightGrass:leftGrass))continue
     const d=hit.distance-trailWidth*.5
-    if(d<r(-.164,.103)||d>r(.43,1.02))continue
+    if(d<r(-.164,.103)||d>r(.43,1.02)+foliage.margin)continue
+    if(foliage.coverage&&r()>foliage.coverage(x,z,d))continue
     const y=heightAt(x,z)
     if(y===null)continue
     const p=V(x,y,z),value=tint+r(-.054,.066)
     const h=height*r(.64,1.2)*(.23+.77*T.MathUtils.smoothstep(d,-.08,.32))/m
-    scumble(x,z,h)
+    scumble(x,z,h*(1+.61*foliage.margin))
     if(k===1&&d>.17&&r()<style.sorrel)plants.sorrel(p,value,h*.86)
     else if(k===3&&d>.32&&r()<style.rosette)plants.rosette(p,value,h,style.fern)
     else plants.turf(p,value,h)
@@ -49,23 +50,24 @@ function sow(ground,field,params,target,foliage,scumble){
   }
  }
  if(!shadow.length)return
- plants.finish(0,foliage)
+ const update=plants.finish(foliage.range,foliage)
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(shadow,3))
  const caster=new T.Mesh(geometry,new T.MeshBasicMaterial())
  caster.name='路边草投影'
  caster.visible=false;caster.userData.solidOccluder=true
  target.add(caster)
+ return update
 }
 
 // Attach one editable trail layer to a height field. Paths use local [x,z].
 // Preview while dragging skips the foliage pass. Commit once on pointer up.
-export function paintedTrail(ground,paths,settings={},{editable=false}={}){
+export function paintedTrail(ground,paths,settings={},{editable=false,range=0,coverage,margin=0}={}){
  const {mesh}=ground,uniforms=mesh.material.uniforms
  if(mesh.userData.trail)throw Error('同一地表的多笔路线请合并传入')
- let field,cover,undercoat,drawing=false
+ let field,cover,undercoat,update,drawing=false
  let config=recipe('nature.painted-trail',settings)
- const foliage={metresPerUnit:ground.metresPerUnit,paint:uniforms.soilInk,region:uniforms.routeBounds}
+ const foliage={range,coverage,margin,lookup:trailLookupGLSL,metresPerUnit:ground.metresPerUnit,paint:uniforms.soilInk,region:uniforms.routeBounds}
  let power=settings.wind===undefined?wind:{value:config.params.wind}
  function bindWind(){
   cover?.traverse(o=>{
@@ -80,19 +82,24 @@ export function paintedTrail(ground,paths,settings={},{editable=false}={}){
   uniforms.halfWidth.value=field?trailWidth*.5:0
   uniforms.verge.value.set(leftGrass/100,rightGrass/100)
   mesh.userData.trail=config
+  update=null
   if(cover){disposeObject(cover);cover=null}
   if(!vergeOnly)undercoat=null
   if(!preview&&!vergeOnly)ground.filterGrass?.(field?clearance:null)
   if(preview||!field)return
   const m=ground.metresPerUnit
   const {x0,z0,x1,z1}=field
+  if(!vergeOnly){
+   const long=Math.max(x1-x0,z1-z0)*m>22
+   uniforms.longTrail.value=long
+  }
   const ink=undercoat?.ink??trailInk({
-   style,seed:config.params.seed,texture:uniforms.soilInk.value,metresPerUnit:m,compact:true,
+   style,seed:config.params.seed,texture:uniforms.soilInk.value,metresPerUnit:m,compact:true,extended:uniforms.longTrail.value,
    bounds:[x0,z0,x1,z1],strokeScale:uniforms.strokeScale.value,
    site(x,z){
     const edge=field.dabDistance(x,z)-trailWidth*.5
     if(edge>1.75)return null
-    const dry=T.MathUtils.smoothstep(edge,.24,.88)
+    const dry=T.MathUtils.smoothstep(edge,.24+margin,.88+margin)
     return {edge:edge/m,dry}
    },
    stoneCount:Math.min(9500,field.length*171),stoneAt:r=>field.at(r(),r(-.63,.67)*trailWidth)
@@ -108,10 +115,16 @@ export function paintedTrail(ground,paths,settings={},{editable=false}={}){
     undercoat={ink,data:ctx.getImageData(0,0,canvas.width,canvas.height)}
    }
   }
+  if(!!mesh.material.defines.TRAIL_COLUMNS!==ink.paged){
+   if(ink.paged)mesh.material.defines.TRAIL_COLUMNS=1
+   else delete mesh.material.defines.TRAIL_COLUMNS
+   mesh.material.needsUpdate=true
+  }
+  foliage.paged=ink.paged
   uniforms.soilInk.value=ink.map
   if(!(leftGrass||rightGrass))return
   cover=new T.Group()
-  capture(cover,()=>sow(ground,field,config.params,cover,foliage,ink.scumble))
+  update=capture(cover,()=>sow(ground,field,config.params,cover,foliage,ink.scumble))
   bindWind()
   mesh.add(cover)
  }
@@ -161,5 +174,5 @@ export function paintedTrail(ground,paths,settings={},{editable=false}={}){
   delete mesh.userData.trail
  }
  setPaths(paths)
- return {mesh,setPaths,setParams,setStyle,pointAt,clearance,dispose}
+ return {mesh,setPaths,setParams,setStyle,pointAt,clearance,update:eye=>update?.(eye),dispose}
 }

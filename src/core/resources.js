@@ -10,7 +10,7 @@ export function disposeObject(root,shared){
   if(owners.has(o)){leases.push(owners.get(o));owners.delete(o)}
   if(!o.geometry)return
   const m=o.material
-  for(const x of [o.geometry,o.userData.full,o.userData.draft,m,m.map,m.uniforms?.brush?.value,m.uniforms?.paintAtlas?.value,m.uniforms?.ink?.value,m.uniforms?.soilInk?.value,m.uniforms?.slopeInk?.value,m.uniforms?.wearInk?.value,o.isInstancedMesh?o:null])
+  for(const x of [o.geometry,o.userData.full,o.userData.draft,m,m.map,m.uniforms?.brush?.value,m.uniforms?.paintAtlas?.value,m.uniforms?.ink?.value,m.uniforms?.soilInk?.value,m.uniforms?.slopeInk?.value,o.isInstancedMesh?o:null])
    if(x?.dispose)resources.add(x)
  })
  for(const lease of leases)for(const resource of lease.resources)resources.delete(resource)

@@ -151,7 +151,7 @@ export function mason(parent,material,seed,name='',street=false){
 
 // Detail is a function of the projected metre, never pointer/idle state.
 // The depth pass keeps its own silhouette even during a change of detail.
-export function houseDetail(parent){
+export function houseDetail(parent,detailScale=1){
  const eye=V(),center=V(),objects=[]
  parent.traverse(o=>{if(o.userData.lod)objects.push(o)})
  return (_seconds,camera)=>{
@@ -163,7 +163,7 @@ export function houseDetail(parent){
    const volume=g.boundingSphere,k=m.getMaxScaleOnAxis()
    center.copy(volume.center).applyMatrix4(m)
    const depth=camera.isPerspectiveCamera?Math.max(.1,eye.distanceTo(center)-volume.radius*k*.68):1
-   const px=focal*k/depth,last=d.detail??2
+   const px=focal*k/(depth*detailScale),last=d.detail??2
    const index=px<(last===0?3.6:3)?0:px<(last===2?10:12)?1:2
    d.detail=index
    g.setDrawRange(0,d.lod[index])

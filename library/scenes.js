@@ -119,7 +119,39 @@ export function hedgerowPlan(){
   hedge(28.88,35.19,.1,1.21,6.47,275),hedge(20.7,16.43,-.25,.68,6.8,914)
  ]
 }
+
+export const hillOrchard=[
+ ['oak',6.68,16.47,1.95,.78],['juniper',6.57,14.35,2.69,.46],
+ ['oak',10.35,16.55,2.98,1.37],['juniper',11.85,16.24,2.26,.53],
+ ['oak',5.14,12.01,2.73,1.02],['juniper',9.92,13.95,1.96,.36],
+ ['apple',1.55,27.46,2.78,1.27],['oak',11.25,26.43,2.59,1.06],
+ ['apple',11.24,33.74,2.64,1.23],['juniper',-.11,19.17,2.74,.49],
+ ['oak',-6.43,11.67,3.79,1.9],['oak',-9.81,10.75,4.4,2.24],
+ ['oak',-2.48,11.86,3.16,1.79],['oak',-12.94,16.73,2.75,1.31],
+ ['oak',-22.43,1.25,3.16,1.5],['juniper',-3.43,-11.55,3.77,.87],
+ ['oak',-16.09,-8.21,3.63,1.55],['oak',20.39,6.11,3.4,1.74],
+ ['juniper',24.51,17.42,3.88,.78],['oak',18.55,-6.79,3.91,1.56],
+
+]
+
+// X, Z, bearing, height, length. Avoid the stair landings and gate.
+export const hillHedges=[
+ [6.23,17.18,1.08,.78,2.05],[6.19,14.75,1.64,.9,2.12],
+ [10.08,17.18,1.46,1.2,2.86],[9.92,14.46,1.62,.99,2.24],
+ [5.8,12.32,1.23,.74,2.15],[11.88,15.24,.35,1.04,2.52],
+ [-22.35,34.41,.12,.98,4.97],[-17.76,34.89,.07,1.36,5.45],
+ [-12.59,35.45,.26,.94,4.74],[-9.36,35.16,-.2,.61,2.28],
+ [-29.14,37.22,-.33,.59,7.1],[-35.,38.22,-.17,.76,4.18],
+ [10.21,31.23,.24,.62,3.21],[15.01,32.44,.14,.86,5.09],
+ [19.27,33.3,.17,.7,3.88],[-30.5,65,-.27,.48,5.34],
+ [-34.62,66.2,-.36,.68,4.15],[24.18,57.82,.16,.95,4.45]
+]
 export const scenes=[
+ {id:'golden-field',name:'金穗原野',en:'Golden Fields',silent:true,startupTrees:true,
+  refs:['tree.oak','tree.juniper','tree.apple','plant.hedgerow','nature.painted-ground','nature.painted-trail',
+   'plant.golden-ears','plant.meadow-wash','plant.aster','plant.sorrel','plant.tuft','plant.rosette','nature.coast','sky.cumulus','sky.stratus','sky.fractus',
+   'house.hilltown','house.farm','house.belfry','house.gate','house.chapel','house.barn'],
+  note:'从麦田出发，沿着海边的土径走进红瓦山城。自由漫游或切换到沿途漫步。'},
  {id:'giants',name:'巨木森径',en:'Cathedral Pines',silent:true,
   refs:['tree.redwood','tree.sun-pine','tree.mist-fir','nature.fern-rock','plant.wind-grass','plant.sorrel','tree.spruce','tree.blue-spruce','tree.fir','plant.tuft','plant.fern','plant.rosette','nature.boulder'],
   note:'在高耸的松杉之间沿径漫步。拖动环顾，滚轮或 W / S 前后移动。'},

@@ -39,6 +39,19 @@ export const shadowGLSL=`
  float shadowAt(vec3 p){
   if(shadowScale==0.)return 0.;
   vec3 q=(sunView*vec4(p,1.)).xyz*.5+.5;
+  // A field spanning hundreds of metres projects centimetres per texel.
+  // Interpolate depth comparisons rather than depths across a silhouette.
+  if(shadowScale<.01){
+   vec2 grid=vec2(textureSize(crownMap,0));
+   vec2 f=fract(q.xy*grid-.5);
+   vec3 wx=vec3(1.-f.x,1.,f.x),wy=vec3(1.-f.y,1.,f.y);
+   float filtered=0.;
+   for(int y=0;y<3;y++)for(int x=0;x<3;x++){
+    vec2 tap=(vec2(x-1,y-1)-f)/(grid*shadowScale);
+    filtered+=wx[x]*wy[y]*smoothstep(.032,.37,lightDepth(q,tap));
+   }
+   return filtered*.25;
+  }
   vec2 d=vec2(.12,.045);
   vec4 z=vec4(lightDepth(q,d),lightDepth(q,-d),lightDepth(q,vec2(-d.y,d.x)),lightDepth(q,vec2(d.y,-d.x)));
   return dot(smoothstep(vec4(.015),vec4(.4),z),vec4(.2))+.2*smoothstep(.015,.4,lightDepth(q,vec2(0.)));
@@ -62,6 +75,8 @@ export function setSunDirection(direction=null){
  manual=direction!==null
  light.beam.value.copy(direction||solarDirection).normalize()
 }
+let north=0
+export function setNorth(angle=0){north=angle}
 export function setHour(hours){
  const theta=(hours-6)*Math.PI/12, altitude=Math.sin(theta),east=-Math.cos(theta)
  const day=T.MathUtils.smoothstep(altitude,-.36,.19)
@@ -69,6 +84,7 @@ export function setHour(hours){
  light.sky.value.set(day,gold,1-T.MathUtils.smoothstep(altitude,-.45,.04))
  const moon=1-T.MathUtils.smoothstep(altitude,-.45,-.12)
  solarDirection.set(east*(1-2*moon),.19+.78*Math.abs(altitude),(.28-.53*moon)*(1.-.85*Math.abs(altitude))).normalize()
+ if(north)solarDirection.applyAxisAngle(T.Object3D.DEFAULT_UP,north)
  if(!manual)light.beam.value.copy(solarDirection)
 }
 setHour(9)

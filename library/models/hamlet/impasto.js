@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {light} from '../../../src/lighting/light.js'
 import {housePaint,CHALK,CLAY,ROCK,OAK,IRON,GLASS,SLATE} from '../../../src/materials/house-paint.js'
 import {roller,V,tint,triad} from './mason.js'
 // An atlas of broad broken bristle and palette knife impressions. These
@@ -34,7 +35,7 @@ function bristles(){
  return map
 }
 
-export function impasto(parent,coat,buildings=[parent]){
+export function impasto(parent,coat,buildings=[parent],walkable=false){
  const transform=new T.Matrix4(),basis=new T.Matrix3(),normal=new T.Matrix3(),temp=V()
  let r=roller(65537197)
  const pick=a=>a[Math.floor(r(0,a.length))]
@@ -145,6 +146,56 @@ export function impasto(parent,coat,buildings=[parent]){
  geo.setAttribute('paint',new T.InstancedBufferAttribute(new Uint8Array(inks),4,true))
  geo.instanceCount=ao.length
  const marks=new T.Mesh(geo,housePaint(bristles(),coat.uniforms.paintAtlas.value))
+ if(walkable)return byStreet(parent,geo,marks.material)
  marks.name='干笔与刮刀';marks.frustumCulled=false;parent.add(marks)
  return marks
+}
+
+// A street-level eye sees only a small part of the town. Keep the same
+// strokes as the specimen, grouped spatially and sorted by painted area.
+// Subpixel scuffs disappear into the underlying gouache of each wall.
+function byStreet(parent,source,material){
+ material.defines.WALKABLE_WALLS=1
+ const tiles=new Map(),batches=[]
+ const {origin,U,V}=source.attributes
+ const p=new T.Vector3(),area=new Float32Array(source.instanceCount)
+ for(let i=0;i<source.instanceCount;i++){
+  p.fromBufferAttribute(origin,i)
+  const key=Math.floor(p.x/12)*32+Math.floor(p.z/12)
+  if(!tiles.has(key))tiles.set(key,[])
+  tiles.get(key).push(i)
+  area[i]=p.fromBufferAttribute(U,i).length()*p.fromBufferAttribute(V,i).length()
+ }
+ for(const ids of tiles.values()){
+  ids.sort((a,b)=>area[b]-area[a])
+  const g=new T.InstancedBufferGeometry()
+  g.index=source.index
+  for(const [name,a] of Object.entries(source.attributes)){
+   if(!a.isInstancedBufferAttribute){g.setAttribute(name,a);continue}
+   const k=a.itemSize,values=new a.array.constructor(ids.length*k)
+   for(let j=0;j<ids.length;j++)for(let c=0;c<k;c++)values[j*k+c]=a.array[ids[j]*k+c]
+   g.setAttribute(name,new T.InstancedBufferAttribute(values,k,a.normalized))
+  }
+  g.instanceCount=ids.length
+  g.boundingSphere=new T.Sphere()
+  new T.Box3().setFromBufferAttribute(g.attributes.origin).expandByScalar(1.6).getBoundingSphere(g.boundingSphere)
+  const mesh=new T.Mesh(g,material)
+  mesh.name='干笔与刮刀'
+  parent.add(mesh)
+  batches.push({g,sizes:Float32Array.from(ids,i=>area[i])})
+ }
+ return eye=>{
+  const focal=light.canvasHeight.value*.5*eye.projectionMatrix.elements[5]
+  for(const {g,sizes} of batches){
+   const d=Math.max(0,g.boundingSphere.distanceToPoint(eye.position))
+   const limit=(d*1.39/focal)**2
+   let a=0,b=sizes.length
+   while(a<b){
+    const i=(a+b)>>1
+    if(sizes[i]>=limit)a=i+1
+    else b=i
+   }
+   g.instanceCount=a
+  }
+ }
 }

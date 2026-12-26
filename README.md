@@ -21,6 +21,7 @@
 
 | 场景 | 亮点 | 在线直达 |
 | --- | --- | --- |
+| **金穗原野** (`golden-field`) | 穿过长穗麦田和草沟，走向海湾与红瓦山城。默认自由视角，保留自动漫步 | [场景源码](src/scenes/golden-field/index.js) · [实拍](library/thumbs/golden-field.webp) |
 | **巨木森径** (`giants`) | 第一人称红杉林道漫步、空气透视、生境地被与蕨苔岩 | [进入场景](https://duzi55.github.io/mygames/scenes/giants.html) · [实拍图集](docs/giants/portrait.jpg) |
 | **长风海岸** (`coast`) | 沿海岸走近浪线，观察远海、涌浪、白沫与退水后的湿沙 | [场景源码](src/scenes/coast/index.js) |
 | **四季山门** (`shrine`) | 春花/夏荫/秋枫/冬雪实时平滑换季、唐破风山门与夜间暖灯 | [进入场景](https://duzi55.github.io/mygames/scenes/shrine.html) |
@@ -40,7 +41,7 @@
 - **实时动态光照系统**：所有场景与 3D 素材接入同一套太阳方向、昼夜天空色、实时深度阴影图以及最多 5 组局部点/线光源（灯笼、帐篷、篝火），可随时拖动太阳验证五向受光与投影。
 - **64 件素材**包含树木、花草与草地刷、白狼、手绘地表与土径、山石与水体、露营道具、流云与动态云层、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及 3 首场景纯音乐。
 - **61 件三维素材**各有近、中、远三张[分级缩略图](library/levels/README.md)。打开单件预览，可以在同一机位和光照下切换三档，旋转、俯视、拖动太阳、调参、换种子和导出 JSON 配方。
-- **网页按需加载**图库、共享 3D 运行时、8 个独立场景（`js/scenes/*.js`）、8 个三维分类（`js/assets/*.js`）以及每件素材的中景和远景（`js/levels/*.js`）。构建期间校验模块依赖。详见[架构说明](ARCHITECTURE.md)。
+- **网页按需加载**图库、共享 3D 运行时、9 个独立场景（`js/scenes/*.js`）、8 个三维分类（`js/assets/*.js`）以及每件素材的中景和远景（`js/levels/*.js`）。构建期间校验模块依赖。详见[架构说明](ARCHITECTURE.md)。
 
 ## 快速开始
 
@@ -52,6 +53,7 @@ npm ci
 npm run build         # 校验索引并构建模块化站点至 dist/
 npm run preview       # 启动本地预览服务 (http://127.0.0.1:4173/)
 npm test              # 运行 Playwright 浏览器回归测试
+npm run test:golden   # 从素材库打开金穗原野，检查自由视角、触摸、沿路漫步和光照
 npm run test:levels   # 检查全部三维素材的形状、光照和绘制量
 ```
 
@@ -144,6 +146,16 @@ renderer.render(scene, camera)
 ```
 
 局部光源（灯笼、帐篷、篝火）接入见 [LIGHTING.md](LIGHTING.md#局部光源)。
+
+### 金穗原野
+
+网页入口为 `#scene/golden-field` 或 `scenes/golden-field.html`。运行 `npm run build:offline -- golden-field` 可额外得到含场景切换的离线页。场景默认 09:00，自由视角起步，无配乐。
+
+- 用 WASD 移动，拖动鼠标环顾，按住 Shift 加速。Q 下降，E 上升，Home 回到本次接管的位置。手机以左手摇杆移动、右手拖动画面环顾，用上下箭头升降。
+- F 在自由视角和小径漫步间切换，H 隐藏或恢复界面。沿径漫步可以用进度条定位，从任意位置再次进入自由视角。
+- 沿路下降，越过断续的灌木田界便到农舍，继续沿石阶走进城门。面向山城时从农舍前左转，穿过田埂，沿草沟下坡可到海湾。
+
+[种植器](src/environment/wheat-field.js) 复用素材库 `plant.golden-ears` 的穗形、叶面和颜料，`plant.golden-awns` 仍作为另一种长草独立保留。[田块](src/scenes/golden-field/country.js) 决定地表底色、局部倒伏和留草地带。麦秆沿世界风场摆动，设置无风可静看。近处能分辨单穗和折叶，中远处的[麦丛](src/environment/grain-stands.js)由弯曲、有厚度的交叉笔触组成，从侧面和上方都能看到高低。草沟、树根和路边各自留出草本生长带。靠近树丛时按[树木与灌丛的分级约定](library/levels/README.md) 加载细节。
 
 ### 手绘地表与土径
 

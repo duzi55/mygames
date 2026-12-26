@@ -35,7 +35,7 @@ export function treeShadows(renderer){
  const branches=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
  const center=new T.Vector3(),previous=new T.Vector3()
  const sun=light.beam.value
- function attach(root,span){
+ function attach(root,span,frame={}){
   view.clear()
   previous.set(0,0,0)
   light.crownMap.value=null
@@ -57,7 +57,9 @@ export function treeShadows(renderer){
    view.add(proxy)
   })
   if(!view.children.length)return
-  center.set(0,Math.min(3.5,span*.25),0)
+  center.set(...(frame.center??[0,Math.min(3.5,span*.25),0]))
+  const width=frame.resolution??size
+  if(target.width!==width)target.setSize(width,width)
   camera.left=camera.bottom=-span/2
   camera.right=camera.top=span/2
   // The original 80 m depth covers small dioramas. Wide groups may

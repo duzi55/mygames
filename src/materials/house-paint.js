@@ -86,7 +86,12 @@ export function housePaint(stamp,tex=gouache()){
    #endif
    void main(){
     #ifdef IMPASTO
-     vec3 point=origin+U*position.x+V*position.y;
+     vec3 bristles=U*position.x+V*position.y;
+     #ifdef WALKABLE_WALLS
+      float range=distance((modelMatrix*vec4(origin,1.)).xyz,cameraPosition);
+      bristles*=smoothstep(.72,10.5,range);
+     #endif
+     vec3 point=origin+bristles;
      p=(modelMatrix*vec4(point,1.)).xyz;
      coord=anchorUV+position.xy*.028;
      sampleUV=(uv+vec2(mod(tile,4.),floor(tile/4.)))*.25;

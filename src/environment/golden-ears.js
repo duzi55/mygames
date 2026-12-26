@@ -8,7 +8,7 @@ const smooth=T.MathUtils.smoothstep
 
 // Resolve the dry-brush marks in planting space. World-space wind and sunlight
 // are shared with the rest of the gallery and stay independent of the camera.
-function meadowPaint(earHeight){
+export function meadowPaint(earHeight,field=false){
  resetSeed(278)
  const ink=texture(1024,(c,n)=>{
   c.fillStyle='#808080';c.fillRect(0,0,n,n)
@@ -28,7 +28,7 @@ function meadowPaint(earHeight){
  })
  ink.wrapS=ink.wrapT=T.RepeatWrapping
  const material=new T.ShaderMaterial({
-  side:T.DoubleSide,
+  side:T.DoubleSide,defines:field?{WHEAT_FIELD:1}:{},
   uniforms:{...light,seconds:clock,windPower:wind,gustPoint:gust,ink:{value:ink},height:{value:earHeight}},
   vertexShader:`
   ${breeze}
@@ -52,13 +52,32 @@ function meadowPaint(earHeight){
   uniform sampler2D ink;
   varying vec4 mark;
   varying vec3 world,rest,axis;
+  #ifdef WHEAT_FIELD
+   varying float maturity;
+   uniform float reach;
+   uniform sampler2D slopeInk;
+   uniform vec4 soilBounds;
+  #endif
   void main(){
    vec3 p=rest;
    float s=p.y-.57*p.z;
    vec2 uv=vec2(p.x+.286*s+.006*sin(27.*p.x+11.*s)+.0022*sin(56.*p.x-19.*s),s);
    // Blend ground-plan strokes over the sloping part of the top.
-   float crest=smoothstep(.103,.21,p.y)*smoothstep(.115,.217,s);
+   #ifdef WHEAT_FIELD
+    float crest=smoothstep(.102,.217,p.y);
+   #else
+    float crest=smoothstep(.103,.21,p.y)*smoothstep(.115,.217,s);
+   #endif
    vec2 over=vec2(p.x-.114*p.z+.006*sin(p.x*29.-p.z*13.),-.53*p.z);
+   #if defined(WHEAT_FIELD) && !defined(SHOOTS)
+    // The wash between the grain heads is painted in plan. Projecting
+    // a stem UV over the top would stretch it into broad angular bands.
+    vec2 flow=mat2(.42,-.91,.91,.42)*p.xz;
+    flow.x+=.016*sin(13.*flow.y+flow.x*7.)+.01*sin(p.z*29.);
+    uv=flow*vec2(.92,.71);
+    over=mat2(.89,.453,-.453,.89)*flow;
+    crest=.55;
+   #endif
    float fleck1=texture2D(ink,uv*vec2(1.72,1.18)).r-.5;
    float fleck2=texture2D(ink,uv*vec2(3.35,2.7)+.3).r-.5;
    fleck1=mix(fleck1,texture2D(ink,over*vec2(1.88,1.43)).r-.5,.82*crest);
@@ -74,11 +93,27 @@ function meadowPaint(earHeight){
    float chop=dab(uv*vec2(276.,220.)+fleck1);
    float depth=.66*p.y+.068*mark.x+.035*(swath-.5)+.019*(dab1-.5)+.042*stain;
    depth+=mark.w*.021+.011*(marks-.5);
-   float top=smoothstep(.034,.18,depth);
+   #ifdef WHEAT_FIELD
+    float cover=dab(p.xz*vec2(4.,5.)+swath*.26);
+    float group=dab(p.xz*vec2(1.49,2.91)+stain*.19);
+    float occlude=1.-smoothstep(.09,.215,p.y+.036*(marks-.5)+.031*stain);
+    depth+=.027*(cover-.5)-.051*group*occlude;
+    float top=smoothstep(.054,.191,depth);
+   #else
+    float top=smoothstep(.034,.18,depth);
+   #endif
    vec3 n=normalize(axis);
    float diffuse=abs(dot(n,beam));
-   float sun=(1.-shadowAt(world))*(.48*diffuse+.52*clamp(beam.y+.27,0.,1.));
-   float lightness=top*(.7+.3*sun);
+   #ifdef WHEAT_FIELD
+    float range=distance(cameraPosition,world)/reach;
+    float far=smoothstep(7.,19.,range);
+    vec3 receiver=world+vec3(0.,far*.71,0.);
+    float sun=(1.-shadowAt(receiver))*(.24*diffuse+.76*clamp(beam.y+.31,0.,1.));
+    float lightness=top*(.73+.27*sun);
+   #else
+    float sun=(1.-shadowAt(world))*(.48*diffuse+.52*clamp(beam.y+.27,0.,1.));
+    float lightness=top*(.7+.3*sun);
+   #endif
    float dry=smoothstep(.24,.59,marks*.34+chop*.18+abs(stain)*.9);
    lightness+=.059*dry*(.48+top)*(marks-.5);
    vec3 dark=mix(vec3(.136,.079,.058),vec3(.367,.203,.092),smoothstep(-.025,.118,depth));
@@ -93,28 +128,121 @@ function meadowPaint(earHeight){
    float glint=lift+mark.y*(.32+.68*top)*(.37+.63*sun);
    pigment+=vec3(1.,.865,.561)*glint;
    pigment=mix(pigment,vec3(1.,.859,.49),mark.z*sun*(.099+.329*top));
-   gl_FragColor=vec4(wash(pigment,.29+.71*sun,1.)*(.79+.31*sun),1.);
+   #ifdef WHEAT_FIELD
+    float pool=smoothstep(.124,.209,p.y+.019*stain);
+    float inkLight=clamp(cover*.8+.2*swath,0.,1.);
+    float thin=dab((over+.013*stain)*vec2(108.,51.))-.5;
+    float swish=texture2D(ink,over*vec2(3.8,3.2)).r-.5;
+    float sepia=clamp(.32+.61*cover+.141*swath,0.,1.);
+    vec3 distant=mix(vec3(.725,.455,.186),vec3(.977,.752,.369),sepia);
+    distant+=vec3(1.,.884,.549)*(.18*thin+.39*swish+.22*stain+.067*(marks-.5));
+    distant+=.151*(texture2D(ink,over*vec2(9.2,6.77)).r-.5);
+
+    pigment+=vec3(.115,.119,.079)*(cover-.45)*top;
+    // Use the same irregular fields and slope strokes as the earth below
+    // so the final ranks of grain fall into the painted landforms.
+    vec3 plot=texture2D(slopeInk,(world.xz-soilBounds.xy)*soilBounds.zw).rgb;
+    float parcel=dab(world.xz*vec2(.037,.099));
+    float relief=.16*(parcel-.5)+.135*(swath-.5);
+    vec3 ground=mix(distant,plot,.64)+vec3(1.,.84,.51)*relief;
+    distant=mix(distant,ground,smoothstep(8.,21.,range));
+    pigment=mix(pigment,distant,.977*far);
+    pigment=mix(pigment,pigment*vec3(.93,.947,.97)+vec3(.062,.056,.042),.83);
+    pigment+=vec3(.095,.085,.045)*smoothstep(.135,.313,stain+.11*thin)*(.4+.6*top);
+    pigment+=vec3(.176,.159,.094)*mark.z*(.5+.5*sun)*smoothstep(.29,.62,depth+.45*lightBreak);
+    pigment*=1.-.089*(1.-top);
+    pigment+=vec3(.119,.117,.085)*smoothstep(.58,.86,inkLight)*mark.z*sun;
+    vec3 crowd=mix(vec3(.785,.455,.179),vec3(.996,.817,.416),inkLight);
+    pigment=mix(pigment,crowd,smoothstep(.066,.185,p.y)*.206*(1.-far));
+    pigment+=vec3(.078,.071,.019)*smoothstep(.34,.68,inkLight)*pool;
+    // Keep selected grains light and blend the rest back into the
+    // standing crop. Individual bristles stay visible at the margins.
+    pigment+=vec3(.044,.036,.008)*top*sun*(1.-far);
+    pigment=mix(pigment,crowd,.128*top*(1.-far)*(1.-mark.z)*pool);
+    pigment=mix(pigment,vec3(.663,.423,.158),.05+.032*top);
+    pigment=mix(pigment,distant,clamp(.34*(1.-maturity),0.,1.));
+    gl_FragColor=vec4(wash(pigment,.29+.71*sun,1.)*(.82+.171*sun),1.);
+   #else
+    gl_FragColor=vec4(wash(pigment,.29+.71*sun,1.)*(.79+.31*sun),1.);
+   #endif
   }`
  })
  return material
 }
 
-function batch(material,scaleY){
+export function earBatch(material,scaleY=1){
  const p=[],weights=[],idx=[]
  function point(v,t,tone=0,honey=0,relief=0){
   p.push(v[0],v[1]*scaleY,v[2]);weights.push(t,tone,honey,relief)
   return p.length/3-1
  }
+ function triangle(a,b,c){idx.push(a,b,c)}
  function quad(a,b,c,d){idx.push(a,b,c,c,b,d)}
- function finish(shadow=false){
+ function geometry(){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(p,3))
   g.setAttribute('paint',new T.Float32BufferAttribute(weights,4))
   g.setIndex(idx)
   g.computeVertexNormals()
-  const m=new T.Mesh(g,material);m.userData.solidOccluder=shadow;scene.add(m)
+  return g
  }
- return {point,quad,finish}
+ function finish(shadow=false){
+  const m=new T.Mesh(geometry(),material);m.userData.solidOccluder=shadow;scene.add(m)
+ }
+ return {point,triangle,quad,finish,geometry}
+}
+
+// The field instances these same forms, with fewer curve subdivisions.
+export function earForms(plants,field=false){
+ function ribbon(at,width,angle,n,tone,honey=0){
+  const ax=cos(angle),az=sin(angle)
+  for(let i=0;i<=n;i++){
+   const t=i/n,w=width(t),[x,y,z,h]=at(t)
+   const k=plants.point([x-w*ax,y,z-w*az],h,tone,honey)
+   plants.point([x+w*ax,y,z+w*az],h,tone,honey)
+   if(i)plants.quad(k-2,k-1,k,k+1)
+  }
+ }
+ // A short spindle with alternating ochre and cream facets and a few fine awns.
+ function ear(x,z,h,lean,bow,tint,a){
+  const y=0,l=field?r(.016,.024):r(.019,.028),b=Math.max(.015,h-l),scale=l/.018
+  const stalk=t=>[x+lean*t*t,y+b*t,z+bow*t*t,t]
+  for(const angle of [a,a+1.57])ribbon(stalk,t=>.00066*(1-.34*t),angle,field?5:10,tint*.53)
+  const [X,Y,Z]=stalk(1),dx=lean*2*l/h,dz=bow*2*l/h
+  function spine(t){return [X+dx*t-.0019*t*t,Y+l*t,Z+dz*t,1.]}
+  for(const angle of [a,a+1.57])ribbon(spine,t=>.0017*scale*sin(Math.PI*t)**.54,angle,field?4:6,tint,.48)
+  for(let j=0;j<6;j++){
+   const theta=a+j*3.007,offset=j*.118
+   const reach=(.00395-.00022*j)*scale
+   const at=t=>{
+    const p=spine(offset+t*.32)
+    p[0]+=reach*cos(theta)*t;p[2]+=reach*sin(theta)*t
+    return p
+   }
+   ribbon(at,t=>.00143*scale*sin(t*Math.PI)**.72,theta,field?3:4,tint+((j%2)?.048:-.048),.26+.52*(j%2))
+   if(j>=3)ribbon(t=>at(.79+1.62*t),t=>.00032*(1-t),theta,field?1:2,tint,.63)
+  }
+ }
+ // Each colony has a common pitch and a distinct light-catching shoulder.
+ // Draw the broken fans inside it with darker undersides and pale outer tips.
+ function fan(x,z,h,dx,dz,w,angle,shade,flash){
+  const y=0,ax=cos(angle),az=sin(angle)
+  const twist=r(-.61,.61),crook=r(-.006,.006)
+  const steps=field?3:5
+  for(let i=0;i<=steps;i++){
+   const t=i/steps,k=t*(.52+.48*t)
+   const cx=x+dx*k+crook*sin(t*5),cz=z+dz*k
+   const width=w*(1-.96*t**3.2)*(field&&i===0?.47:1)
+   const side=angle+twist*t
+   const edge=shade+.6*smooth(t,.61,1)-.35
+   const a=plants.point([cx-width*cos(side),y+h*t,cz-width*sin(side)],t,flash*t,0,edge)
+   plants.point([cx+.24*width*az,y+h*t+.0007,cz+.24*width*ax],t,flash*t,0,edge+.11)
+   plants.point([cx+width*cos(side),y+h*t,cz+width*sin(side)],t,flash*t,0,edge-.07)
+   if(i){plants.quad(a-3,a-2,a,a+1);plants.quad(a-2,a-1,a+1,a+2)}
+  }
+ }
+
+ return {ribbon,ear,fan}
 }
 
 // One low continuous canopy for the shared shadow pass, with a second batch
@@ -123,7 +251,7 @@ export function goldenEarPatch({seed,sowing,earHeight}){
  const material=meadowPaint(earHeight)
  resetSeed(seed)
  const phase=r(0,TAU),scaleY=earHeight/.21
- const core=batch(material,scaleY),plants=batch(material,scaleY)
+ const core=earBatch(material,scaleY),plants=earBatch(material,scaleY)
  const radius=a=>1+.072*sin(5*a+phase)+.048*cos(8*a-phase)
  function location(a,t){
   const d=radius(a)*t
@@ -143,53 +271,7 @@ export function goldenEarPatch({seed,sowing,earHeight}){
   }
  }
  core.finish(true)
- function ribbon(at,width,angle,n,tone,honey=0){
-  const ax=cos(angle),az=sin(angle)
-  for(let i=0;i<=n;i++){
-   const t=i/n,w=width(t),[x,y,z,h]=at(t)
-   const k=plants.point([x-w*ax,y,z-w*az],h,tone,honey)
-   plants.point([x+w*ax,y,z+w*az],h,tone,honey)
-   if(i)plants.quad(k-2,k-1,k,k+1)
-  }
- }
- // A short spindle with alternating ochre and cream facets and a few fine awns.
- function ear(x,z,h,lean,bow,tint,a){
-  const y=0,l=r(.019,.028),b=Math.max(.015,h-l),scale=l/.018
-  const stalk=t=>[x+lean*t*t,y+b*t,z+bow*t*t,t]
-  for(const angle of [a,a+1.57])ribbon(stalk,t=>.00066*(1-.34*t),angle,10,tint*.53)
-  const [X,Y,Z]=stalk(1),dx=lean*2*l/h,dz=bow*2*l/h
-  function spine(t){return [X+dx*t-.0019*t*t,Y+l*t,Z+dz*t,1.]}
-  for(const angle of [a,a+1.57])ribbon(spine,t=>.0017*scale*sin(Math.PI*t)**.54,angle,6,tint,.48)
-  for(let j=0;j<6;j++){
-   const theta=a+j*3.007,offset=j*.118
-   const reach=(.00395-.00022*j)*scale
-   const at=t=>{
-    const p=spine(offset+t*.32)
-    p[0]+=reach*cos(theta)*t;p[2]+=reach*sin(theta)*t
-    return p
-   }
-   ribbon(at,t=>.00143*scale*sin(t*Math.PI)**.72,theta,4,tint+((j%2)?.048:-.048),.26+.52*(j%2))
-   if(j>=3)ribbon(t=>at(.79+1.62*t),t=>.00032*(1-t),theta,2,tint,.63)
-  }
- }
- // Each colony has a common pitch and a distinct light-catching shoulder.
- // Draw the broken fans inside it with darker undersides and pale outer tips.
- function fan(x,z,h,dx,dz,w,angle,shade,flash){
-  const y=0,ax=cos(angle),az=sin(angle)
-  const twist=r(-.61,.61),crook=r(-.006,.006)
-  for(let i=0;i<=5;i++){
-   const t=i/5,k=t*(.52+.48*t)
-   const cx=x+dx*k+crook*sin(t*5),cz=z+dz*k
-   const width=w*(1-.96*t**3.2)
-   const side=angle+twist*t
-   const edge=shade+.6*smooth(t,.61,1)-.35
-   const a=plants.point([cx-width*cos(side),y+h*t,cz-width*sin(side)],t,flash*t,0,edge)
-   plants.point([cx+.24*width*az,y+h*t+.0007,cz+.24*width*ax],t,flash*t,0,edge+.11)
-   plants.point([cx+width*cos(side),y+h*t,cz+width*sin(side)],t,flash*t,0,edge-.07)
-   if(i){plants.quad(a-3,a-2,a,a+1);plants.quad(a-2,a-1,a+1,a+2)}
-  }
- }
-
+ const {ribbon,ear,fan}=earForms(plants)
  const plots=[]
  for(let i=0;i<320*sowing;i++){
   const t=Math.sqrt(r()),[x,z]=location(r(0,TAU),t)

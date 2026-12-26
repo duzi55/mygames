@@ -1,7 +1,7 @@
 import {sunHandle} from './solar.js'
 import {clock} from '../environment/wind.js'
 import * as T from 'three'
-import {light,setHour} from './light.js'
+import {light,setHour,setNorth} from './light.js'
 import {scene,sin,cos,TAU} from '../materials/batches.js'
 const $=id=>document.getElementById(id)
 
@@ -61,6 +61,7 @@ export function sundial(request){
  paint()
  return {
   attach(view,floorY){
+   setNorth(view.north)
    active=view.daylight!==false;light.enabledForest.value=active?1:0
    $('day').hidden=!active
    $('clockLabel').hidden=!active

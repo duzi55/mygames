@@ -1,4 +1,4 @@
-import {tint,rubble,roller} from './mason.js'
+import {tint,rubble,roller,V} from './mason.js'
 import {ROCK} from '../../../src/materials/house-paint.js'
 import {elevations,ascent} from './terraces.js'
 
@@ -59,6 +59,35 @@ function flight(m,k,width,r){
   }
  })
 }
+// Continue the same stair stone through the arch. Follow both turns
+// with one centre line and bed each corner in the actual triangular soil.
+function upperLane(m,{heightAt,lots},r){
+ const first=ascent[10],bend=ascent[11],last=ascent[12]
+ const tower=lots.find(q=>q.kind==='belfry')
+ const foot=[tower.x+tower.s*(tower.b+.56),tower.z+tower.c*(tower.b+.56)]
+ const centre=z=>{
+  const [a,b]=z>bend[1]?[first,bend]:z>last[1]?[bend,last]:[last,foot]
+  return a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1])
+ }
+ const top=(x,z,h)=>V(x,heightAt(x,z)+h,z)
+ let back=first[1]+.14
+ while(back>foot[1]-.26){
+  const front=back-r(.278,.4)
+  const a=centre(front),b=centre(back)
+  const w=.94+.69*Math.min(1,Math.max(0,(7.9-front)/1.64))
+  let u=-w+r(-.11,.087)
+  while(u<w-.09){
+   const v=Math.min(w,u+r(.376,.741))
+   const h=r(.029,.059),ink=tint(rubble[Math.floor(r(0,rubble.length))],r(1.03,1.24))
+   const course=[top(b+u,back,h),top(b+v,back,h),top(a+v,front,h),top(a+u,front,h)]
+   m.face(course,ink,ROCK)
+   m.strip(course,course.map(p=>V(p.x,p.y-.135,p.z)),tint(ink,.746),ROCK)
+   u=v+r(.009,.019)
+  }
+  back=front-.012
+ }
+}
+
 export function streets(m,ground,seed){
  const r=roller(seed+3101)
  for(const [i,e,h,door] of [[18,.087,1.88],[21,.096,2.679,true],[22,.066,3.64],[24,.044,2.71],
@@ -66,4 +95,5 @@ export function streets(m,ground,seed){
   terrace(m,ground.lots[i],e,h,r,door)
  }
  for(const i of [7,8,9])flight(m,i,1.692,r)
+ if(ground.heightAt)upperLane(m,ground,r)
 }

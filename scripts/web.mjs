@@ -124,7 +124,11 @@ export async function buildWeb(){
 
  // Check actual bundled dependencies for every scene, including indirect imports.
  const sceneOwners={
-  'src/environment/coast.js':['coast'],
+  'src/environment/coast.js':['coast','golden-field'],
+  'src/environment/grain-stands.js':['golden-field'],'src/materials/grain-stand.js':['golden-field'],
+  'src/environment/wheat-field.js':['golden-field'],'src/environment/vegetation.js':['hedgerow','golden-field'],
+  'src/environment/painted-trail.js':['golden-field'],'src/environment/cloud-bank.js':['golden-field'],
+  'library/models/hamlet/settlement.js':['golden-field'],
   'src/scenes/giants/index.js':['giants'],'presets/风格化的树/highland.js':['giants'],
   'src/scenes/forest/grove.js':['forest'],'src/camera/roam.js':['forest'],'library/models/wolf.js':['forest'],
   'library/models/camp.js':['camp'],'library/models/canvas.js':['camp'],'src/environment/water.js':['camp','meadow'],

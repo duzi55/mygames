@@ -6,7 +6,7 @@ import {plans} from '../../src/scenes/registry.js'
 import {scene,resetSeed} from '../../src/materials/batches.js'
 import {localLights} from '../../src/lighting/local-lights.js'
 import {treeShadows,paperShadow} from '../../src/lighting/shadows.js'
-import {loadCaptureLight,light} from '../../src/lighting/light.js'
+import {loadCaptureLight,light,setNorth,setHour} from '../../src/lighting/light.js'
 import {wind} from '../../src/environment/wind.js'
 import {frameOverview,measureScene} from '../../src/camera/framing.js'
 import {clearScene} from '../../src/core/resources.js'
@@ -21,6 +21,7 @@ function initialCamera(plan){
  const options=plan.view||{}
  if(options.immersive){
   const eye=new PerspectiveCamera(44,1,.055,options.far??65)
+  if(plan.startCamera){plan.startCamera(eye);return {eye,pivot:null}}
   const z=options.startZ??8.87,x=plan.trail?.(z)??0
   eye.position.set(x,plan.floorY(x,z)+1.59/(plan.metresPerUnit||1),z)
   eye.setViewOffset(1,1,0,-.15,1,1)
@@ -42,19 +43,20 @@ function scenePlayer(data,canvas){
  const lamps=localLights(),shadows=treeShadows(renderer),optics=miniature(renderer)
  const plan=plans[id],options=plan.view||{}
  resetSeed()
+ setNorth(options.north);setHour(9)
  const built=plan.build(season)
  if(options.pair)scene.add(paperShadow(8))
  light.enabledForest.value=options.daylight===false?0:1
  const {eye,pivot}=view?{eye:takeCamera(view),pivot:view.pivot}:initialCamera(plan)
  wind.value=view?.wind??.3
- lamps.attach(scene);shadows.attach(scene,built.shadowSpan??options.shadowSpan??16)
+ lamps.attach(scene);shadows.attach(scene,built.shadowSpan??options.shadowSpan??16,options.shadowFrame)
  return {
   capture:()=>groveSceneCapture({
    renderer,camera:eye,pivot,lamps,shadows,flow:built.flow,animate:built.animate,
    elapsed:view?.elapsed??0,paused:view?.paused??false,lightEnabled:options.daylight!==false,
-   draw(eye){if(close)optics.portrait(scene,eye);else optics.render(scene,eye,depth)}
+   draw(eye){if(close)optics.portrait(scene,eye);else optics.render(scene,eye,depth,built.sky)}
   }),
-  dispose(){lamps.attach(null);shadows.dispose();clearScene(scene);renderer.dispose()}
+  dispose(){lamps.attach(null);shadows.dispose();clearScene(scene);if(built.sky)clearScene(built.sky.scene);renderer.dispose()}
  }
 }
 

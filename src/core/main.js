@@ -70,7 +70,7 @@ seasons.onchange=e=>{
  seasonPaint?.apply(e.target.value,!matchMedia('(prefers-reduced-motion: reduce)').matches)
  request()
 }
-let animateScene,flow,mode='camp',atGate=false,portrait=false
+let animateScene,farSky,flow,mode='camp',atGate=false,portrait=false
 const closeCamera=new T.PerspectiveCamera(42,1,.1,80)
 let view={}
 const heading=()=>atGate?-.295:0
@@ -95,6 +95,7 @@ export function loadScene(value,plan=plans[value]){
  frameGate(atGate)
  describeScene(canvas,view,sceneById[mode],hint())
  clearScene(scene)
+ if(farSky)clearScene(farSky.scene)
  animateScene=flow=seasonPaint=null
  resetSeed()
  if(view.woodland&&!identify){
@@ -104,6 +105,7 @@ export function loadScene(value,plan=plans[value]){
  if(plan.pathCamera)walk=plan.pathCamera(request,camera)
  const built=plan.build(seasons.querySelector(':checked').value,request)
  const {brush}=built
+ farSky=built.sky
  animateScene=built.animate
  seasonPaint=built.seasonPaint
  flow=built.flow
@@ -111,7 +113,7 @@ export function loadScene(value,plan=plans[value]){
  cloud.attach(atGate||view.immersive?null:value,brush)
  if(view.pair)scene.add(paperShadow(8))
  lamps.attach(scene)
- shadows.attach(scene,built.shadowSpan??view.shadowSpan??16)
+ shadows.attach(scene,built.shadowSpan??view.shadowSpan??16,view.shadowFrame)
  day.attach(view,plan.floorY)
  animal.attach?.(!!view.woodland)
  orbit.tilt=orbit.targetTilt=home=view.homeTilt??.475
@@ -122,6 +124,10 @@ export function loadScene(value,plan=plans[value]){
   walk.open(true)
  }
  setSpin(false);resize()
+ if(view.startFree){
+  shown=walk.update(0)
+  setFlight(true)
+ }
 }
 const orbit={offset:new T.Vector2(),goalOffset:new T.Vector2(),
  yaw:0,tilt:.475,zoom:1,targetYaw:0,targetTilt:.475,targetZoom:1}
@@ -138,7 +144,8 @@ function resize(){
  const h=atGate?max(18.1,16.45/a):view.woodland?max(21.8,28.7/a):view.pair?max(8.48,10.25/a):max(12.35,15.65/a,innerHeight<530?13:0)
  camera.left=-a*h/2;camera.right=a*h/2
  camera.top=h/2;camera.bottom=-h/2
- renderer.setPixelRatio(min(devicePixelRatio,2,Math.sqrt(3700000/(innerHeight*innerWidth))))
+ const dpr=touch?(view.touchDpr??2):2
+ renderer.setPixelRatio(min(devicePixelRatio,dpr,Math.sqrt(3700000/(innerHeight*innerWidth))))
  renderer.setSize(innerWidth,innerHeight,false)
  light.canvasHeight.value=canvas.height
  request()
@@ -166,7 +173,7 @@ function render(now){
   const interacting=!view.immersive&&(moving||day.dragging)
   if(interacting&&delta>.067)slowFrames++
   for(const m of surfaces)m.geometry=(interacting&&slowFrames>=3&&m.userData.draft)||m.userData.full
-  optics.render(scene,eye,0)
+  optics.render(scene,eye,0,farSky)
   if(!paused||changingSeason)request()
   return
  }
@@ -180,8 +187,9 @@ function render(now){
   shown=eye
   if(view.immersive)day.sync(eye.rotation.y)
   animateScene?.(elapsed,eye)
+  if(view.localLights)lamps.update()
   shadows.update()
-  optics.render(scene,eye,0)
+  optics.render(scene,eye,0,farSky)
   if(!paused)request()
   return
  }
@@ -368,7 +376,7 @@ bindRecorder($('captureScene'),()=>{
  const playing=!audio.paused,muted=audio.muted
  const adapter=groveSceneCapture({
   renderer,camera:eye,pivot,flow,animate:animateScene,lamps,shadows,
-  draw(cam){if(close)optics.portrait(scene,cam);else optics.render(scene,cam,depth)},
+  draw(cam){if(close)optics.portrait(scene,cam);else optics.render(scene,cam,depth,farSky)},
   elapsed,paused,lightEnabled:view.daylight!==false,
   restore(){
    audio.muted=muted;capturing=false

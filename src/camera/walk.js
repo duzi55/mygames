@@ -19,6 +19,7 @@ export function routeCamera(request,overview,trail,floorY,metresPerUnit=1,profil
   return z
  }
  function eye(z){
+  if(profile.eyeY)return profile.eyeY(z)
   const y=q=>floorY(trail(q),q)
   return (y(z-.32)+2*y(z)+y(z+.32))*.25+(immersive?1.59/metresPerUnit:1.35)
  }

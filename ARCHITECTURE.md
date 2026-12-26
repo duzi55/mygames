@@ -55,6 +55,7 @@ node scripts/check-coast.mjs
 npm run build:offline -- giants shrine coast
 node scripts/check-giants.mjs --offline
 node scripts/check-coast.mjs --offline
+npm run test:golden
 ```
 
 更新缩略图可运行 `node scripts/thumbs.mjs tree.redwood giants`，随后重新构建。默认构建校验目录、素材来源、场景引用和打包依赖，测试核对网页与离线注册、分类模块失败恢复、预览、光照、季节和配乐。分包节省传输量，帧时间与显存另按 [性能计划](PERFORMANCE.md) 测量。
@@ -64,3 +65,12 @@ GitHub Pages 发布 `dist/`。日常工作使用短期任务分支，验证、�
 ## 录制组件
 
 登记到场景注册表的场景与素材库预览共用[本机录制组件](docs/recorder.md)。新场景沿用现有入口即可。独立生成器可用 [bindRecorder](src/ui/record-button.js) 绑定按钮，用 [sceneCapture](src/camera/capture.js) 提供相机和光照适配器。[轨迹](src/camera/take.js)与[编码](src/core/record.js)独立于具体模型。
+
+
+## 田野和山城
+
+[金穗原野](src/scenes/golden-field/index.js) 把路径、生态、天际和村镇组装在一套米制坐标中。路面、麦田根部、树木和相机共用地形三角形上的插值高度。山城的砌体、台阶、占地和通道来自 [hamlet](library/models/hamlet)，通过种植点回调接入[分级植被](src/environment/vegetation.js)。地形按 [田界和草沟](src/scenes/golden-field/country.js) 留出未耕地，地平线网格接续可行走区的边界顶点。
+
+[大田种植](src/environment/wheat-field.js)由场景传入地形、路线、播种遮罩、倒伏程度与田外取高函数。近景按 4 米网格加载素材库的穗形和叶面，中景由疏穗、折叶与[多向麦丛](src/environment/grain-stands.js)交叠。后者的弯曲面使用[透明笔触](src/materials/grain-stand.js)，田界用稀疏穗，内部用连片笔触。每层都在世界坐标播种，距离只影响显示范围和层间过渡。镜头转动与操作停止均不改变笔触方向、风相和种子。地表保留底色，地表之外的扩展网格按实际三角形取高。
+
+大面积静态网格完成绘制和播种后可以使用 [visibleIndices](src/core/visible-indices.js)。只用于顶点已在世界坐标的索引网格，先更新建筑细节，再按整个三角形的包围盒裁剪。光源仍读取完整的投影几何。独立天空相机共享主相机投影偏移，天空先绘制，清除深度后再绘近处几何。录制及文件播放也要保留这两步。

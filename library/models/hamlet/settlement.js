@@ -106,16 +106,16 @@ function single(parent,type,paint,seed,roofHeight,cutout){
  impasto(parent,paint)
 }
 
-export function buildHouses(parent,type,{seed=568,roofHeight=1,cutout=false}={}){
+export function buildHouses(parent,type,{seed=568,roofHeight=1,cutout=false,landscape}={}){
  const paint=housePaint()
  if(type!=='hilltown'){
   single(parent,type,paint,seed,roofHeight,cutout)
   return houseDetail(parent)
  }
- const ground=terraces(houses)
+ const ground=landscape??terraces(houses)
  // A transparent plate still needs the slope to hide underground masonry.
  const base=cutout?new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false}):paint
- hillside(parent,base,seed,ground,cutout)
+ hillside(parent,base,seed,ground,cutout,!!landscape)
  const blocks=new Map(),parts=[]
  for(const [i,[kind,x,z,yaw,scale,p={}]] of houses.entries()){
   const block=z>25?'农庄':z>10?'下街':x<-15?'西坡':x>12?'礼堂':'主堡'
@@ -151,7 +151,9 @@ export function buildHouses(parent,type,{seed=568,roofHeight=1,cutout=false}={})
  masonWall.finish()
  rampart.userData.art={strength:.13,scale:1.65,width:52,depth:39}
  blocks.set('围墙',[rampart]);parts.push(rampart)
- impasto(parent,paint,parts)
+ const daubs=impasto(parent,paint,parts,!!landscape)
  for(const [name,set] of blocks)district(parent,set,paint,name)
- return houseDetail(parent)
+ const detail=houseDetail(parent,landscape?3.5:1)
+ if(!landscape)return detail
+ return (t,eye)=>{detail(t,eye);daubs?.(eye)}
 }

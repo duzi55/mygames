@@ -21,13 +21,14 @@ function field(x,z,site,lane){
  return blend(ground,0x615437,contact*.82)
 }
 
-export function hillside(parent,paint,seed,terrain,depthOnly=false){
+export function hillside(parent,paint,seed,terrain,depthOnly=false,planted=false){
  const {sample,lots}=terrain
  const m=mason(parent,paint,seed+271,'坡地'),marks=daubs(parent)
  const {r,pick,face}=m
  const step=.419,N=200
  const node=(x,z)=>{
   const site=sample(x,z),lane=laneDistance(x,z)
+  if(terrain.heightAt)site.y=terrain.heightAt(x,z)
   return {p:V(x,site.y,z),ink:field(x,z,site,lane),lane,...site}
  }
  const grid=Array.from({length:N+1},(_,j)=>Array.from({length:N+1},(_,i)=>node((i-N/2)*step,(j-N/2)*step+8)))
@@ -36,7 +37,7 @@ export function hillside(parent,paint,seed,terrain,depthOnly=false){
   if(limit>.91+r(-.016,.015))return
   face([a.p,b.p,c.p],0,SOIL,{ink:[a.ink,b.ink,c.ink]})
  }
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+ if(!planted)for(let j=0;j<N;j++)for(let i=0;i<N;i++){
   const a=grid[j][i],b=grid[j][i+1],c=grid[j+1][i+1],d=grid[j+1][i]
   triangle(a,b,c);triangle(c,d,a)
  }
@@ -57,6 +58,7 @@ export function hillside(parent,paint,seed,terrain,depthOnly=false){
  for(let i=0;i<17900;i++){
   const x=r(-38,39),z=r(-28,46),s=patch(x,z)
   if(s.limit>1.16||s.edge<-.45)continue
+  if(planted&&(s.limit>.79||s.lane<1.72))continue
   const rim=s.limit>.845
   if(!rim&&r()<.34&&s.edge>1.5)continue
   const groups=rim?6:2
@@ -68,6 +70,7 @@ export function hillside(parent,paint,seed,terrain,depthOnly=false){
    const col=blend(tint(g.ink,r(.688,1.23)),0xfffaed,fade*.92)
    const U=V(cos(a)*w,0,sin(a)*w),B=V(-sin(a)*d,0,cos(a)*d)
    U.y=g.dx*U.x+g.dz*U.z;B.y=g.dx*B.x+g.dz*B.z
+   if(planted&&(g.lane<1.62||Math.abs(g.dx)+Math.abs(g.dz)>.72))continue
    marks.dab(V(tx,g.y+r(.01,.048),tz),U,B,V(-g.dx,1,-g.dz).normalize(),col,floor(r(0,16)))
   }
  }
@@ -104,6 +107,9 @@ export function hillside(parent,paint,seed,terrain,depthOnly=false){
   }
  }
  function thicket(x,z,radius,height,count){
+  // An explorable landscape supplies its own rooted vegetation at these
+  // sites. Never bury the detailed plants in the specimen’s solid masses.
+  if(terrain.plantThicket)return terrain.plantThicket(x,z,radius,height,count)
   for(let j=0;j<count;j++){
    const a=r(0,TAU),d=j?Math.sqrt(r())*radius:0
    const X=x+cos(a)*d,Z=z+sin(a)*d*.675,p=patch(X,Z)
@@ -143,6 +149,7 @@ export function hillside(parent,paint,seed,terrain,depthOnly=false){
   const color=pick([0x958443,0x7c7339,0xb18f3f,0xa99058,0xb09855,0x5a5c32])
   for(let j=0;j<r(4,14);j++){
    const a=x+r(-.515,.58),b=z+r(-.26,.26),p=patch(a,b)
+   if(planted&&p.lane<1.4)continue
    const span=r(.096,.294)*max(1,1.65-p.edge)
    const axis=r(-1.04,1.04),u=V(cos(axis),0,sin(axis)).multiplyScalar(span*.407)
    const v=V(r(-.67,.295),1,r(-.56,.351)).multiplyScalar(span)
@@ -151,5 +158,7 @@ export function hillside(parent,paint,seed,terrain,depthOnly=false){
  }
  const terrainMesh=m.finish()
  Object.assign(terrainMesh.userData,{floorCount,noMarks:true})
- marks.finish().userData.groundStrokes=true
+ const strokes=marks.finish()
+ strokes.userData.groundStrokes=true
+ if(planted)strokes.material.defines.DISTANT_MEADOW=1
 }

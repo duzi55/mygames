@@ -7,7 +7,7 @@ export function freeCamera(request){
  const keys=new Set(),stick=new T.Vector2(),motion=new T.Vector3()
  const pad=document.getElementById('flightPad'),lifts=document.querySelectorAll('[data-lift]')
  const clamp=T.MathUtils.clamp
- let active=false,terrain,immersive=false,bounds,speed,held=null,drag=null,changed=false
+ let profile,active=false,terrain,immersive=false,bounds,speed,held=null,drag=null,changed=false
  const controls=['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','ShiftLeft','ShiftRight']
  function reset(){
   eye.copy(home)
@@ -16,6 +16,7 @@ export function freeCamera(request){
  }
  function enter(from,view,floorY){
   active=true
+  profile=view.flight
   immersive=!!view.immersive
   terrain=immersive?floorY:null
   if(from.isPerspectiveCamera)home.copy(from)
@@ -81,9 +82,17 @@ export function freeCamera(request){
    // Retain height above the sloping path while strafing off the rail.
    const p=eye.position,h=p.y-terrain(p.x,p.z)
    motion.applyAxisAngle(T.Object3D.DEFAULT_UP,eye.rotation.y)
-   p.x=clamp(p.x+motion.x*d,bounds[0],bounds[1])
-   p.z=clamp(p.z+motion.z*d,bounds[2],bounds[3])
-   p.y=terrain(p.x,p.z)+clamp(h+y*d,.085,16)
+   const nextX=clamp(p.x+motion.x*d,bounds[0],bounds[1])
+   const nextZ=clamp(p.z+motion.z*d,bounds[2],bounds[3])
+   // Slide along the masonry. Substeps keep a fast strafe clear of corners.
+   const steps=Math.max(1,Math.ceil(Math.hypot(nextX-p.x,nextZ-p.z)/.27))
+   const dx=(nextX-p.x)/steps,dz=(nextZ-p.z)/steps
+   for(let i=0;i<steps;i++){
+    if(!profile?.blocked?.(p.x+dx,p.z,p.y))p.x+=dx
+    if(!profile?.blocked?.(p.x,p.z+dz,p.y))p.z+=dz
+   }
+   const height=terrain(p.x,p.z)+clamp(h+y*d,profile?.minHeight??.085,profile?.maxHeight??16)
+   if(height>=p.y||!profile?.blocked?.(p.x,p.z,height))p.y=height
   }else{
    eye.position.addScaledVector(motion.applyQuaternion(eye.quaternion),d)
    eye.position.y+=y*d
@@ -103,7 +112,8 @@ export function freeCamera(request){
   if(moving)request()
   changed=false
   const v=home.view
-  if(v?.enabled)eye.setViewOffset(innerWidth,innerHeight,innerWidth*v.offsetX/v.fullWidth,innerHeight*v.offsetY/v.fullHeight,innerWidth,innerHeight)
+  if(profile?.frame)profile.frame(eye,innerWidth/innerHeight,eye.position)
+  else if(v?.enabled)eye.setViewOffset(innerWidth,innerHeight,innerWidth*v.offsetX/v.fullWidth,innerHeight*v.offsetY/v.fullHeight,innerWidth,innerHeight)
   eye.aspect=innerWidth/innerHeight
   eye.updateProjectionMatrix();eye.updateMatrixWorld()
   return {eye,moving}

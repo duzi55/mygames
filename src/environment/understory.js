@@ -107,13 +107,86 @@ function impressions(terrain){
  },terrain?{willReadFrequently:true}:undefined)
 }
 
-export function understory(grass,relight=false){
+// Stream only the occupied cells of a walking field. The CPU test uses
+// the exact range of the vertex fade. Bounds for the frustum also include
+// the bent tips. Each batch has a constant size and a stable planting order.
+function streamPatches(patches,shapes,mat,range,cell){
+ const layout=[['anchor','roots',3],['dims','dims',4],['facing','orients',4],['shade','shadows',3],['light','lights',3]]
+ const stride=layout.reduce((n,entry)=>n+entry[2],0)
+ const sets=[[],[]]
+ for(const patch of patches.values()){
+  const count=patch.roots.length/3
+  const roots=new T.Box3().setFromArray(patch.roots)
+  const box=roots.clone().expandByScalar(patch.broad?.92:.63)
+  const data=new Float32Array(stride*count)
+  let start=0
+  for(const [,name,n] of layout){
+   const a=patch[name]
+   for(let i=0;i<count;i++)for(let k=0;k<n;k++)data[i*stride+start+k]=a[i*n+k]
+   start+=n
+  }
+  sets[Number(patch.broad)].push({roots,box,data})
+ }
+ const batches=[]
+ for(const [i,cells] of sets.entries()){
+  if(!cells.length)continue
+  // The rooted cells intersecting a 2r square cannot exceed this count.
+  // Budget for the densest such cells, including an extra row at each edge.
+  const limit=(Math.ceil(2*range/cell)+2)**2
+  const capacity=cells.map(c=>c.data.length).sort((a,b)=>b-a).slice(0,limit).reduce((n,k)=>n+k,0)
+  const buffer=new T.InstancedInterleavedBuffer(new Float32Array(capacity),stride).setUsage(T.DynamicDrawUsage)
+  const shape=shapes[i],g=new T.InstancedBufferGeometry()
+  g.index=shape.index;g.setAttribute('position',shape.attributes.position);g.setAttribute('uv',shape.attributes.uv)
+  let start=0
+  for(const [key,,size] of layout){
+   g.setAttribute(key,new T.InterleavedBufferAttribute(buffer,size,start))
+   start+=size
+  }
+  const mesh=new T.Mesh(g,mat)
+  mesh.name='林下草丛与蕨叶'
+  mesh.layers.enable(1)
+  mesh.frustumCulled=false
+  mesh.visible=false
+  scene.add(mesh)
+  batches.push({mesh,cells,buffer})
+ }
+ const frustum=new T.Frustum(),projection=new T.Matrix4(),previous=new T.Matrix4()
+ return eye=>{
+  projection.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse)
+  if(projection.equals(previous))return
+  previous.copy(projection)
+  frustum.setFromProjectionMatrix(projection)
+  for(const {mesh,cells,buffer} of batches){
+   let changed=false
+   for(const c of cells){
+    const hit=c.roots.distanceToPoint(eye.position)<range&&frustum.intersectsBox(c.box)
+    if(hit!==c.hit)changed=true
+    c.hit=hit
+   }
+   if(!changed)continue
+   let used=0
+   for(const {hit,data} of cells)if(hit){
+    buffer.array.set(data,used)
+    used+=data.length
+   }
+   mesh.geometry.instanceCount=used/stride
+   mesh.visible=used>0
+   if(!used)continue
+   buffer.clearUpdateRanges()
+   buffer.addUpdateRange(0,used)
+   buffer.needsUpdate=true
+  }
+ }
+}
+
+export function understory(grass,relight=false,stream=false){
+ const cell=stream?2.25:4.5
  const patches=new Map()
  function plant(p,az,w,h,span,bow,roll,tile,base,tip){
   // Cull patches outside the walk camera instead of submitting the whole
   // forest. Keep more width subdivisions for the wide, cupped leaves.
   const broad=tile>=8
-  const key=(floor(p.x/4.5)*32+floor(p.z/4.5))*2+Number(broad)
+  const key=(floor(p.x/cell)*65536+floor(p.z/cell))*2+Number(broad)
   if(!patches.has(key))patches.set(key,{broad,roots:[],dims:[],orients:[],shadows:[],lights:[]})
   const {roots,dims,orients,shadows,lights}=patches.get(key)
   roots.push(...p)
@@ -121,11 +194,11 @@ export function understory(grass,relight=false){
   orients.push(cos(az),sin(az),roll,tile)
   shadows.push(...base);lights.push(...tip)
  }
- function turf(p,t,h){
+ function turf(p,t,h,tint=grass){
   const a=r(0,TAU),size=h*r(.86,1.11)
   const drift=.78*sin(p.z*1.74+p.x*1.33)+.39*cos(2.18*p.x-p.z)
   const cover=drift<-.24
-  const light=grass(t+r(.005,.108)),dark=grass(t-r(.15,.26))
+  const light=tint(t+r(.005,.108)),dark=tint(t-r(.15,.26))
   for(let i=0;i<3;i++){
    const b=a+i*2.093+r(-.45,.45),k=r(.65,1.17)*(cover?.74:1)
    plant(p,b,size*r(1.26,1.97),size*k,size*r(.48,1.24),size*r(.12,.41),r(-.29,.29),
@@ -166,7 +239,7 @@ export function understory(grass,relight=false){
   // World-space, arched strips with cupped side edges. They keep their
   // orientation while walking around them. The same wind moves all sections.
   const mat=new T.ShaderMaterial({
-   side:T.DoubleSide,...brushEdges,defines:{...(relight?{LIT_UNDERSTORY:1}:{}),...(terrainScale?{ON_TERRAIN:1}:{}),...(terrain?.paint?{ROOT_PAINT:1}:{})},
+   side:T.DoubleSide,...brushEdges,defines:{...(terrain?.paged?{TRAIL_COLUMNS:1}:{}),...(relight?{LIT_UNDERSTORY:1}:{}),...(terrainScale?{ON_TERRAIN:1}:{}),...(terrain?.paint?{ROOT_PAINT:1}:{})},
    uniforms:{...light,air,...(terrain?.paint?{underpaint:terrain.paint,region:terrain.region}:{}),terrainScale:{value:terrainScale},range:{value:range},brushSamples:{value:0},brush:{value:atlas},seconds:clock,windPower:wind,gustPoint:gust},
    vertexShader:`
     ${breeze}
@@ -218,6 +291,7 @@ export function understory(grass,relight=false){
     #ifdef ROOT_PAINT
      varying vec2 soilUV;
      uniform sampler2D underpaint;
+     ${terrain?.lookup??''}
     #endif
     varying vec2 tex;
     varying vec3 base,glow;
@@ -231,7 +305,7 @@ export function understory(grass,relight=false){
      vec3 color=mix(base,glow,lightness)*(.79+.41*v);
      #ifdef ROOT_PAINT
       // Carry the colour of the contact stroke a short way up each tuft.
-      vec3 ink=sRGBTransferEOTF(texture2D(underpaint,soilUV)).rgb;
+      vec3 ink=sRGBTransferEOTF(vec4(trailSample(underpaint,soilUV),1.)).rgb;
       color=mix(ink,color,.34+.66*rise);
      #endif
      #ifdef LIT_UNDERSTORY
@@ -247,6 +321,7 @@ export function understory(grass,relight=false){
     }`
   })
   const shapes=[new T.PlaneGeometry(1,1,1,4),new T.PlaneGeometry(1,1,2,5)]
+  if(stream&&range)return streamPatches(patches,shapes,mat,range,cell)
   for(const {broad,roots,dims,orients,shadows,lights} of patches.values()){
    const shape=shapes[Number(broad)],g=new T.InstancedBufferGeometry()
    g.index=shape.index;g.setAttribute('position',shape.attributes.position)

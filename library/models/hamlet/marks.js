@@ -30,7 +30,13 @@ export function daubs(parent){
     varying vec2 coord;
     void main(){
      n=normalize((vec4(normalMatrix*axis,0.)*viewMatrix).xyz);
-     vec3 p=anchor+position.x*along+position.y*across;
+     vec3 stroke=position.x*along+position.y*across;
+     #ifdef DISTANT_MEADOW
+      // At walking distance the planted ground owns these silhouettes.
+      vec3 root=(modelMatrix*vec4(anchor,1.)).xyz;
+      stroke*=smoothstep(10.,28.,distance(cameraPosition,root));
+     #endif
+     vec3 p=anchor+stroke;
      world=(modelMatrix*vec4(p,1.)).xyz;
      gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
      float tile=floor(pigment.a*255.+.5);

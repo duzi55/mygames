@@ -34,7 +34,7 @@ export function describeScene(canvas,view,{name,en,id},hint){
  $('focusHint').textContent=hint
  $('name').textContent=document.title=name
  $('sub').textContent=en.toUpperCase()
- const action=view.immersive?'。拖动环顾，滚轮或 W / S 沿径移动。':
+ const action=view.startFree?'。拖动环顾，用 WASD 或摇杆移动，Q、E 升降，按 F 切换自由视角和沿径漫步。':view.immersive?'。拖动环顾，滚轮或 W / S 沿径移动。':
   (view.gate?'。':'。拖云送风，松手停驻，按 C 召回云。')+'拖动画面旋转，滚轮缩放，按 Home 键复位。'
  canvas.setAttribute('aria-label',name+action)
  $('mode').value=id

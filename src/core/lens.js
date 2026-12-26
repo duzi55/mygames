@@ -79,7 +79,20 @@ export function miniature(renderer){
    renderer.setRenderTarget(null)
    renderer.render(stage,camera)
   },
-  render(world,eye,power){
+  render(world,eye,power,sky){
+   // A kilometre-scale sky gets its own depth range. Leave the field and
+   // its near clipping plane untouched, including when recording a take.
+   if(sky){
+    const before=renderer.autoClear
+    try{
+     renderer.autoClear=true
+     renderer.render(sky.scene,sky.camera)
+     renderer.autoClear=false
+     renderer.clearDepth()
+     renderer.render(world,eye)
+    }finally{renderer.autoClear=before}
+    return
+   }
    if(power===0){renderer.render(world,eye);return}
    renderer.getDrawingBufferSize(size)
    if(!rt){
