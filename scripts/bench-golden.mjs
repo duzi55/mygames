@@ -4,11 +4,15 @@ import {build} from 'esbuild'
 import {chromium} from 'playwright'
 import {readFileSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {levelPlugin} from './prepare-levels.mjs'
+import {impostorPlugin} from './prepare-impostors.mjs'
 import {options} from './options.mjs'
 import {renderSceneHTML} from './scene-template.mjs'
 
 const source=readFileSync('src/core/main.js','utf8')
-const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src/core',contents:source+`
+const only=['tree.oak','tree.apple','tree.juniper']
+const plugins=[await levelPlugin({only}),await impostorPlugin({only:[...only,'plant.hedgerow']})]
+const bundle=await build({...options,plugins,stdin:{resolveDir:process.cwd()+'/src/core',contents:source+`
  paused=true
  renderer.info.autoReset=false
  const pixel=new Uint8Array(4)
@@ -26,7 +30,7 @@ const bundle=await build({...options,stdin:{resolveDir:process.cwd()+'/src/core'
   $('distance').dispatchEvent(new Event('input'))
   const eye=walk.update(0)
   // Finish loading nearby trees and the brief overlap between tiers.
-  for(let i=0;i<28;i++){
+  for(let i=0;i<68;i++){
    animateScene(0,eye)
    if(i%6===0)await new Promise(r=>setTimeout(r,12))
   }

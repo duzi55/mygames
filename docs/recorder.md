@@ -2,7 +2,7 @@
 
 ## 使用
 
-打开林间集首页、素材库或收藏页，点顶部绿色的「通用录制器」。也可以直接打开 `#recorder`。按分类或名称选取场景、三维素材，或点击「导入 HTML」选择兼容的预览文件。可直接把文件拖进选择窗口。可在 `#recorder/` 后加场景或素材编号直达取景器，例如 `#recorder/shrine`。固定机位对照页的「录制」会打开同一场景的三维播放器，视频不含对照用的滑块和标签。选择器沿用当前素材分类，会把最近使用的项目排在前面。离线总包 `dist-offline/index.html` 包含相同入口。
+打开林间集首页、素材库或收藏页，点顶部绿色的「通用录制器」。也可以直接打开 `#recorder`。按分类或名称选取场景、三维素材，或点击「导入 HTML」选择兼容的预览文件。可直接把文件拖进选择窗口。可在 `#recorder/` 后加场景或素材编号直达取景器，例如 `#recorder/shrine`。选择器沿用当前素材分类，会把最近使用的项目排在前面。离线总包 `dist-offline/index.html` 包含相同入口。
 
 用桌面 Chrome 或 Edge 打开场景 HTML，在右下角点「录制」。素材详情里的入口在旋转与复位旁。从场景或素材详情进入时，面板会保留刚才的机位。可选「往返」填 30° 和 60°。时长 14 秒表示去、回各 7 秒。「持续旋转」可改圈数、每圈秒数或速度，负圈数反转。单向和往返的速度是平均角速度。
 
@@ -81,6 +81,6 @@ const unbind = bindRecorder(document.querySelector('#record'), () => {
 
 先运行 `node scripts/check-recorder.mjs` 核对角度、昼夜和恢复。运行 `node scripts/check-recorder-browser.mjs` 使用独立的测试画布验证按钮、预览、停止、取消、有声与静音下载、编码回退以及网络请求范围。生成 camp 离线页后运行 `node scripts/check-recorder-offline.mjs`，核对断网下的相机、文件往返及取消。
 
-运行 `npm run build` 和 `npm run build:offline -- camp` 后，执行 `node scripts/check-gallery-recorder.mjs`。它从网页和离线总包的导航进入，检查分类搜索、拖放、导出再导入、最近使用的素材参数、退出和移动端布局，并从对照页进入三维场景实录。
+运行 `npm run build` 和 `npm run build:offline -- camp` 后，执行 `node scripts/check-gallery-recorder.mjs`。它从网页和离线总包的导航进入，检查分类搜索、拖放、导出再导入、最近使用的素材参数、退出和移动端布局。
 
 运行 `node scripts/check-record-controls.mjs` 验证交互、实录、脚本录制及解码后的画面变化。运行 `node scripts/check-season-recorder.mjs` 通过网页版和离线总包核对四季山门、运镜导出、进入场景实录和退出恢复。

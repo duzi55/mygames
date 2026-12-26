@@ -131,7 +131,13 @@ export const hillOrchard=[
  ['oak',-22.43,1.25,3.16,1.5],['juniper',-3.43,-11.55,3.77,.87],
  ['oak',-16.09,-8.21,3.63,1.55],['oak',20.39,6.11,3.4,1.74],
  ['juniper',24.51,17.42,3.88,.78],['oak',18.55,-6.79,3.91,1.56],
-
+ // Mixed coppice on the outer scarp. Leave a glade around the barn.
+ ['oak',-11.21,14.48,4.16,2.09],['apple',-8.07,13.82,3.14,1.72],
+ ['juniper',-7.49,13.49,3.35,.86],['oak',-9.54,16.12,3.55,1.85],
+ ['oak',-5.41,15.49,2.41,1.31],['oak',-14.52,15.92,3.39,1.82],
+ ['juniper',-16.16,16.38,2.74,.69],['oak',-17.08,17.86,2.39,1.27],
+ ['apple',-12.06,18.41,2.69,1.31],['oak',-6.91,16.86,2.44,1.35],
+ ['oak',-22.62,18.66,2.18,1.02],['juniper',-23.71,18.33,1.73,.54],
 ]
 
 // X, Z, bearing, height, length. Avoid the stair landings and gate.
@@ -144,73 +150,21 @@ export const hillHedges=[
  [-29.14,37.22,-.33,.59,7.1],[-35.,38.22,-.17,.76,4.18],
  [10.21,31.23,.24,.62,3.21],[15.01,32.44,.14,.86,5.09],
  [19.27,33.3,.17,.7,3.88],[-30.5,65,-.27,.48,5.34],
- [-34.62,66.2,-.36,.68,4.15],[24.18,57.82,.16,.95,4.45]
+ [-34.62,66.2,-.36,.68,4.15],[24.18,57.82,.16,.95,4.45],
+ [-10.19,13.77,-.35,1.88,5.88],[-5.47,13.38,.29,1.62,4.67],
+ [-15.49,16.16,-.17,1.83,4.9],[-18.56,17.94,-.41,1.5,4.52],
+ [-12.86,17.17,.51,1.72,4.98],[-7.66,17.53,-.1,1.89,5.99],
+ [-10.63,18.83,-.32,1.71,5.63],[-12.37,19.82,-.18,1.21,4.96],
+ [-17.34,18.78,-.16,1.16,3.78],[-8.41,19.31,-.6,1.09,3.32],
+ [-5.1,18.2,-1.13,.96,2.42],[-19.69,23.46,.42,.78,3.79],
+ [-15.14,21.99,-.26,.58,3.14],[-7.42,25.57,-.31,.76,3.43],
+ [-22.53,20.73,-.69,1.22,4.86],[-24.97,20.79,.17,.67,3.15]
 ]
-
-// Identical tree recipes at three depths. The test camera looks down -Z.
-export const groveStart=36
-export function grovePlan(){
- const rows=[]
- function tree(species,x,d,yaw=0,scale=1){
-  rows.push({id:'tree.'+species,x,z:groveStart-d,yaw,scale})
- }
- function hedge(x,d,yaw,bushHeight,hedgeLength,seed){
-  rows.push({id:'plant.hedgerow',x,z:groveStart-d,yaw,params:{bushHeight,hedgeLength,seed}})
- }
- function stand(x,d,offset){
-  tree('silver-birch',x,d,-.31,1)
-  tree('pine',x-3.93,d+1.43,.04,1)
-  tree('oak',x+4.54,d+2.95,-1.03,1)
-  hedge(x-.56,d-offset,.13,1.45,5.43,823)
- }
- tree('silver-birch',-5.04,10.12,-.31,1)
- tree('pine',5.64,10.44,.04,1)
- hedge(-3.93,5.22,.13,1.45,5.43,823)
- hedge(4.47,5.91,-.42,1.16,4.65,711)
- hedge(-4.38,8.21,-.55,.77,4.5,718)
- hedge(5.48,8.15,.23,.91,4.86,904)
-
- stand(7.13,28.2,8.95)
- hedge(11.2,23.53,.38,1.48,5.24,109)
- hedge(3.22,24.92,.32,.86,3.52,604)
- hedge(2.97,21.76,.57,.51,2.74,89)
- hedge(-7.46,30.64,-.24,1.34,6.56,486)
- hedge(-12.46,29.87,.17,1.16,5.2,82)
- hedge(-3.61,31.36,-.34,.68,1.48,82)
-
- stand(-11.68,76.65,2.76)
- tree('black-pine',-5.21,80.21,1.83,1.06)
- tree('oak',-2.81,82.15,.58,.68)
- tree('spruce',-20.38,83.27,-.6,1.18)
- tree('oak',-21.01,79.32,.27,1.02)
- tree('spruce',-24.38,79.8,.27,.91)
- tree('black-pine',-27.4,80,.32,.86)
- tree('juniper',1.03,80.91,.27,.9)
- tree('oak',4.42,78,-1.25,.74)
- tree('fir',-4.93,81.53,.2,1.12)
- tree('juniper',-30.9,76.81,2.1,.65)
- hedge(-20.4,75.7,.05,1.96,8,2746)
- hedge(-28.41,75.18,-.27,1.41,6.04,244)
- hedge(-35.75,71.45,-.56,.92,7.67,36)
- hedge(-39.73,69.16,-.54,.78,3.91,91)
- hedge(-8.5,76.51,.054,1.54,5.54,209)
- hedge(-3,75.48,.25,1.54,7.91,142)
- hedge(3.77,74.3,-.18,1.58,6.83,700)
- hedge(8.92,75,-.57,1.1,3.7,898)
- hedge(13.61,74.52,-.17,.87,5.26,608)
- hedge(-30.46,57.38,-.12,.72,7.15,169)
- hedge(-21.3,55.32,.17,1.51,8,758)
- hedge(-14.21,55.24,-.27,.87,6.37,106)
- hedge(-7.53,55.86,-.42,.76,5.31,215)
- hedge(4.93,49.34,.41,1.04,7.78,98)
- hedge(11.11,48.85,.05,.78,5.43,827)
- return rows
-}
 
 export const scenes=[
  {id:'golden-field',name:'金穗原野',en:'Golden Fields',silent:true,startupTrees:true,
   refs:['tree.oak','tree.juniper','tree.apple','plant.hedgerow','nature.painted-ground','nature.painted-trail',
-   'plant.golden-ears','plant.meadow-wash','plant.aster','plant.sorrel','plant.tuft','plant.rosette','nature.coast','sky.cumulus','sky.stratus','sky.fractus',
+   'plant.golden-ears','plant.golden-awns','plant.meadow-wash','plant.aster','plant.sorrel','plant.tuft','plant.rosette','nature.coast','sky.cumulus','sky.stratus','sky.fractus',
    'house.hilltown','house.farm','house.belfry','house.gate','house.chapel','house.barn'],
   note:'从麦田出发，沿着海边的土径走进红瓦山城。自由漫游或切换到沿途漫步。'},
  {id:'giants',name:'巨木森径',en:'Cathedral Pines',silent:true,
@@ -226,9 +180,6 @@ export const scenes=[
   refs:[...new Set(shrinePlan().map(a=>a.id)),'shrine.paving','plant.fern','plant.tuft','plant.lupine','plant.aster'],
   note:'立在石阶前，看春花、夏荫、秋枫和冬雪。'},
  {id:'hedgerow',name:'麦田林缘',en:'Along the Hedgerow',silent:true,startupTrees:true,refs:[...new Set(hedgerowPlan().map(p=>p.id))],
-  note:'从金色田坡出发，穿过灌木篱走到青松与橙叶白桦间。拖动进度条靠近，拖动画面环顾。'},
- {id:'grove',name:'麦坡林缘',en:'Grove Study',silent:true,comparison:true,startupTrees:true,
-  refs:[...new Set(grovePlan().map(p=>p.id))],
-  note:'在同一片麦坡对照近、中、远景。放大坡顶，拖动分隔线比较原件与精简后的树木和灌丛。'}
+  note:'从金色田坡出发，穿过灌木篱走到青松与橙叶白桦间。拖动进度条靠近，拖动画面环顾。'}
 ]
 export const sceneById=Object.fromEntries(scenes.map(s=>[s.id,s]))

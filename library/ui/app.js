@@ -3,11 +3,11 @@ import {bindRecorder} from '../../src/ui/record-button.js'
 import {recorderLibrary} from './recorder-library.js'
 import {visit,viewed,captions} from '../views.js'
 import {loadingScreen} from './loading.js'
-import {assets,byId,categories,fields,recipe} from '../catalog.js'
+import {assets,byId,categories,fields,recipe,hasImpostor} from '../catalog.js'
 import {scenes,sceneById} from '../scenes.js'
 import {icon as I} from './icons.js'
 import {songURL,scenePlayer} from '../music.js'
-import {images,demo,comparisons} from 'virtual:art'
+import {images,demo} from 'virtual:art'
 const $=s=>document.querySelector(s)
 const query=$('#query'),entries=$('#entries'),inspect=$('#inspect'),world=$('#world')
 const canvas=document.createElement('canvas')
@@ -188,18 +188,7 @@ function related(s){
  inspect.showModal()
 }
 function launch(s,summerLink=false,live){
- // Comparison pages have their own fixed canvas. Use the registered 3D
- // player for takes so the live camera can move and keep its starting pose.
- const comparison=s.comparison&&!live
  world.innerHTML=`<div class="worldbar"><button data-cmd="close">${I('left',18)} 返回目录</button><b>${s.name}</b><button id="used">${I('all',17)} 场景素材</button></div><iframe title="${s.name}"></iframe>`
- if(comparison){
-  const button=document.createElement('button')
-  button.id='recordScene'
-  button.title='打开可自由取景的场景录制器'
-  button.innerHTML=I('camera',17)+' 录制'
-  button.onclick=()=>open('#recorder/'+s.id)
-  $('#used').before(button)
- }
  const frame=world.querySelector('iframe')
  const screen=loadingScreen(world,id=>images[id])
  frame.groveLoading=screen
@@ -221,21 +210,10 @@ function launch(s,summerLink=false,live){
   recentTake={kind:'scene',id,version:1,season,settings:{motion:'still'}}
   player.dispose()
  }
- if(comparison){
-  if(demo)frame.srcdoc=comparisons[s.id]
-  else frame.src='./scenes/'+s.id+'.html'
- }else if(demo)frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
+ if(demo)frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
  else frame.src='./scene.html?preset='+encodeURIComponent(s.id)+(summerLink?'&season=summer':'')
  frame.onload=()=>{
   const doc=frame.contentDocument
-  if(comparison&&doc?.getElementById('frame')){
-   screen.finish()
-   frame.contentWindow.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){e.preventDefault();dismiss()}
-   })
-   frame.focus()
-   return
-  }
   if(!doc?.getElementById('mode')){
    screen.fail(()=>route(current,live))
    return
@@ -282,6 +260,7 @@ function details(a){
    <button data-level="near" aria-pressed="true" title="近景 · 原素材">近景</button>
    <button data-level="middle" aria-pressed="false" title="中景缩略">中景</button>
    <button data-level="far" aria-pressed="false" title="远景缩略">远景</button>
+   ${hasImpostor(a)?'<button data-level="impostor" aria-pressed="false" title="多角度远景贴图，随视角和光照变化">贴图</button>':''}
   </div>
   <div class="loading">载入模型中…</div>
  </div>
@@ -313,7 +292,7 @@ function details(a){
  let solar,level='near'
  function showPoster(){
   const poster=box.querySelector('img')
-  poster.src=images[level+'/'+a.id]||images[a.id]||images.placeholder
+  poster.src=images[(level==='impostor'?'far':level)+'/'+a.id]||images[a.id]||images.placeholder
   poster.hidden=false
  }
  inspect.showModal()

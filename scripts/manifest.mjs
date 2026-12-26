@@ -3,6 +3,7 @@ import {writeFileSync,existsSync,readdirSync,readFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 import {execFileSync} from 'node:child_process'
 import {writeFarSet,prepareLevels,loadCatalogue} from './prepare-levels.mjs'
+import {prepareImpostors} from './prepare-impostors.mjs'
 
 export async function writeManifest(){
  const {categories,fields,assets,byId,recipe,scenes,planting}=await loadCatalogue()
@@ -17,6 +18,7 @@ export async function writeManifest(){
  const thumbnails=a=>({near:preview(a),middle:'library/thumbs/middle/'+a.id+'.webp',far:'library/thumbs/far/'+a.id+'.webp'})
  const previous=existsSync('library/manifest.json')?JSON.parse(readFileSync('library/manifest.json','utf8')).assets:[]
  const {revision}=await prepareLevels()
+ const {metadata}=await prepareImpostors()
  const changes=assets.filter(a=>{
   if(a.kind==='audio')return false
   const old=previous.find(b=>b.id===a.id)
@@ -60,6 +62,7 @@ export async function writeManifest(){
   categories,
   parameters:Object.fromEntries(Object.entries(fields).map(([id,[label,min,max,step,unit,choices]])=>[id,{label,min,max,step,unit,choices}])),
   assets:assets.map(a=>({...a,thumbnail:preview(a),...(a.kind==='audio'?{}:{thumbnails:thumbnails(a),thumbnailRevision:revision(a)}),
+   ...(metadata[a.id]?{impostor:metadata[a.id]}:{}),
    usedBy:a.scenes??scenes.filter(s=>s.refs.includes(a.id)).map(s=>s.id)})),
   scenes:scenes.map(s=>({...s,page:'scenes/'+s.id+'.html',thumbnail:preview(s)})),
   planting

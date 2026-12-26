@@ -36,10 +36,13 @@ export function grassMargin(x,z){
 }
 // Give the exposed bank a separate brush load. Reuse the existing
 // earth pigment at two physical scales, including in gaps in the grass.
-export function paintBanks(ground){
+export function paintBanks(ground,pastureSoil){
  const {geometry,material}=ground.mesh
  const p=geometry.attributes.position,area=new Float32Array(p.count)
- for(let i=0;i<p.count;i++)area[i]=grassMargin(p.getX(i),p.getZ(i))
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i)
+  area[i]=max(grassMargin(x,z),pastureSoil(x,z))
+ }
  geometry.setAttribute('bankGrass',new T.BufferAttribute(area,1))
  material.defines.PAINTED_BANKS=1
 }

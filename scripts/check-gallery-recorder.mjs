@@ -146,26 +146,6 @@ async function check(offline){
   await page.locator('nav [href="#scenes"][aria-current]').waitFor()
   console.log('Direct and in-app recorder links return to the right gallery page')
  }
- // Comparison pages retain their fixed canvas. Their recorder button should
- // forward to the registered interactive player, including in the offline file.
- for(const scene of scenes.filter(s=>s.comparison)){
-  await page.click('nav a[href="#scenes"]')
-  await page.click('#entries a.hit[href="#scene/'+scene.id+'"]')
-  const world=page.frameLocator('#world iframe')
-  await world.locator('#frame[data-mode=auto]').waitFor()
-  await page.click('#recordScene')
-  await verify(scene.id)
-  await editor.locator('#rigToggle').waitFor()
-  assert.equal(await editor.locator('#rigToggle').getAttribute('aria-pressed'),'true')
-  await editor.locator('#live').click()
-  await world.locator('#liveTake #start').waitFor({timeout:300000})
-  assert(await world.locator('body.flying.live-take #view').isVisible())
-  assert.equal(await world.locator('#mode').inputValue(),scene.id)
-  assert.equal(await world.locator('#frame').count(),0)
-  await world.locator('#liveTake #cancel').click()
-  await world.locator('#captureScene').waitFor()
-  console.log(offline?'Offline':'Web',scene.name,'comparison → recorder → free live scene passed')
- }
  assert.deepEqual(errors,[])
  assert(requests.every(url=>!offline&&url.startsWith(base)),requests.slice(-4).join(' '))
  await ctx.close()

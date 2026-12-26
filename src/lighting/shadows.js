@@ -51,6 +51,8 @@ export function treeShadows(renderer){
    const defs=obj.material.defines
    const crown=defs?.GRADED_SPRAYS||defs?.LEAF_CLUSTER?sprays:leaves
    const proxy=new T.Mesh(geometry,treePart==='crown'?crown:branches)
+   proxy.userData.standardDepth=proxy.material
+   if(obj.customDepthMaterial)proxy.material=obj.customDepthMaterial
    proxy.matrixAutoUpdate=false;proxy.frustumCulled=false
    proxy.matrix.copy(obj.matrixWorld)
    proxy.userData.source=obj
@@ -78,7 +80,14 @@ export function treeShadows(renderer){
    // A streamed planting has a permanent caster, with an optional finer
    // source. Only a change of geometry, transform or sun dirties the map.
    const base=proxy.userData.source
+   // A single alpha-tested impostor replaces both leaf and trunk casters.
+   // The shadow camera selects its own view, independently of the player.
+   const visible=base.userData.shadowSource!==false
+   if(proxy.visible!==visible){proxy.visible=visible;dirty=true}
+   if(!visible)continue
    const obj=base.userData.shadowSource||base
+   const material=obj.customDepthMaterial||proxy.userData.standardDepth
+   if(proxy.material!==material){proxy.material=material;dirty=true}
    if('shadowSource' in base.userData&&proxy.geometry!==obj.geometry){
     proxy.geometry=obj.geometry;dirty=true
    }

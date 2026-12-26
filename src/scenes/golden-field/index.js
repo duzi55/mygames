@@ -9,6 +9,7 @@ import {recipe} from '../../../library/catalog.js'
 import {wheatField} from '../../environment/wheat-field.js'
 import {meadowWash} from '../../environment/grassland.js'
 import {margins,flattened,grassMargin,paintBanks} from './country.js'
+import {pasture,pastureSoil,pastureTurf} from './pasture.js'
 import {orchard} from './orchard.js'
 import {skyline} from './sky.js'
 import {land,town,sown,trail,route,eyeFloor,blocked,cultivated} from './landscape.js'
@@ -70,17 +71,18 @@ export function build(season,request){
   groundStyle:1,ochre:39,strokeScale:.92,shortGrass:56
  })
  surface=ground.heightAt
- paintBanks(ground)
+ paintBanks(ground,pastureSoil)
  margins(ground.mesh.material.uniforms.slopeInk.value,bounds)
  scene.add(ground.mesh)
  const townRoot=new T.Group()
  scene.add(townRoot)
  const sites=[]
- const landscape={...town,heightAt:surface,plantThicket:(...site)=>sites.push(site)}
+ const landscape={...town,heightAt:surface,rootedCover:true,plantThicket:(...site)=>sites.push(site)}
  const detail=buildHouses(townRoot,'hilltown',{...recipe('house.hilltown').params,landscape})
  const slices=visibleIndices()
  const sky=skyline(ground,slices)
  const trees=orchard(ground,sites,request,sky.outerFloor)
+ const pastureUpdate=pasture(ground)
  const lane=paintedTrail(ground,[route],{
   seed:712,pathStyle:0,trailWidth:.948,leftGrass:74,rightGrass:86
  },{
@@ -95,7 +97,7 @@ export function build(season,request){
  const banks=meadow.sow({
   bounds:[-62,-15,62,137],floorY:surface,
   mask(x,z){
-   const wet=grassMargin(x,z)
+   const wet=Math.max(grassMargin(x,z),pastureTurf(x,z))
    if(!wet||lane.clearance(x,z)<.47||!cultivated(x,z))return 0
    return smooth(wet,.007,.33)*(.82+.17*Math.sin(.83*x+.3*z))
   }
@@ -110,6 +112,7 @@ export function build(season,request){
   air.value=0
   detail(seconds,camera)
   trees(camera)
+  pastureUpdate(camera)
   lane.update(camera)
   banks(camera)
   crop(camera)

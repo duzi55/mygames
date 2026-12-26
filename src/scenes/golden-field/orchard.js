@@ -37,10 +37,19 @@ export function orchard(ground,sites,request,outerFloor){
  // The house study supplies planting beds only. Every visible shrub here
  // uses the gallery's shared roots, tips and full forked stems on approach.
  for(const [i,[x,z,radius,height]] of sites.entries()){
-  const yaw=.46*Math.sin(2*i),length=Math.min(6.85,Math.max(2,1.81*radius))
-  if(![-.45,0,.45].every(f=>cultivated(x+f*length*Math.cos(yaw),z+f*length*Math.sin(yaw),.18)))continue
-  if(rootBeds.some(([px,pz,size])=>Math.hypot(x-px,z-pz)<size*.83))continue
-  hedge(x,z,yaw,Math.min(1.74,height*.84),length,6315+132*i)
+  if(!cultivated(x,z,.18)||rootBeds.some(([px,pz,size])=>Math.hypot(x-px,z-pz)<size*.83))continue
+  const axis=.46*Math.sin(2*i)
+  // Fit a shortened hedge along the wall if a full bed would cross
+  // the stone apron. Keep both the gate and the side lanes passable.
+  for(let length=Math.min(6.85,Math.max(2,1.81*radius));length>=2;length=Math.max(2,length*.71)){
+   const yaw=[axis,axis+1.24,axis-.93].find(a=>[-.45,-.22,.22,.45].every(f=>
+    cultivated(x+f*length*Math.cos(a),z+f*length*Math.sin(a),.27)))
+   if(yaw!==undefined){
+    hedge(x,z,yaw,Math.min(1.74,height*.84),length,6315+132*i)
+    break
+   }
+   if(length===2)break
+  }
  }
  for(const [line,rows] of [
   [crossSlope,[[-8.4,1.53,3.96],[-5.12,1.04,3.23],[-1.83,.64,2.38],[1.28,.76,2.74]]],
@@ -149,7 +158,7 @@ export function orchard(ground,sites,request,outerFloor){
   litSolids()
  }
  const roots=plants.finish(17)
- const plantsByDistance=fieldVegetation(rows,(x,z)=>ground.heightAt(x,z)??outerFloor(x,z),request,canopies)
+ const plantsByDistance=fieldVegetation(rows,(x,z)=>ground.heightAt(x,z)??outerFloor(x,z),request,canopies,{impostors:true})
  scene.add(plantsByDistance.root)
  return eye=>{
   roots(eye)

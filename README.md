@@ -29,7 +29,6 @@
 | **秋日森径** (`forest`) | 32 株多树种批量种植、白狼自主探索与跟随漫步 | [进入场景](https://duzi55.github.io/mygames/scenes/forest.html) |
 | **风格化的树** (`trees`) | 橙叶白桦与青松双树形态、枝层与风动观察 | [进入场景](https://duzi55.github.io/mygames/scenes/trees.html) |
 | **麦田林缘** (`hedgerow`) | 沿小径接近田埂灌丛和树林，观察同一株植被的三档细节 | [进入场景](https://duzi55.github.io/mygames/scenes/hedgerow.html) |
-| **麦坡林缘** (`grove`) | 在同一机位观察三档植被，放大坡顶并拖动分隔线对照原件 | [进入对照](https://duzi55.github.io/mygames/scenes/grove.html) · [同场对照图](docs/grove/compare.webp) |
 | **溪石与草** (`meadow`) | 削面苔岩、河道笔触与动态水流高光 | [进入场景](https://duzi55.github.io/mygames/scenes/meadow.html) |
 
 | ![四季山门](library/thumbs/shrine.webp) | ![巨木森径](docs/giants/landscape.jpg) | ![秋日森径](library/thumbs/forest.webp) |
@@ -42,7 +41,8 @@
 - **实时动态光照系统**：所有场景与 3D 素材接入同一套太阳方向、昼夜天空色、实时深度阴影图以及最多 5 组局部点/线光源（灯笼、帐篷、篝火），可随时拖动太阳验证五向受光与投影。
 - **64 件素材**包含树木、花草与草地刷、白狼、手绘地表与土径、山石与水体、露营道具、流云与动态云层、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及 3 首场景纯音乐。
 - **61 件三维素材**各有近、中、远三张[分级缩略图](library/levels/README.md)。打开单件预览，可以在同一机位和光照下切换三档，旋转、俯视、拖动太阳、调参、换种子和导出 JSON 配方。
-- **网页按需加载**图库、共享 3D 运行时、10 个独立场景（`js/scenes/*.js`）、8 个三维分类（`js/assets/*.js`）以及每件素材的中景和远景（`js/levels/*.js`）。构建期间校验模块依赖。详见[架构说明](ARCHITECTURE.md)。
+- **多角度远景贴图**覆盖 18 种树和田埂灌丛。构建时从每件原素材采集笔触、法线和深度，场景实时计算光照与投影。在单件预览中点「贴图」。
+- **网页按需加载**图库、共享 3D 运行时、9 个独立场景（`js/scenes/*.js`）、8 个三维分类（`js/assets/*.js`）以及每件素材的中景和远景（`js/levels/*.js`）。构建期间校验模块依赖。详见[架构说明](ARCHITECTURE.md)。
 
 ## 快速开始
 
@@ -129,11 +129,7 @@ scene.add(pine.root)
 
 场景自行决定何时请求某一档。缩略系统不会监听全局相机或注册地图事件。详见[生成规则、性能边界和新素材接入](library/levels/README.md)。
 
-### 在麦坡上对照近、中、远景
-
-[麦坡林缘](https://duzi55.github.io/mygames/scenes/grove.html)固定镜头和种子，关闭风动。三棵橙叶白桦距镜头约 11.8、29.2 和 77.6 米。默认使用游戏中的自动分档。点击「放大坡顶」再点「原件对照」，拖动分隔线或用左右方向键查看同一片树冠的差别。放大只裁切原画面，远景树会保持原档位。可以切换光照和档位，或保存 1920 × 1080 的 PNG。
-
-从[漫步入口](https://duzi55.github.io/mygames/scene.html?preset=grove)可沿同一条路走近树木。运行 `npm run build:offline -- grove` 可导出独立对照页 `dist-offline/scenes/grove.html`。网页和离线目录分别用 `node scripts/check-grove.mjs` 和 `node scripts/check-grove.mjs --offline` 验证。
+若清单中有 `impostor` 字段，还可以用 `await createThumbnail('tree.pine', 'impostor', {wind: 0})` 取多角度贴图。每棵树或每丛灌木用两个三角形。一段灌木一次提交，树种相同的实例共用图集。需将根对象交给场景的 `treeShadows` 收集器，以便遮挡和投影随太阳转动。
 
 ### 接入共享主光与实时阴影
 

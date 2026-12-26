@@ -55,7 +55,7 @@ export function hillside(parent,paint,seed,terrain,depthOnly=false,planted=false
   return {y:a.y+X*u+Z*v,dx:max(-.89,min(.89,X/step)),dz:max(-.89,min(.89,Z/step)),edge:a.edge,ink:a.ink,lane:a.lane,limit:a.limit}
  }
  // Unpainted paper becomes visible between the last dry brush strokes.
- for(let i=0;i<17900;i++){
+ if(!terrain.rootedCover)for(let i=0;i<17900;i++){
   const x=r(-38,39),z=r(-28,46),s=patch(x,z)
   if(s.limit>1.16||s.edge<-.45)continue
   if(planted&&(s.limit>.79||s.lane<1.72))continue
@@ -146,6 +146,7 @@ export function hillside(parent,paint,seed,terrain,depthOnly=false,planted=false
    const w=r(.123,.622)
    clump(x,q.y-.034,z,w,r(.28,.96)*w,w*r(.55,.99),pick([0x786854,0xa38b69,0x9d8e72]),false)
   }
+  if(terrain.rootedCover)continue
   const color=pick([0x958443,0x7c7339,0xb18f3f,0xa99058,0xb09855,0x5a5c32])
   for(let j=0;j<r(4,14);j++){
    const a=x+r(-.515,.58),b=z+r(-.26,.26),p=patch(a,b)
@@ -158,6 +159,7 @@ export function hillside(parent,paint,seed,terrain,depthOnly=false,planted=false
  }
  const terrainMesh=m.finish()
  Object.assign(terrainMesh.userData,{floorCount,noMarks:true})
+ if(terrain.rootedCover)return
  const strokes=marks.finish()
  strokes.userData.groundStrokes=true
  if(planted)strokes.material.defines.DISTANT_MEADOW=1
