@@ -156,3 +156,24 @@ export const occlusionFragment=`
   if(pixel<hideTree)discard;
  }
 `
+
+// Preserve manual direction as well as the clock-driven sky across a take.
+export function captureLight(){
+ const beam=light.beam.value.clone(),sky=light.sky.value.clone(),sun=solarDirection.clone(),locked=manual
+ function restore(){
+  solarDirection.copy(sun);manual=locked
+  light.beam.value.copy(beam);light.sky.value.copy(sky)
+ }
+ return {state:{beam:beam.toArray(),sky:sky.toArray()},restore,apply(hour){
+  if(hour===null)return restore()
+  setSunDirection();setHour(hour)
+ }}
+}
+
+// Only used while loading a validated, local take in a fresh player.
+export function loadCaptureLight(state){
+ setSunDirection();setHour(9)
+ if(!state)return
+ light.sky.value.fromArray(state.sky)
+ setSunDirection(new T.Vector3().fromArray(state.beam))
+}

@@ -3,6 +3,7 @@
 //   npm run build:offline                -> dist-offline/index.html (full gallery)
 //   node scripts/offline.mjs shrine camp -> also emit dist-offline/scenes/<id>.html
 import {build} from 'esbuild'
+import {recorderTemplate} from './recorder.mjs'
 import {mkdirSync,readFileSync as read,readdirSync,writeFileSync} from 'node:fs'
 import {options} from './options.mjs'
 import {writeManifest} from './manifest.mjs'
@@ -37,16 +38,23 @@ const css=read('library/ui/style.css','utf8')
 const page=read('library/ui/page.html','utf8')
  .replace('/*style*/',()=>css)
  .replace('/*app*/',()=>app)
-writeFileSync(outDir+'/index.html',embed(page)+'\n'+notices.join('\n'))
+const template=await recorderTemplate(manifest)
+writeFileSync(outDir+'/recorder.html',template)
+// Keep only one copy of the audio bank in the enclosing offline file.
+const compact=template.replace(/<script id="groveAudio" type="application\/json">[^<]+<\/script>/,'<!--groveAudio-->')
+const addTemplate=html=>html.replace('<head>',()=>'<head><script type="application/json" id="groveTemplate">'+JSON.stringify(compact).replaceAll('<','\\u003c')+'</script>')
+writeFileSync(outDir+'/index.html',embed(addTemplate(page))+'\n'+notices.join('\n'))
 console.log('离线总包已生成',outDir+'/index.html')
 
 const requested=process.argv.slice(2)
 if(requested.length){
- const standalone=embed(demo)
+ const standalone=embed(addTemplate(demo))
  mkdirSync(outDir+'/scenes',{recursive:true})
  for(const id of requested){
   if(!manifest.scenes.some(s=>s.id===id))throw Error('未知场景 '+id)
-  writeFileSync(`${outDir}/scenes/${id}.html`,standalone.replace('<body>',`<body data-preset="${id}">`))
+  const take={kind:'scene',id,version:1,season:'autumn',settings:{motion:'still'}}
+  const marker='<script id="groveTake" type="application/json">'+JSON.stringify(take)+'</script>'
+  writeFileSync(`${outDir}/scenes/${id}.html`,standalone.replace('<body>',()=>`<body data-preset="${id}">`+marker))
   console.log('离线场景已生成',`${outDir}/scenes/${id}.html`)
  }
 }
