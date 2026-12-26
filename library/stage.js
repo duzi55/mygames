@@ -1,3 +1,4 @@
+import {viewCursor} from '../src/ui/view-cursor.js'
 export {sunHandle} from '../src/lighting/solar.js'
 import {localLights,setLightPower} from '../src/lighting/local-lights.js'
 import * as T from 'three'
@@ -40,6 +41,7 @@ function foot(size,isTree){
  return mesh
 }
 export function stage(canvas){
+ viewCursor(canvas)
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})
  const camera=new T.OrthographicCamera(-1,1,1,-1,.01,150)
  const scene=new T.Scene()
@@ -168,19 +170,28 @@ export function stage(canvas){
  function clampZoom(value){return T.MathUtils.clamp(value,base?.span ? .3 : .55,3.8)}
  function capture(){
   const captureVersion=version,lighting=captureLight(),initial={az,tilt,zoom,spin,width,height,time,margin}
+  const anchor=focus.clone()
   spin=false
   return {
+   rig:{canFly:false,span:scale,home:{free:false,x:0,y:0,z:0,yaw:az*180/Math.PI,tilt:tilt*180/Math.PI,zoom}},
    canvas,angle:az*180/Math.PI,lightEnabled:!!light.enabledForest.value,
    background:base?.weather?[[0,'#1c577e'],[.52,'#3174a0'],[1,'#8eb4c8']]:undefined,
    view:{az,tilt,zoom,time,level:model.level,cycle:base?.weather?.cycle,lighting:lighting.state},
-   render({angle,hour,seconds},w,h){
+   render({angle,hour,seconds,shot},w,h){
     resize(w,h);margin=1.13
-    az=angle===null?initial.az:angle*Math.PI/180
+    focus.copy(anchor)
+    if(shot){
+     az=shot.yaw*Math.PI/180;tilt=shot.tilt*Math.PI/180;zoom=shot.zoom
+     focus.x+=shot.x;focus.y+=shot.y;focus.z+=shot.z
+    }else{
+     az=angle===null?initial.az:angle*Math.PI/180
+     tilt=initial.tilt;zoom=initial.zoom
+    }
     lighting.apply(hour);time=initial.time+seconds*base.rate;draw(0)
    },
    restore(){
     if(version!==captureVersion)return
-    lighting.restore();resize(initial.width,initial.height)
+    focus.copy(anchor);lighting.restore();resize(initial.width,initial.height)
     ;({az,tilt,zoom,time,margin,spin}=initial)
     draw(0)
    }

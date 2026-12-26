@@ -2,7 +2,7 @@ import {frameProgress} from '../camera/take.js'
 
 // Capture only the artwork canvas. The only audio input is a selected local
 // soundtrack. User media, tabs and desktop capture are never requested.
-async function decodeMusic(url,signal){
+export async function decodeMusic(url,signal){
  const response=await fetch(url,{signal})
  if(!response.ok)throw Error('配乐读取失败')
  const decoder=new OfflineAudioContext(2,1,48000)
@@ -92,9 +92,10 @@ function startRecorder(stream,c,sound,onError){
 }
 
 // Live preview and the older-browser MediaRecorder fallback use wall time.
-async function realtime(canvas,c,music,record,onError,context){
+async function realtime(canvas,c,music,record,onError,context,score){
  let stream,finish
  async function dispose(){
+  score?.stop()
   if(finish)await finish().catch(()=>{})
   stream?.getTracks().forEach(track=>track.stop())
   if(context&&context.state!=='closed')await context.close()
@@ -117,9 +118,11 @@ async function realtime(canvas,c,music,record,onError,context){
     stream.addTrack(bus.stream.getAudioTracks()[0])
    }
   }
-  if(record)finish=startRecorder(stream,c,!!music,onError)
-  source?.start()
+  if(score)stream.addTrack(score.track())
+  if(record)finish=startRecorder(stream,c,!!(music||score),onError)
+  source?.start();score?.play()
   return {dispose,async finish(){
+   score?.stop()
    const end=finish
    finish=null
    return end?.()
@@ -200,6 +203,64 @@ export async function runTake({canvas,config:c,url,record,draw,progress,signal})
   return {blob,ext:stats.ext,count:stats.packetCount,rate:stats.averagePacketRate,slow}
  }finally{
   signal.removeEventListener('abort',abort)
+  await session?.dispose()
+ }
+}
+
+// Copy immediately after the scene's own render pass. Reading a WebGL canvas
+// later in a separate animation loop can give a blank, discarded back buffer.
+// The compositor, cursor and all DOM controls stay outside the recording.
+export async function recordScene({source,listen,config:c,score,signal,progress}){
+ if(!source.width||!source.height)throw Error('尚未获得场景画面，请稍后重试')
+ const target=document.createElement('canvas')
+ const factor=Math.min(1,c.size/Math.max(1,Math.min(source.width,source.height)),3840/Math.max(source.width,source.height))
+ target.width=Math.max(2,Math.round(source.width*factor/2)*2)
+ target.height=Math.max(2,Math.round(source.height*factor/2)*2)
+ const context=target.getContext('2d',{alpha:false})
+ let session,remove,failed,timer,finish,count=0,started,last,slow=false
+ const done=()=>finish?.()
+ const fail=msg=>{failed=msg;done()}
+ const submit=()=>{
+  try{
+   if(!source.width||!source.height)return
+   const now=performance.now()
+   if(started&&now-started<(count*1000/c.fps)-2)return
+   if(started&&last&&now-last>160)slow=true
+   last=now
+   const scale=Math.min(target.width/source.width,target.height/source.height)
+   const w=source.width*scale,h=source.height*scale
+   context.fillStyle='#fff';context.fillRect(0,0,target.width,target.height)
+   context.drawImage(source,(target.width-w)/2,(target.height-h)/2,w,h)
+   if(!started){done();return}
+   count++
+   const elapsed=(now-started)/1000
+   progress({count,elapsed,rate:count/Math.max(.05,elapsed)})
+  }catch(e){fail(e.message)}
+ }
+ signal.addEventListener('abort',done)
+ try{
+  signal.throwIfAborted()
+  const ready=new Promise(resolve=>{finish=resolve})
+  timer=setTimeout(()=>fail('场景没有绘制画面，请重试'),15000)
+  remove=listen(submit)
+  await ready
+  clearTimeout(timer)
+  if(failed)throw Error(failed)
+  signal.throwIfAborted()
+  session=await realtime(target,c,null,true,fail,null,score)
+  started=performance.now()
+  if(!failed&&!signal.aborted)await new Promise(resolve=>{
+   finish=resolve
+   if(c.duration>0)timer=setTimeout(resolve,c.duration*1000)
+  })
+  if(failed)throw Error(failed)
+  if(signal.reason==='cancel')return
+  const blob=await session.finish()
+  const stats=await verifyVideo(blob,!!score)
+  return {blob,ext:stats.ext,count:stats.packetCount,rate:stats.averagePacketRate,slow}
+ }finally{
+  clearTimeout(timer);remove?.()
+  signal.removeEventListener('abort',done)
   await session?.dispose()
  }
 }

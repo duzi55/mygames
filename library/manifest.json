@@ -282,7 +282,7 @@
         "middle": "library/thumbs/middle/tree.redwood.webp",
         "far": "library/thumbs/far/tree.redwood.webp"
       },
-      "thumbnailRevision": "33a8c1441ce399d5",
+      "thumbnailRevision": "7b8d4fef9e8470c2",
       "usedBy": [
         "giants"
       ]
@@ -309,7 +309,7 @@
         "middle": "library/thumbs/middle/tree.sun-pine.webp",
         "far": "library/thumbs/far/tree.sun-pine.webp"
       },
-      "thumbnailRevision": "db44d34fcd8e8e0c",
+      "thumbnailRevision": "2e68339e03e376b9",
       "usedBy": [
         "giants"
       ]
@@ -336,7 +336,7 @@
         "middle": "library/thumbs/middle/tree.mist-fir.webp",
         "far": "library/thumbs/far/tree.mist-fir.webp"
       },
-      "thumbnailRevision": "34ef1d34005036d6",
+      "thumbnailRevision": "9323533caa97c8f2",
       "usedBy": [
         "giants"
       ]
@@ -362,7 +362,7 @@
         "middle": "library/thumbs/middle/tree.pine.webp",
         "far": "library/thumbs/far/tree.pine.webp"
       },
-      "thumbnailRevision": "9f277aa9d6f2d6cb",
+      "thumbnailRevision": "88f20532eecd5c31",
       "usedBy": [
         "camp",
         "trees",
@@ -392,7 +392,7 @@
         "middle": "library/thumbs/middle/tree.silver-birch.webp",
         "far": "library/thumbs/far/tree.silver-birch.webp"
       },
-      "thumbnailRevision": "d2b5d1afbfbcafcf",
+      "thumbnailRevision": "25801a0b84253db0",
       "usedBy": [
         "camp",
         "trees",
@@ -423,7 +423,7 @@
         "middle": "library/thumbs/middle/tree.ginkgo.webp",
         "far": "library/thumbs/far/tree.ginkgo.webp"
       },
-      "thumbnailRevision": "460461f6a74bc69a",
+      "thumbnailRevision": "dfdbfcfb8e34b76f",
       "usedBy": [
         "forest"
       ]
@@ -450,7 +450,7 @@
         "middle": "library/thumbs/middle/tree.spruce.webp",
         "far": "library/thumbs/far/tree.spruce.webp"
       },
-      "thumbnailRevision": "ae27baa6e9a30df5",
+      "thumbnailRevision": "85d1eb9c637bbf12",
       "usedBy": [
         "giants",
         "forest",
@@ -480,7 +480,7 @@
         "middle": "library/thumbs/middle/tree.maple.webp",
         "far": "library/thumbs/far/tree.maple.webp"
       },
-      "thumbnailRevision": "5e96370b4a30cabc",
+      "thumbnailRevision": "ff4e17282d5d4b03",
       "usedBy": [
         "forest",
         "shrine"
@@ -508,7 +508,7 @@
         "middle": "library/thumbs/middle/tree.blue-spruce.webp",
         "far": "library/thumbs/far/tree.blue-spruce.webp"
       },
-      "thumbnailRevision": "ab4a96999e4ee6a4",
+      "thumbnailRevision": "b6d283320d3d0a2b",
       "usedBy": [
         "giants",
         "forest"
@@ -536,7 +536,7 @@
         "middle": "library/thumbs/middle/tree.cherry.webp",
         "far": "library/thumbs/far/tree.cherry.webp"
       },
-      "thumbnailRevision": "0c54e361a9569855",
+      "thumbnailRevision": "d835e539479c06b7",
       "usedBy": [
         "forest"
       ]
@@ -564,7 +564,7 @@
         "middle": "library/thumbs/middle/tree.apple.webp",
         "far": "library/thumbs/far/tree.apple.webp"
       },
-      "thumbnailRevision": "7c1e239d9388f4e0",
+      "thumbnailRevision": "24b57ff714871a0b",
       "usedBy": []
     },
     {
@@ -589,7 +589,7 @@
         "middle": "library/thumbs/middle/tree.oak.webp",
         "far": "library/thumbs/far/tree.oak.webp"
       },
-      "thumbnailRevision": "26501267195fc19d",
+      "thumbnailRevision": "f9911db21a2ec002",
       "usedBy": [
         "forest",
         "hedgerow",
@@ -618,7 +618,7 @@
         "middle": "library/thumbs/middle/tree.fir.webp",
         "far": "library/thumbs/far/tree.fir.webp"
       },
-      "thumbnailRevision": "f12653e0be3a4c27",
+      "thumbnailRevision": "8012c334b8e1e4bb",
       "usedBy": [
         "giants",
         "forest",
@@ -648,7 +648,7 @@
         "middle": "library/thumbs/middle/tree.birch.webp",
         "far": "library/thumbs/far/tree.birch.webp"
       },
-      "thumbnailRevision": "1f5e8a223ad64ad4",
+      "thumbnailRevision": "71fff19100392211",
       "usedBy": [
         "forest"
       ]
@@ -675,7 +675,7 @@
         "middle": "library/thumbs/middle/tree.larch.webp",
         "far": "library/thumbs/far/tree.larch.webp"
       },
-      "thumbnailRevision": "b67c8a0e13051ca7",
+      "thumbnailRevision": "86a1454c75698f5a",
       "usedBy": [
         "forest"
       ]
@@ -702,7 +702,7 @@
         "middle": "library/thumbs/middle/tree.juniper.webp",
         "far": "library/thumbs/far/tree.juniper.webp"
       },
-      "thumbnailRevision": "51dbbbbc921550f2",
+      "thumbnailRevision": "4caa69dc7577fec0",
       "usedBy": [
         "forest",
         "hedgerow",
@@ -731,7 +731,7 @@
         "middle": "library/thumbs/middle/tree.black-pine.webp",
         "far": "library/thumbs/far/tree.black-pine.webp"
       },
-      "thumbnailRevision": "adebef5accf3f5fe",
+      "thumbnailRevision": "96d847222c4a2b9f",
       "usedBy": [
         "forest",
         "hedgerow",
@@ -758,7 +758,7 @@
         "middle": "library/thumbs/middle/plant.fern.webp",
         "far": "library/thumbs/far/plant.fern.webp"
       },
-      "thumbnailRevision": "7db344b350e1b58d",
+      "thumbnailRevision": "761c2d0390fd02f8",
       "usedBy": [
         "giants",
         "forest",
@@ -785,7 +785,7 @@
         "middle": "library/thumbs/middle/plant.sorrel.webp",
         "far": "library/thumbs/far/plant.sorrel.webp"
       },
-      "thumbnailRevision": "fe56ecec98b3af37",
+      "thumbnailRevision": "92ba54acf4bc7d02",
       "usedBy": [
         "giants",
         "forest"
@@ -811,7 +811,7 @@
         "middle": "library/thumbs/middle/plant.tuft.webp",
         "far": "library/thumbs/far/plant.tuft.webp"
       },
-      "thumbnailRevision": "ebf712a06f74f8d6",
+      "thumbnailRevision": "df975043aa87d6e2",
       "usedBy": [
         "giants",
         "forest",
@@ -838,7 +838,7 @@
         "middle": "library/thumbs/middle/plant.rosette.webp",
         "far": "library/thumbs/far/plant.rosette.webp"
       },
-      "thumbnailRevision": "3bf15caf078ab6c5",
+      "thumbnailRevision": "c9e2979bdf972a24",
       "usedBy": [
         "giants",
         "forest"
@@ -864,7 +864,7 @@
         "middle": "library/thumbs/middle/plant.aster.webp",
         "far": "library/thumbs/far/plant.aster.webp"
       },
-      "thumbnailRevision": "bcce301eefe8da7a",
+      "thumbnailRevision": "00d0ad3c41956516",
       "usedBy": [
         "camp",
         "meadow",
@@ -891,7 +891,7 @@
         "middle": "library/thumbs/middle/plant.lupine.webp",
         "far": "library/thumbs/far/plant.lupine.webp"
       },
-      "thumbnailRevision": "0380bd358d466f02",
+      "thumbnailRevision": "c8fa791595b13f6b",
       "usedBy": [
         "camp",
         "meadow",
@@ -920,7 +920,7 @@
         "middle": "library/thumbs/middle/plant.hedgerow.webp",
         "far": "library/thumbs/far/plant.hedgerow.webp"
       },
-      "thumbnailRevision": "df22d526946845d7",
+      "thumbnailRevision": "c41e73f2388f5851",
       "usedBy": [
         "hedgerow",
         "grove"
@@ -947,7 +947,7 @@
         "middle": "library/thumbs/middle/plant.golden-ears.webp",
         "far": "library/thumbs/far/plant.golden-ears.webp"
       },
-      "thumbnailRevision": "ca68af6c372ab726",
+      "thumbnailRevision": "6bf2f4379700bfcc",
       "usedBy": []
     },
     {
@@ -971,7 +971,7 @@
         "middle": "library/thumbs/middle/plant.golden-awns.webp",
         "far": "library/thumbs/far/plant.golden-awns.webp"
       },
-      "thumbnailRevision": "892940ac70506177",
+      "thumbnailRevision": "be93dd243968410f",
       "usedBy": []
     },
     {
@@ -996,7 +996,7 @@
         "middle": "library/thumbs/middle/plant.wind-grass.webp",
         "far": "library/thumbs/far/plant.wind-grass.webp"
       },
-      "thumbnailRevision": "5c2590f59ba5e790",
+      "thumbnailRevision": "1fc49130adc079d0",
       "usedBy": [
         "giants"
       ]
@@ -1024,7 +1024,7 @@
         "middle": "library/thumbs/middle/plant.meadow-wash.webp",
         "far": "library/thumbs/far/plant.meadow-wash.webp"
       },
-      "thumbnailRevision": "7b328d6ebd115970",
+      "thumbnailRevision": "bc6a5c9a8246a8ef",
       "usedBy": [
         "camp"
       ]
@@ -1048,7 +1048,7 @@
         "middle": "library/thumbs/middle/animal.wolf.webp",
         "far": "library/thumbs/far/animal.wolf.webp"
       },
-      "thumbnailRevision": "41ffcac76e8b2a84",
+      "thumbnailRevision": "9b3468d9c7b813ed",
       "usedBy": [
         "forest"
       ]
@@ -1073,7 +1073,7 @@
         "middle": "library/thumbs/middle/nature.fern-rock.webp",
         "far": "library/thumbs/far/nature.fern-rock.webp"
       },
-      "thumbnailRevision": "bef3d9741e531360",
+      "thumbnailRevision": "a0ed87f252476d7a",
       "usedBy": [
         "giants"
       ]
@@ -1097,7 +1097,7 @@
         "middle": "library/thumbs/middle/nature.boulder.webp",
         "far": "library/thumbs/far/nature.boulder.webp"
       },
-      "thumbnailRevision": "b8d6ce404039c2d5",
+      "thumbnailRevision": "477357db2a422c16",
       "usedBy": [
         "giants",
         "camp",
@@ -1124,7 +1124,7 @@
         "middle": "library/thumbs/middle/nature.shale.webp",
         "far": "library/thumbs/far/nature.shale.webp"
       },
-      "thumbnailRevision": "aaaf0b01c973bba0",
+      "thumbnailRevision": "dad30ee117a35202",
       "usedBy": [
         "camp",
         "meadow",
@@ -1151,7 +1151,7 @@
         "middle": "library/thumbs/middle/nature.coast.webp",
         "far": "library/thumbs/far/nature.coast.webp"
       },
-      "thumbnailRevision": "5bf8722a1dd36886",
+      "thumbnailRevision": "cf0eaccde8afb2da",
       "usedBy": [
         "coast"
       ]
@@ -1174,7 +1174,7 @@
         "middle": "library/thumbs/middle/nature.brook.webp",
         "far": "library/thumbs/far/nature.brook.webp"
       },
-      "thumbnailRevision": "df6df310c129b4ad",
+      "thumbnailRevision": "72844393f1bb4515",
       "usedBy": [
         "camp",
         "meadow"
@@ -1200,7 +1200,7 @@
         "middle": "library/thumbs/middle/camp.tent.webp",
         "far": "library/thumbs/far/camp.tent.webp"
       },
-      "thumbnailRevision": "cdd9e9403013f7bc",
+      "thumbnailRevision": "3ebb16b360612c9e",
       "usedBy": [
         "camp"
       ]
@@ -1224,7 +1224,7 @@
         "middle": "library/thumbs/middle/camp.fire.webp",
         "far": "library/thumbs/far/camp.fire.webp"
       },
-      "thumbnailRevision": "8a8c4577aff17703",
+      "thumbnailRevision": "07f71f7ec9341c4a",
       "usedBy": [
         "camp"
       ]
@@ -1251,7 +1251,7 @@
         "middle": "library/thumbs/middle/camp.barrow.webp",
         "far": "library/thumbs/far/camp.barrow.webp"
       },
-      "thumbnailRevision": "4ec5e8034f593389",
+      "thumbnailRevision": "3d17f4b535e1d1c5",
       "usedBy": []
     },
     {
@@ -1276,7 +1276,7 @@
         "middle": "library/thumbs/middle/camp.barrel.webp",
         "far": "library/thumbs/far/camp.barrel.webp"
       },
-      "thumbnailRevision": "22c9b7c03ab4fd4a",
+      "thumbnailRevision": "0bdd98ed725f7bde",
       "usedBy": []
     },
     {
@@ -1301,7 +1301,7 @@
         "middle": "library/thumbs/middle/camp.logs.webp",
         "far": "library/thumbs/far/camp.logs.webp"
       },
-      "thumbnailRevision": "205ee996937b849f",
+      "thumbnailRevision": "ce43340db5738135",
       "usedBy": []
     },
     {
@@ -1326,7 +1326,7 @@
         "middle": "library/thumbs/middle/camp.pail.webp",
         "far": "library/thumbs/far/camp.pail.webp"
       },
-      "thumbnailRevision": "45ca5c30432176c2",
+      "thumbnailRevision": "dc0873c018f90b3d",
       "usedBy": []
     },
     {
@@ -1348,7 +1348,7 @@
         "middle": "library/thumbs/middle/sky.cloud.webp",
         "far": "library/thumbs/far/sky.cloud.webp"
       },
-      "thumbnailRevision": "1e9aaea0f71a9619",
+      "thumbnailRevision": "d04608c13ec27b1f",
       "usedBy": [
         "forest",
         "camp",
@@ -1383,7 +1383,7 @@
         "middle": "library/thumbs/middle/sky.cumulus.webp",
         "far": "library/thumbs/far/sky.cumulus.webp"
       },
-      "thumbnailRevision": "e429ee93dd45f636",
+      "thumbnailRevision": "a73a986f16a51108",
       "usedBy": []
     },
     {
@@ -1413,7 +1413,7 @@
         "middle": "library/thumbs/middle/sky.swept.webp",
         "far": "library/thumbs/far/sky.swept.webp"
       },
-      "thumbnailRevision": "dceec8675c4ae4c8",
+      "thumbnailRevision": "c4ef07828d71d30e",
       "usedBy": []
     },
     {
@@ -1443,7 +1443,7 @@
         "middle": "library/thumbs/middle/sky.stratus.webp",
         "far": "library/thumbs/far/sky.stratus.webp"
       },
-      "thumbnailRevision": "464654cae64730d1",
+      "thumbnailRevision": "33f6b701804ed400",
       "usedBy": []
     },
     {
@@ -1473,7 +1473,7 @@
         "middle": "library/thumbs/middle/sky.fair.webp",
         "far": "library/thumbs/far/sky.fair.webp"
       },
-      "thumbnailRevision": "c4318a0846f585ee",
+      "thumbnailRevision": "87ad74847e9a2ddc",
       "usedBy": []
     },
     {
@@ -1503,7 +1503,7 @@
         "middle": "library/thumbs/middle/sky.fractus.webp",
         "far": "library/thumbs/far/sky.fractus.webp"
       },
-      "thumbnailRevision": "24fe3266a83c9860",
+      "thumbnailRevision": "fc3e5fc2e1f95cc8",
       "usedBy": []
     },
     {
@@ -1533,7 +1533,7 @@
         "middle": "library/thumbs/middle/sky.cirrus.webp",
         "far": "library/thumbs/far/sky.cirrus.webp"
       },
-      "thumbnailRevision": "2f431d91be21b7c4",
+      "thumbnailRevision": "4e5aa8cfc13a16d0",
       "usedBy": []
     },
     {
@@ -1559,7 +1559,7 @@
         "middle": "library/thumbs/middle/tree.longleaf.webp",
         "far": "library/thumbs/far/tree.longleaf.webp"
       },
-      "thumbnailRevision": "c5ab300802b4e3f6",
+      "thumbnailRevision": "f120e8de3f2e1d0a",
       "usedBy": [
         "shrine"
       ]
@@ -1586,7 +1586,7 @@
         "middle": "library/thumbs/middle/shrine.gate.webp",
         "far": "library/thumbs/far/shrine.gate.webp"
       },
-      "thumbnailRevision": "06174aa88189ef03",
+      "thumbnailRevision": "41e1482f131444e3",
       "usedBy": [
         "shrine"
       ]
@@ -1612,7 +1612,7 @@
         "middle": "library/thumbs/middle/shrine.paving.webp",
         "far": "library/thumbs/far/shrine.paving.webp"
       },
-      "thumbnailRevision": "8f0a01fc0c9ad57b",
+      "thumbnailRevision": "1e85b3096f12c476",
       "usedBy": [
         "shrine"
       ]
@@ -1638,7 +1638,7 @@
         "middle": "library/thumbs/middle/shrine.stairs.webp",
         "far": "library/thumbs/far/shrine.stairs.webp"
       },
-      "thumbnailRevision": "1f191d50d7cbd0c2",
+      "thumbnailRevision": "4a1eae73e3c50cde",
       "usedBy": [
         "shrine"
       ]
@@ -1664,7 +1664,7 @@
         "middle": "library/thumbs/middle/shrine.lantern.webp",
         "far": "library/thumbs/far/shrine.lantern.webp"
       },
-      "thumbnailRevision": "63bbff793dda310a",
+      "thumbnailRevision": "3291a537771fb7d5",
       "usedBy": [
         "shrine"
       ]
@@ -1689,7 +1689,7 @@
         "middle": "library/thumbs/middle/shrine.fox.webp",
         "far": "library/thumbs/far/shrine.fox.webp"
       },
-      "thumbnailRevision": "cb7cf533192c3a10",
+      "thumbnailRevision": "a3e8b6f53c26682d",
       "usedBy": [
         "shrine"
       ]
@@ -1715,7 +1715,7 @@
         "middle": "library/thumbs/middle/house.hilltown.webp",
         "far": "library/thumbs/far/house.hilltown.webp"
       },
-      "thumbnailRevision": "7c5feb253356580b",
+      "thumbnailRevision": "66303b98291623cb",
       "usedBy": []
     },
     {
@@ -1740,7 +1740,7 @@
         "middle": "library/thumbs/middle/house.farm.webp",
         "far": "library/thumbs/far/house.farm.webp"
       },
-      "thumbnailRevision": "69d6368ed02cc19d",
+      "thumbnailRevision": "4a7bf41b2560804f",
       "usedBy": []
     },
     {
@@ -1764,7 +1764,7 @@
         "middle": "library/thumbs/middle/house.barn.webp",
         "far": "library/thumbs/far/house.barn.webp"
       },
-      "thumbnailRevision": "1bd53d352074a82b",
+      "thumbnailRevision": "3e57a8004af31f58",
       "usedBy": []
     },
     {
@@ -1788,7 +1788,7 @@
         "middle": "library/thumbs/middle/house.belfry.webp",
         "far": "library/thumbs/far/house.belfry.webp"
       },
-      "thumbnailRevision": "6db99e24759b9dd5",
+      "thumbnailRevision": "db0e62722a9fcfe7",
       "usedBy": []
     },
     {
@@ -1812,7 +1812,7 @@
         "middle": "library/thumbs/middle/house.chapel.webp",
         "far": "library/thumbs/far/house.chapel.webp"
       },
-      "thumbnailRevision": "479bcfe7e815c833",
+      "thumbnailRevision": "c85d0c1747841edd",
       "usedBy": []
     },
     {
@@ -1836,7 +1836,7 @@
         "middle": "library/thumbs/middle/house.gate.webp",
         "far": "library/thumbs/far/house.gate.webp"
       },
-      "thumbnailRevision": "ebc8423f0d6f68a0",
+      "thumbnailRevision": "2126e8996613d1c6",
       "usedBy": []
     },
     {
