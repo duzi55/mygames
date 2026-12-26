@@ -23,7 +23,7 @@ try{
   requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(c.toDataURL())))
  }))
  const models=new Set()
- for(const id of ['plant.wind-grass','plant.meadow-wash','plant.golden-awns']){
+ for(const id of ['plant.wind-grass','plant.meadow-wash','plant.golden-awns','plant.golden-ears']){
   await page.goto(base+'#asset/'+id)
   await page.locator('#inspect[open] .loading[hidden]').waitFor({state:'attached'})
   assert.equal(await page.locator('.ids code').textContent(),id)
@@ -53,7 +53,8 @@ try{
   await page.mouse.move(box.x+box.width*.67,box.y+box.height*.64)
   await page.mouse.up()
   assert(original!==await shot(),'orbit did not move')
-  const changes=id==='plant.golden-awns'?{grassHeight:.18,sowing:.65,seed:671}:{bladeHeight:.18,density:1.45,tone:.66,seed:671}
+  const heightKey={'plant.golden-awns':'grassHeight','plant.golden-ears':'earHeight'}[id]
+  const changes=heightKey?{[heightKey]:.18,sowing:.65,seed:671}:{bladeHeight:.18,density:1.45,tone:.66,seed:671}
   if(id==='plant.meadow-wash')changes.fusion=.35
   for(const [key,value] of Object.entries(changes)){
    const v=await shot()
@@ -66,6 +67,6 @@ try{
   await page.locator('#inspect .close').click()
   console.log(id,'five lights, orbit, parameters and wind OK')
  }
- assert.equal(models.size,3)
+ assert.equal(models.size,4)
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

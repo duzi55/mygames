@@ -17,6 +17,12 @@
     "music": "音乐"
   },
   "parameters": {
+    "earHeight": {
+      "label": "穗高",
+      "min": 0.14,
+      "max": 0.48,
+      "step": 0.01
+    },
     "grassHeight": {
       "label": "草高",
       "min": 0.14,
@@ -680,6 +686,24 @@
         "meadow",
         "shrine"
       ]
+    },
+    {
+      "id": "plant.golden-ears",
+      "category": "plant",
+      "name": "金穗长草甸",
+      "en": "Golden Ears",
+      "group": "地被",
+      "kind": "grassland",
+      "defaults": {
+        "earHeight": 0.21,
+        "sowing": 1,
+        "seed": 932,
+        "wind": 0.25
+      },
+      "version": 1,
+      "source": "src/environment/golden-ears.js",
+      "thumbnail": "library/thumbs/plant.golden-ears.webp",
+      "usedBy": []
     },
     {
       "id": "plant.golden-awns",

@@ -75,7 +75,7 @@ export function stage(canvas){
   const {root,bounds}=model,a=byId[id],tree=a.category==='tree'
   scene.add(root)
   const dim=bounds.getSize(new T.Vector3())
-  const views={'plant.golden-awns':[-.33,.31],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
+  const views={'plant.golden-ears':[-.19,.235],'plant.golden-awns':[-.33,.31],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
   const [yaw,pitch]=views[id]||views[a.file]||views[a.kind]||({'shrine.fox':[.53,.14],'shrine.stairs':[.37,.54],'shrine.paving':[.21,.95],'shrine.lantern':[.44,.26],'shrine.gate':[-.24,.23]})[id]||[0,.156]
   base={yaw,pitch}
   if(!keep||!Number.isFinite(az))reset()

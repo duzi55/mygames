@@ -1,3 +1,4 @@
+import {goldenEarPatch} from '../../src/environment/golden-ears.js'
 import {wildAwnPatch} from '../../src/environment/golden-awns.js'
 import {grasslandSample} from '../../src/environment/grassland.js'
 import {understory} from '../../src/environment/understory.js'
@@ -27,6 +28,10 @@ function vegetation(id,p){
 }
 
 export const builders={
- grassland:(a,p)=>a.id==='plant.golden-awns'?wildAwnPatch(p):grasslandSample(a.id,p),
+ grassland:(a,p)=>{
+  if(a.id==='plant.golden-ears')return goldenEarPatch(p)
+  if(a.id==='plant.golden-awns')return wildAwnPatch(p)
+  return grasslandSample(a.id,p)
+ },
  plant:(a,p)=>vegetation(a.id,p)
 }
