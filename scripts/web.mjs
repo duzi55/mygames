@@ -7,6 +7,7 @@ import {copyFileSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} fr
 import {dirname,relative} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {options} from './options.mjs'
+import {recorderTemplate} from './recorder.mjs'
 import {writeManifest} from './manifest.mjs'
 import {renderSceneHTML} from './scene-template.mjs'
 
@@ -34,6 +35,7 @@ export async function buildWeb(){
  rmSync(dir,{recursive:true,force:true})
  mkdirSync(dir,{recursive:true})
 
+ save('recorder.html',await recorderTemplate(manifest))
  const images={}
  for(const file of readdirSync('library/thumbs').filter(x=>x.endsWith('.webp'))){
   images[file.slice(0,-5)]=copy('library/thumbs/'+file)
