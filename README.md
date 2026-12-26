@@ -34,7 +34,7 @@
 
 - **统一手绘渲染风格**：以白底微缩绘本与块面笔触为视觉基准，用 32 行色板查表（`DataTexture`）与共享世界空间法线驱动冷暖色阶，避免塑料反光与烘焙死阴影。
 - **实时动态光照系统**：所有场景与 3D 素材接入同一套太阳方向、昼夜天空色、实时深度阴影图以及最多 5 组局部点/线光源（灯笼、帐篷、篝火），可随时拖动太阳验证五向受光与投影。
-- **48 件参数化素材**：覆盖树木、花草与草地刷、白狼、山石与水体、露营道具、流云、山门建筑及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
+- **54 件参数化素材**：覆盖树木、花草与草地刷、白狼、山石与水体、露营道具、流云与动态云层、山门建筑及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
 - **现代化按需分包架构**：线上版本将图库壳层、外部缓存样式、共享 3D 运行时、6 个独立场景（`js/scenes/*.js`）及 7 个 3D 素材分类（`js/assets/*.js`）彻底拆包并在构建期做依赖隔离校验，保证首屏轻量与长期可扩展。详见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ## 快速开始
@@ -102,6 +102,42 @@ renderer.render(scene, camera)
 ```
 
 局部光源（灯笼、帐篷、篝火）接入见 [LIGHTING.md](LIGHTING.md#局部光源)。
+
+### 动态云层
+
+在「天气 → 云雾」选择素材，拖动太阳可以查看一片云内部的遮光。打开「自动聚散」可观察成云和消散。阴影浓度调到 0% 时使用单一颜色，轮廓和聚散继续变化，昼夜统一改变色温。35% 可保留浅阴影，100% 显示完整的明暗层次。浓度大于零时，可用云层厚度改变透光量。换种子保留这些参数。旧的 `sky.cloud` 继续用于场景里的拖动送风。
+
+| 素材 | 编号 | 初始种子 | 跨度 | 初始阴影浓度 |
+| --- | --- | ---: | ---: | ---: |
+| 晴日积云 | `sky.cumulus` | 4729 | 3.6 km | 75% |
+| 阔笔积云 | `sky.swept` | 1307 | 4.8 km | 95% |
+| 天际层云 | `sky.stratus` | 578 | 7.2 km | 70% |
+| 素白浮云 | `sky.fair` | 2108 | 1.8 km | 0% |
+| 随风碎云 | `sky.fractus` | 6132 | 3.2 km | 35% |
+| 羽状卷云 | `sky.cirrus` | 1827 | 6.4 km | 20% |
+
+晴日积云用厚涂色块表现前后叠压的云峰。阔笔积云用宽笔扫出亮面，笔向随云团弯曲，触及外轮廓时收短。两种画法可分别调用，也可以在同一片天空里统一选择。每片云使用一张三维密度场计算实时内部遮光。当前没有向地面或其他独立云片投影。
+
+```js
+import {createAsset} from './library/create.js'
+import {skyCamera} from './library/cloud-sky.js'
+
+const cloud = await createAsset('sky.swept', {seed: 1307, cloudShade: .35})
+cloud.root.position.set(-750, 506, -8670)
+cloudScene.add(cloud.root)
+const far = skyCamera(camera)
+
+function drawSky(seconds) {
+  skyCamera(camera, far)
+  cloud.update(seconds, far, {
+    wind: .3, coverage: 1, velocity: {x: 7, z: -1.5}
+  })
+  renderer.render(cloudScene, far)
+}
+// 离开时调用 cloud.dispose()
+```
+
+`cloudSpan` 以千米输入，模型单位为米，原点在云底中央。透视场景先用独立远景相机画云，再清深度画近景，避免公里外的笔触争抢深度。要按温度、露点、抬升和高空冰湿度生成整片天空，请看[天气配置、分层渲染与观测依据](docs/clouds.md)。用 `npm run test:clouds` 检查云形、受光、动态、天气条件和资源回收。
 
 ### 草地地形刷
 

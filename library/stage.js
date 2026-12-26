@@ -75,35 +75,46 @@ export function stage(canvas){
   const {root,bounds}=model,a=byId[id],tree=a.category==='tree'
   scene.add(root)
   const dim=bounds.getSize(new T.Vector3())
-  const views={'plant.golden-ears':[-.19,.235],'plant.golden-awns':[-.33,.31],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
+  const views={'plant.golden-ears':[-.19,.235],'plant.golden-awns':[-.33,.31],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],cloudBank:[0,-.055],tent:[.02,.26],fire:[0,.24]}
   const [yaw,pitch]=views[id]||views[a.file]||views[a.kind]||({'shrine.fox':[.53,.14],'shrine.stairs':[.37,.54],'shrine.paving':[.21,.95],'shrine.lantern':[.44,.26],'shrine.gate':[-.24,.23]})[id]||[0,.156]
-  base={yaw,pitch}
+  const bank=a.kind==='cloudBank'
+  // Retain a sense of scale when the user changes the span, while keeping
+  // the normal fit-to-view action available on reset.
+  if(keep&&bank&&base?.span)zoom=T.MathUtils.clamp(zoom*model.recipe.params.cloudSpan/base.span,.3,3.8)
+  const cycle=keep&&base?.weather?.cycle
+  base={yaw,pitch,span:model.recipe.params.cloudSpan}
+  if(bank)base.weather={cycle}
   if(!keep||!Number.isFinite(az))reset()
-  const h=dim.y*Math.cos(pitch)+dim.z*Math.sin(pitch)
+  const h=dim.y*Math.cos(pitch)+dim.z*Math.abs(Math.sin(pitch))
   scale=tree?Math.max(dim.y*1.13,dim.x*.94):Math.max(h,dim.x*.89,dim.z*.66)*1.19
   if(a.kind==='wolf')scale=2.24
   if(a.kind==='gltf')scale=Math.max(scale,Math.hypot(dim.x,dim.z)*1.04)
   if(a.kind==='fire')scale=1.53
   if(a.kind==='water')scale=11.4
+  // A bank is kilometres across. Keep the cloud volume in the inspection
+  // frustum without changing the near/far planes for ground specimens.
+  base.distance=bank?scale*2:22
+  camera.far=bank?base.distance*2:150
   if(a.kind==='plant')scale*=1.06
   focus=bounds.getCenter(new T.Vector3())
-  const lit=tree||a.category==='shrine'||['rock','fire','tent','grassland'].includes(a.kind)
+  const lit=tree||a.category==='shrine'||['rock','fire','tent','grassland','cloudBank'].includes(a.kind)
   lamps.attach(root)
   light.enabledForest.value=lit?1:0
   if(!keep)setHour(9)
-  if(lit){
+  if(lit&&!bank){
    if(tree)focus.y*=.97
    shadows.attach(root,Math.max(dim.y*1.55,dim.x*1.7,dim.z*1.7))
    shadow=paperShadow(tree?dim.y*.68:Math.max(dim.x,dim.y,dim.z)*.85)
    scene.add(shadow)
   }
   if(a.kind==='fire')focus.set(0,.47,0)
-  if(!['water','cloud','grassland'].includes(a.kind)){
+  if(!['water','cloud','cloudBank','grassland'].includes(a.kind)){
    pad=foot(tree?Math.min(dim.y*.77,dim.x*1.18):Math.max(dim.x,dim.z)*1.45,tree)
    if(tree)pad.position.y=.018
    scene.add(pad)
   }
-  time=0;draw(0)
+  if(!bank||!keep)time=0
+  draw(0)
  }
  function draw(dt){
   if(!model)return
@@ -112,12 +123,13 @@ export function stage(canvas){
   const aspect=width/height
   camera.top=scale*.5/zoom*Math.max(shadow?margin:1,1.12/aspect)
   camera.bottom=-camera.top;camera.right=aspect*camera.top;camera.left=-camera.right
-  camera.position.set(Math.sin(az)*Math.cos(tilt),Math.sin(tilt),Math.cos(az)*Math.cos(tilt)).multiplyScalar(22).add(focus)
+  camera.position.set(Math.sin(az)*Math.cos(tilt),Math.sin(tilt),Math.cos(az)*Math.cos(tilt)).multiplyScalar(base.distance).add(focus)
   camera.lookAt(focus);camera.updateProjectionMatrix()
-  model.update?.(time,camera)
+  const event=model.update?.(time,camera,base.weather)
   lamps.update()
   shadows.update()
   renderer.render(scene,camera)
+  return event
  }
  // A single renderer serves the entire gallery. Invalidate unfinished imports
  // before removing the current asset, including when a dialog closes mid-load.
@@ -130,11 +142,15 @@ export function stage(canvas){
  function power(value){
   if(model)setLightPower(model.root,value)
  }
+ function setCloud(key,value){
+  const field={cloudCover:'coverage',cloudShade:'shade',opticalDepth:'opticalDepth',cycle:'cycle'}[key]
+  if(field&&base?.weather)base.weather[field]=value
+ }
  function setWind(value){
   model?.root.traverse(o=>{
    const power=o.material?.uniforms?.windPower
    if(power)power.value=value
   })
  }
- return {show,power,setWind,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
+ return {show,power,setWind,setCloud,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,base?.span ? .3 : .55,3.8)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
 }

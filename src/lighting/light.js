@@ -69,15 +69,9 @@ export function setHour(hours){
  if(!manual)light.beam.value.copy(solarDirection)
 }
 setHour(9)
-export const lightGLSL=`
- ${localGLSL}
- uniform float air;
- uniform float enabledForest;
- uniform vec3 beam,sky;
- ${shadowGLSL}
- uniform vec4 pelt;
- uniform vec2 wolfAxis;
- uniform vec3 paws[4];
+// Cloud dabs tint their pigment once per vertex. Keep the day/night
+// treatment independent of the fragment-only surface derivatives.
+export const washGLSL=`
  // Work in display pigments. Keep colour families distinguishable at dusk.
  vec3 wash(vec3 ink,float sun,float leaf){
   float l=dot(ink,vec3(.287,.59,.123));
@@ -94,6 +88,17 @@ export const lightGLSL=`
   midnight+=vec3(.087,.139,.166)*sun*(.23+l);
   return mix(midnight,mix(noon,honey,dusk),sky.x);
  }
+`
+export const lightGLSL=`
+ ${localGLSL}
+ uniform float air;
+ uniform float enabledForest;
+ uniform vec3 beam,sky;
+ ${shadowGLSL}
+ uniform vec4 pelt;
+ uniform vec2 wolfAxis;
+ uniform vec3 paws[4];
+ ${washGLSL}
  vec3 illuminate(vec3 linear,vec3 p,float leaf,float facing,vec3 axis){
   if(enabledForest<.5)return linear;
 

@@ -66,7 +66,7 @@ function card(a){
  const isScene=!!a.refs
  return `<article class="card ${isScene?'landscape':''}">
   <a class="hit" href="${isScene?sceneUrl(a.id):assetUrl(a.id)}">
-   <span class="picture"><img loading="lazy" decoding="async" alt="${a.name}" src="${images[a.id]||images.placeholder}" draggable="false">${a.license?'<span class="mark">CC0</span>':''}</span>
+   <span class="picture${a.kind==='cloudBank'?' cloud-sky':''}"><img loading="lazy" decoding="async" alt="${a.name}" src="${images[a.id]||images.placeholder}" draggable="false">${a.license?'<span class="mark">CC0</span>':''}</span>
    <span class="caption" data-group="${isScene?'':categories[a.category]+'  /  '+a.group}"><strong>${a.name}${isScene?'<span class="view-count" data-views="scene-'+a.id+'"></span>':''}</strong><small>${a.en}</small>${isScene?'<p>'+a.note+'</p>':''}</span>
   </a>
   ${heart(a.id)}
@@ -246,6 +246,13 @@ function details(a){
  ${parents.length?`<div class="usage">引用场景　${parents.map(s=>`<a href="${sceneUrl(s.id)}">${s.name} ${I('right',13)}</a>`).join('')}</div>`:''}
  <div class="actions"><button id="config" class="primary">${I('copy',16)}复制参数引用</button><button id="download" title="下载 JSON 配方">${I('download',17)}下载配方</button></div></div>`
  const box=$('.preview'),hint=$('.loading')
+ const bank=a.kind==='cloudBank'
+ if(bank){
+  box.classList.add('cloud-sky')
+  box.querySelector('.controls').insertAdjacentHTML('beforeend','<button id="cycle" aria-pressed="false" title="预览整片云的生成与消散">自动聚散</button>')
+  box.insertAdjacentHTML('beforeend','<output class="cycle-note" hidden></output>')
+ }
+ const cycle=box.querySelector('#cycle'),note=box.querySelector('.cycle-note')
  canvas.style.opacity=0
  box.querySelector('img').after(canvas)
  let solar
@@ -256,9 +263,15 @@ function details(a){
    const key=el.dataset.key,v=params[key]
    el.value=v
    if(key==='seed')continue
+   if(key==='opticalDepth'){
+    el.disabled=params.cloudShade===0
+    el.parentElement.title=el.disabled?'纯色时不计算阴影，提高阴影浓度后可调节厚度':''
+   }
    const [,lo,hi,,unit]=fields[key]
    el.style.setProperty('--value',(v-lo)*100/(hi-lo)+'%')
-   el.nextElementSibling.textContent=key==='wind'||key==='density'?Math.round(v*100)+'%':v+(unit||'')
+   const percent=['wind','density','cloudCover','cloudShade'].includes(key)
+   const output=percent?Math.round(v*100)+'%':v+(unit||'')
+   el.nextElementSibling.textContent=key==='cloudShade'&&!v?'纯色 0%':output
   }
  }
  function read(){
@@ -275,10 +288,18 @@ function details(a){
  function draw(t){
   frame=0
   if(disposed)return
-  stage.draw(start?Math.min(.12,(t-start)/1000):0)
+  const event=stage.draw(start?Math.min(.12,(t-start)/1000):0)
+  if(note){
+   note.hidden=!event
+   if(event){
+    const state=!params.wind?'风停':!params.cloudCover||!event.coverage?'晴空':event.coverage===1?'成云':event.age<event.duration*.5?'凝聚中':'消散中'
+    const text=state+' · '+Math.round(params.cloudCover*event.coverage*100)+'%'
+    if(note.textContent!==text)note.textContent=text
+   }
+  }
   solar?.sync(stage.yaw)
   start=t
-  const animated=a.kind==='grassland'?params.wind>0:!['shrine','rock','tent'].includes(a.kind)
+  const animated=bank?params.wind>0&&params.cloudCover>0:a.kind==='grassland'?params.wind>0:!['shrine','rock','tent'].includes(a.kind)
   if(spin||animated)schedule()
  }
  async function refresh(first=false){
@@ -319,7 +340,7 @@ function details(a){
    const {stage:make,sunHandle}=await import('../stage.js')
    if(disposed)return
    stage=previewStage??=make(canvas)
-   if(['tree','shrine'].includes(a.category)||['rock','fire','tent','grassland'].includes(a.kind))solar=sunHandle(box,schedule,true)
+   if(['tree','shrine'].includes(a.category)||['rock','fire','tent','grassland','cloudBank'].includes(a.kind))solar=sunHandle(box,schedule,true)
    stage.spin(spin);resize();observer.observe(box);refresh(true)
   }catch(error){fallback(error)}
  }
@@ -335,13 +356,25 @@ function details(a){
  function change(){
   display();clearTimeout(timer);timer=setTimeout(()=>refresh(),95)
  }
- $('#restore').onclick=()=>{Object.assign(params,a.defaults);solar?.reset();stage?.reset();change()}
+ $('#restore').onclick=()=>{
+  Object.assign(params,a.defaults);solar?.reset();stage?.reset()
+  if(bank){cycle.setAttribute('aria-pressed','false');clearTimeout(timer);display();refresh(true)}
+  else change()
+ }
+ if(cycle)cycle.onclick=()=>{
+  if(!ready)return
+  const active=cycle.getAttribute('aria-pressed')!=='true'
+  cycle.setAttribute('aria-pressed',active)
+  stage.setCloud('cycle',active)
+  schedule()
+ }
  if($('#random'))$('#random').onclick=()=>{params.seed=(params.seed+Math.floor(Math.random()*999998))%999999+1;change()}
  $('#params').oninput=e=>{
   const input=e.target,k=input.dataset.key
   if(!k||input.value==='')return
   params[k]=recipe(a.id,{[k]:+input.value}).params[k]
-  if(k==='wind'&&a.kind==='grassland'&&ready){stage.setWind(params[k]);display();schedule();return}
+  if(bank&&['opticalDepth','cloudCover','cloudShade'].includes(k)&&ready){stage.setCloud(k,params[k]);display();schedule();return}
+  if(k==='wind'&&(bank||a.kind==='grassland')&&ready){stage.setWind(params[k]);display();schedule();return}
   if(k==='lightPower'&&ready){stage.power(params[k]);display();schedule();return}
   if(k==='seed'){clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
  }

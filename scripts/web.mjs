@@ -137,7 +137,8 @@ export async function buildWeb(){
   'library/models/wolf.js':['animal'],
   'src/environment/fern-rock.js':['nature'],'src/environment/water.js':['nature'],
   'library/models/camp.js':['camp'],'library/models/canvas.js':['camp'],'library/kaykit/load.js':['camp'],
-  'src/environment/cloud.js':['sky'],
+  'src/environment/cloud.js':['sky'],'src/environment/cloud-bank.js':['sky'],
+  'src/environment/cloud-weather.js':['sky'],'src/materials/cloud-paint.js':['sky'],
   'library/models/shrine-kit.js':['shrine'],'library/models/shrine-stone.js':['shrine']
  }
  for(const id of categories){

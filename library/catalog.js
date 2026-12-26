@@ -4,6 +4,8 @@ export const categories = {
  tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气',shrine:'山门建筑',music:'音乐'
 }
 export const fields = {
+ cloudSpan:['云带跨度',.4,16,.1,' km'],billow:['云团起伏',.5,1.5,.05],opticalDepth:['云层厚度',.4,1.8,.05],cloudCover:['云量',0,1,.01],
+ cloudShade:['阴影浓度',0,1,.05],
  earHeight:['穗高',.14,.48,.01],grassHeight:['草高',.14,.48,.01],sowing:['播种密度',.5,1.4,.05],
  fusion:['连片程度',.1,1,.05],
  bladeHeight:['草叶高度',.045,.23,.005],
@@ -67,6 +69,16 @@ for(const [id,name,en,file] of [
  ['logs','木柴堆','Lumber','resource_lumber'],['pail','小水桶','Water Bucket','bucket_water']
 ]) add('camp.'+id,name,en,'木制道具','gltf',{width:1,tall:1,depth:1},{file,license:'CC0 1.0',author:'Kay Lousberg'})
 add('sky.cloud','流云','Drifting Cloud','云雾','cloud',{width:1,tall:1,seed:21973})
+for(const [form,name,en,seed,cloudSpan,cloudShade] of [
+ ['cumulus','晴日积云','Sunlit Cumulus',4729,3.6,.75],
+ ['swept','阔笔积云','Broad Stroke Cumulus',1307,4.8,.95],
+ ['stratus','天际层云','Horizon Stratus',578,7.2,.7],
+ ['fair','素白浮云','Fair Weather Cloud',2108,1.8,0],
+ ['fractus','随风碎云','Drifting Fractus',6132,3.2,.35],
+ ['cirrus','羽状卷云','Feather Cirrus',1827,6.4,.2]
+])add('sky.'+form,name,en,'云雾','cloudBank',
+ {cloudSpan,tall:1,depth:1,billow:1,cloudShade,opticalDepth:1,cloudCover:1,seed,wind:.3},
+ {form,source:'src/environment/cloud-bank.js'})
 add('tree.longleaf','高干羽叶树','High Canopy', '阔叶树','longleaf',
  {canopy:11,radius:2.4,density:1,green:0,seed:4141,wind:.3},{source:'presets/风格化的树/longleaf.js'})
 for(const [key,name,en,group] of [

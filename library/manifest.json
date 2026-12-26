@@ -17,6 +17,37 @@
     "music": "音乐"
   },
   "parameters": {
+    "cloudSpan": {
+      "label": "云带跨度",
+      "min": 0.4,
+      "max": 16,
+      "step": 0.1,
+      "unit": " km"
+    },
+    "billow": {
+      "label": "云团起伏",
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.05
+    },
+    "opticalDepth": {
+      "label": "云层厚度",
+      "min": 0.4,
+      "max": 1.8,
+      "step": 0.05
+    },
+    "cloudCover": {
+      "label": "云量",
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    "cloudShade": {
+      "label": "阴影浓度",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
     "earHeight": {
       "label": "穗高",
       "min": 0.14,
@@ -995,6 +1026,150 @@
         "trees",
         "meadow"
       ]
+    },
+    {
+      "id": "sky.cumulus",
+      "category": "sky",
+      "name": "晴日积云",
+      "en": "Sunlit Cumulus",
+      "group": "云雾",
+      "kind": "cloudBank",
+      "defaults": {
+        "cloudSpan": 3.6,
+        "tall": 1,
+        "depth": 1,
+        "billow": 1,
+        "cloudShade": 0.75,
+        "opticalDepth": 1,
+        "cloudCover": 1,
+        "seed": 4729,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "cumulus",
+      "source": "src/environment/cloud-bank.js",
+      "thumbnail": "library/thumbs/sky.cumulus.webp",
+      "usedBy": []
+    },
+    {
+      "id": "sky.swept",
+      "category": "sky",
+      "name": "阔笔积云",
+      "en": "Broad Stroke Cumulus",
+      "group": "云雾",
+      "kind": "cloudBank",
+      "defaults": {
+        "cloudSpan": 4.8,
+        "tall": 1,
+        "depth": 1,
+        "billow": 1,
+        "cloudShade": 0.95,
+        "opticalDepth": 1,
+        "cloudCover": 1,
+        "seed": 1307,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "swept",
+      "source": "src/environment/cloud-bank.js",
+      "thumbnail": "library/thumbs/sky.swept.webp",
+      "usedBy": []
+    },
+    {
+      "id": "sky.stratus",
+      "category": "sky",
+      "name": "天际层云",
+      "en": "Horizon Stratus",
+      "group": "云雾",
+      "kind": "cloudBank",
+      "defaults": {
+        "cloudSpan": 7.2,
+        "tall": 1,
+        "depth": 1,
+        "billow": 1,
+        "cloudShade": 0.7,
+        "opticalDepth": 1,
+        "cloudCover": 1,
+        "seed": 578,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "stratus",
+      "source": "src/environment/cloud-bank.js",
+      "thumbnail": "library/thumbs/sky.stratus.webp",
+      "usedBy": []
+    },
+    {
+      "id": "sky.fair",
+      "category": "sky",
+      "name": "素白浮云",
+      "en": "Fair Weather Cloud",
+      "group": "云雾",
+      "kind": "cloudBank",
+      "defaults": {
+        "cloudSpan": 1.8,
+        "tall": 1,
+        "depth": 1,
+        "billow": 1,
+        "cloudShade": 0,
+        "opticalDepth": 1,
+        "cloudCover": 1,
+        "seed": 2108,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "fair",
+      "source": "src/environment/cloud-bank.js",
+      "thumbnail": "library/thumbs/sky.fair.webp",
+      "usedBy": []
+    },
+    {
+      "id": "sky.fractus",
+      "category": "sky",
+      "name": "随风碎云",
+      "en": "Drifting Fractus",
+      "group": "云雾",
+      "kind": "cloudBank",
+      "defaults": {
+        "cloudSpan": 3.2,
+        "tall": 1,
+        "depth": 1,
+        "billow": 1,
+        "cloudShade": 0.35,
+        "opticalDepth": 1,
+        "cloudCover": 1,
+        "seed": 6132,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "fractus",
+      "source": "src/environment/cloud-bank.js",
+      "thumbnail": "library/thumbs/sky.fractus.webp",
+      "usedBy": []
+    },
+    {
+      "id": "sky.cirrus",
+      "category": "sky",
+      "name": "羽状卷云",
+      "en": "Feather Cirrus",
+      "group": "云雾",
+      "kind": "cloudBank",
+      "defaults": {
+        "cloudSpan": 6.4,
+        "tall": 1,
+        "depth": 1,
+        "billow": 1,
+        "cloudShade": 0.2,
+        "opticalDepth": 1,
+        "cloudCover": 1,
+        "seed": 1827,
+        "wind": 0.3
+      },
+      "version": 1,
+      "form": "cirrus",
+      "source": "src/environment/cloud-bank.js",
+      "thumbnail": "library/thumbs/sky.cirrus.webp",
+      "usedBy": []
     },
     {
       "id": "tree.longleaf",
