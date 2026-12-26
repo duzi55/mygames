@@ -43,6 +43,17 @@ export function paintBanks(ground,pastureSoil){
   const x=p.getX(i),z=p.getZ(i)
   area[i]=max(grassMargin(x,z),pastureSoil(x,z))
  }
+ // Pull the muted ground colour a couple of steps under the cut
+ // stems. The edge stays irregular and the actual sowing mask stays put.
+ const stride=geometry.parameters.widthSegments+1,previous=new Float32Array(p.count)
+ for(const weight of [.48,.67,.61]){
+  previous.set(area)
+  for(let i=stride+1;i<p.count-stride-1;i++){
+   const col=i%stride
+   if(!col||col===stride-1||previous[i]>=weight)continue
+   area[i]=max(previous[i],weight*max(previous[i-1],previous[i+1],previous[i-stride],previous[i+stride]))
+  }
+ }
  geometry.setAttribute('bankGrass',new T.BufferAttribute(area,1))
  material.defines.PAINTED_BANKS=1
 }

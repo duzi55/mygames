@@ -87,8 +87,8 @@ function seedHead(form){
  if(form>=2*patterns+6){
   for(let i=0;i<5;i++){
    const a=pitch+i*2.38,h=r(.132,.222)
-   const dx=r(.009,.028)*cos(a),dz=r(.009,.028)*sin(a),w=r(.00152,.0032)
-   ribbon(t=>[dx*t,h*t,dz*t*t,t],t=>w*(.34+1.09*t)*(1-t**2.26),a+1.4,2,r(-.058,.041))
+   const dx=r(.009,.028)*cos(a),dz=r(.009,.028)*sin(a),w=r(.00202,.00394)
+   ribbon(t=>[dx*t,h*t,dz*t*t,t],t=>w*(.55+.97*t)*(1-t**2.26),a+1.4,2,r(-.058,.041))
   }
   return plants.geometry()
  }
@@ -126,6 +126,32 @@ function seedHead(form){
  return plants.geometry()
 }
 
+// The underpainting and broad folds need cover on every side of a
+// drain, including short notches where the next plant is already in turf.
+// A half-metre chamfer distance field keeps that choice independent of
+// the camera, without tracing the banks again for each incoming stalk.
+function cropInterior([left,start,right,end],sown){
+ const nx=Math.ceil((right-left)*2)+1,nz=Math.ceil((end-start)*2)+1
+ const dist=new Float32Array(nx*nz),diagonal=.5*Math.SQRT2
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+  const n=j*nx+i
+  if(!i||!j||i===nx-1||j===nz-1)continue
+  const growth=sown(left+i*.5,start+j*.5)
+  dist[n]=min(2.55*smooth(growth,.68,.985),dist[n-1]+.5,dist[n-nx]+.5,
+   min(dist[n-nx-1],dist[n-nx+1])+diagonal)
+ }
+ for(let j=nz-2;j>0;j--)for(let i=nx-2;i>0;i--){
+  const n=j*nx+i
+  dist[n]=min(dist[n],dist[n+1]+.5,dist[n+nx]+.5,min(dist[n+nx-1],dist[n+nx+1])+diagonal)
+ }
+ return (x,z)=>{
+  const u=2*(x-left),v=2*(z-start),i=floor(u),j=floor(v)
+  if(i<0||j<0||i>=nx-1||j>=nz-1)return 0
+  const n=j*nx+i,a=u-i,b=v-j
+  return (1-b)*((1-a)*dist[n]+a*dist[n+1])+b*((1-a)*dist[n+nx]+a*dist[n+nx+1])
+ }
+}
+
 // Seed a whole field, including the ground beyond the bend. The same
 // height and coverage functions drive all three scales. A tile has no
 // camera-dependent random state, so returning to it recreates every root.
@@ -142,6 +168,7 @@ export function wheatField(ground,trail,lane,{seed,sowing,earHeight},sown=()=>1,
  const templates=Array.from({length:2*patterns+8},(_,i)=>seedHead(i))
  const size=5.43*earHeight
  const [left,start,right,end]=ground.bounds
+ const inside=cropInterior(ground.bounds,sown)
  // Tabulate the uneven cut once. Without the extra margin at turns a
  // rectangular band would run through the inside of each footpath bend.
  function edge(z,side,slope){
@@ -178,7 +205,7 @@ export function wheatField(ground,trail,lane,{seed,sowing,earHeight},sown=()=>1,
  const pos=geometry.attributes.position,levels=new Float32Array(pos.count)
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),d=margin(x,z)
-  levels[i]=sown(x,z)*height(x,z,d)*smooth(d,-.31,.38)
+  levels[i]=sown(x,z)*height(x,z,d)*smooth(d,-.31,.38)*smooth(inside(x,z),.12,1.29)
  }
  geometry.setAttribute('cropLevel',new T.BufferAttribute(levels,1))
  material.defines.WHEAT_FLOOR=1
@@ -194,11 +221,9 @@ export function wheatField(ground,trail,lane,{seed,sowing,earHeight},sown=()=>1,
   let visible=false
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
    const x=x0+i*step,z=z0+j*step,d=margin(x,z)
-   // Bury the underlying colour before the stems start to thin.
-   // A half-cell margin keeps facets from bridging across a ditch.
-   const growth=sown(x,z)
-   const inside=growth>.6?Math.min(sown(x-.33,z),sown(x+.33,z),sown(x,z-.33),sown(x,z+.33)):0
-   const cover=smooth(growth,.57,.97)*smooth(inside,.37,.92)*smooth(d,.23,.83)
+   // Pull the wash back behind the outer ears. No exposed raised
+   // triangles across the drainage cut, even on a diagonal approach.
+   const cover=smooth(inside(x,z)+.137*sin(2.9*x+1.56*z),.92,2.36)*smooth(d,.29,.96)
    const h=cover*height(x,z,d)
    const k=.413+.046*sin(11*x+7.4*z)+.046*sin(12.1*x-5.31*z)
    const y=ground.heightAt(x,z)+h*k-.034-.35*(1-cover)
@@ -248,7 +273,7 @@ export function wheatField(ground,trail,lane,{seed,sowing,earHeight},sown=()=>1,
     // No broad silhouette on an exposed cut. Keep the full stem
     // distribution here, including localised breaks at field drains.
     // Perform the test after the last draw from the seeded sequence.
-    const outer=folded&&(cover<.921||d<.57+.21*rank)
+    const outer=folded&&(inside(x,z)<1.06+.61*rank||cover<.921||d<.57+.21*rank)
     // At a grass bank the last few isolated culms and torn
     // leaves grow in between the herbs. Vary their lean and bury
     // their heels, leaving no blunt ends standing above the turf.

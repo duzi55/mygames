@@ -8,8 +8,28 @@ import {levelPlugin} from './prepare-levels.mjs'
 import {impostorPlugin} from './prepare-impostors.mjs'
 import {options} from './options.mjs'
 
-async function inspect({scene,field,trail,ground,blocked,camera,Raycaster,Vector3}){
- const {animate,sky}=field(null,()=>{})
+async function inspect({scene,field,startCamera,trail,ground,sown,blocked,camera,Raycaster,Vector3}){
+ const {animate,sky,prepare}=field(null,()=>{})
+ // Resolve exactly the opening shot. Loading a panel after the first
+ // draw should not turn a foreground oak into a different tree.
+ const opening=camera.clone()
+ startCamera(opening)
+ await prepare(opening)
+ function canopy(){
+  const draws=[]
+  scene.traverseVisible(o=>{
+   if(o.userData.level==='impostor'||/^(tree\.|plant\.hedgerow)/.test(o.name)&&o.name.includes(' / ')){
+    const opacity=o.userData.level==='impostor'?o.children[0].material.uniforms.plantOpacity.value:o.children[0].userData.plantOpacity
+    draws.push([o.userData.level||o.name,o.position.x,o.position.z,opacity])
+   }
+  })
+  return draws
+ }
+ const initial=canopy()
+ if(!initial.some(([id,,z,w])=>id==='tree.oak / 2'&&z>106&&w===1)||
+    !initial.some(([id,,,w])=>id==='impostor'&&w===1))throw Error('Missing opening tiers')
+ for(let i=0;i<30;i++)animate(0,opening)
+ if(JSON.stringify(canopy())!==JSON.stringify(initial))throw Error('Opening plants changed at rest')
  function frame(x,z,yaw=.08,pitch=-.22){
   camera.rotation.set(pitch,yaw,0,'YXZ')
   camera.position.set(x,ground(x,z)+1.68,z)
@@ -77,6 +97,12 @@ async function inspect({scene,field,trail,ground,blocked,camera,Raycaster,Vector
   })
   return {key:hashes.sort().join(),ears,folds,mid,far,reduced,banks}
  }
+ // A single seek from the hilltop to the first hedge must not enlarge
+ // a remote panel across the foreground for the next 20 frames.
+ frame(trail(72),72,.12,-.09)
+ const landing=canopy().filter(([id])=>/^plant[.]hedgerow \/ [12]$/.test(id))
+ const landed=Math.max(0,...landing.map(row=>row[3]))
+ if(landed<.99)throw Error('No opaque three-dimensional hedge after lane seek: '+landed)
  const samples=[]
  for(const z of [110,92,77,65,53,45,37]){
   const x=trail(z)
@@ -94,6 +120,19 @@ async function inspect({scene,field,trail,ground,blocked,camera,Raycaster,Vector
   samples.push({z,ears:after.ears,folds:after.folds,mid:after.mid,far:after.far,reduced:after.reduced,banks:after.banks,
    stable:[still,returned,after].every(frame=>frame.key===before.key)})
  }
+ // Where the two western drainage cuts meet, no elevated sheet
+ // should come to the surface in the open row of individual stems.
+ let covered=0,minCover=1
+ scene.traverse(o=>{
+  if(o.name!=='连片穗层')return
+  const p=o.geometry.attributes.position
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),z=p.getZ(i)
+   if(x< -54||x> -22||z<43||z>78||p.getY(i)-ground(x,z)<.08)continue
+   minCover=Math.min(minCover,sown(x-.55,z),sown(x+.55,z),sown(x,z-.55),sown(x,z+.55))
+   covered++
+  }
+ })
  // Independent ray cuts through all four sectors of the expanding
  // outer ring. Test the visible triangles, not the source elevation.
  const fieldMesh=scene.getObjectByName('地平线田畴')
@@ -209,18 +248,76 @@ async function inspect({scene,field,trail,ground,blocked,camera,Raycaster,Vector
   approach(d);read(d)
  }
  if(last[0]<.999)throw Error('No far atlas on return')
- return {samples,zoom:windows[1],maxRootError,maxOuterError,cuts,maxSeam,detailed,maxReducedPixels,
+ return {landed,covered,minCover,opening:initial.length,samples,zoom:windows[1],maxRootError,maxOuterError,cuts,maxSeam,detailed,maxReducedPixels,
   bank:{distant,close,overlap,worst,least}}
+}
+
+// Simulate a slow atlas on a cold cache and a second scene taking over.
+// Both use the real catalogue and readers, with no production test hooks.
+async function delayed({Group,camera,atlases,fieldVegetation,canopies,disposeObject}){
+ const id='tree.oak',resume=atlases[id],parent=new Group()
+ const row={id,x:0,z:0,scale:3.7/canopies[id].size[1]}
+ const plant=notify=>fieldVegetation([row],()=>0,notify,canopies,{impostors:true})
+ const eye=camera.clone()
+ eye.position.set(0,2,105)
+ eye.updateMatrixWorld()
+ let deliver,refresh
+ const network=new Promise(resolve=>{deliver=resolve})
+ const notified=new Promise(resolve=>{refresh=resolve})
+ atlases[id]=()=>network.then(resume)
+ try{
+  const walk=plant(refresh)
+  parent.add(walk.root)
+  await walk.prepare(eye)
+  const tree=walk.root.getObjectByName(id+' / 0')
+  if(!tree.visible||tree.children[0].userData.plantOpacity!==1)throw Error('Empty opening while offline')
+  deliver()
+  if(!await Promise.race([notified.then(()=>true),new Promise(resolve=>setTimeout(resolve,1500))]))throw Error('No late redraw')
+  let overlap=0,prior=0
+  for(let step=0;step<30;step++){
+   walk.update(eye)
+   const card=walk.root.children.find(o=>o.userData.level==='impostor')
+   const fade=card?.visible?card.children[0].material.uniforms.plantOpacity.value:0
+   if(fade&&tree.visible)overlap++
+   if(fade<prior||fade-prior>.12||(!tree.visible&&fade<.99))throw Error('Abrupt late handoff')
+   prior=fade
+  }
+  if(overlap<8||prior!==1||tree.visible)throw Error('Missing late atlas')
+  // Jump directly from this atlas to its trunk before either detail
+  // reader has resolved. The original proxy must cover the first frame.
+  eye.position.z=3
+  walk.update(eye)
+  if(!tree.visible||tree.children[0].userData.plantOpacity!==1||
+    walk.root.children.some(o=>o.userData.level==='impostor'&&o.visible))
+   throw Error('Magnified atlas after direct seek without nearby geometry')
+  eye.position.z=105
+  // Cancelling a second opening should never install into a retired root.
+  const retired=plant()
+  parent.add(retired.root)
+  const count=retired.root.children.length
+  await retired.prepare(eye,()=>false)
+  if(retired.root.children.length!==count)throw Error('Retired scene installed atlas')
+  return overlap
+ }finally{
+  atlases[id]=resume
+  disposeObject(parent)
+ }
 }
 
 const species=['tree.oak','tree.apple','tree.juniper']
 const plugins=[await levelPlugin({only:species}),await impostorPlugin({only:[...species,'plant.hedgerow']})]
 const bundle=await build({...options,plugins,stdin:{resolveDir:process.cwd(),contents:`
- import {PerspectiveCamera,Raycaster,Vector3} from 'three'
+ import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
+ import {atlases} from './library/levels/impostors/prepared.js'
+ import {disposeObject} from './src/core/resources.js'
+ import {fieldVegetation} from './src/environment/vegetation.js'
+ import canopies from './src/scenes/golden-field/canopies.json'
  import {scene} from './src/materials/batches.js'
- import {build as field,trail,floorY as ground,view} from './src/scenes/golden-field/index.js'
+ import {sown} from './src/scenes/golden-field/landscape.js'
+ import {build as field,startCamera,trail,floorY as ground,view} from './src/scenes/golden-field/index.js'
  const camera=new PerspectiveCamera(62,804/485,.03,view.far)
- window.inspectField=()=> (${inspect})({scene,field,trail,ground,blocked:view.flight.blocked,camera,Raycaster,Vector3})
+ window.inspectDelay=()=> (${delayed})({Group,camera,atlases,fieldVegetation,canopies,disposeObject})
+ window.inspectField=()=> (${inspect})({scene,field,startCamera,trail,ground,sown,blocked:view.flight.blocked,camera,Raycaster,Vector3})
 `}})
 const browser=await chromium.launch({
  executablePath:process.env.CHROME_BIN||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
@@ -231,7 +328,12 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.addScriptTag({content:bundle.outputFiles[0].text})
+ console.log('Late atlas overlap and cancelled start passed',await page.evaluate(()=>window.inspectDelay()))
  const result=await page.evaluate(()=>window.inspectField())
+ console.log('Raised wheat underpainting at the swale',result.covered,result.minCover)
+ assert(result.covered>200&&result.minCover>.4)
+ console.log('Direct seek to first hedge',result.landed)
+ console.log('Stable opening plant tiers',result.opening)
  console.table(result.samples)
  assert.deepEqual(errors,[])
  assert(result.samples.every(s=>s.stable&&s.ears>20&&s.folds>50&&s.mid>0&&s.far>0&&s.banks>0&&s.banks<=4))

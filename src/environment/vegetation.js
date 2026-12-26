@@ -249,7 +249,7 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
    const far=!targets[0]&&!targets[1]
    // A player built without the catalogue can still use the small
    // geometry. Never bake a forest synchronously during a walk.
-   p.useCard=mode?mode==='impostor'&&far:impostors&&!!atlases[p.id]
+   p.useCard=mode&&mode!=='entry'?mode==='impostor'&&far:impostors&&!!atlases[p.id]
    // Keep the small panel material resident for the return trip.
    // All patches of a species share one atlas.
    if(p.visible&&p.useCard&&!p.card){
@@ -267,8 +267,15 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
   // spreads work across frames and the coarse representation covers gaps.
   queue.sort((a,b)=>b.priority-a.priority)
  }
+ const lastEye=new T.Vector3()
  function update(camera){
+  lastEye.copy(eye)
   select(camera)
+  // A long rail seek or Home skips the approach entirely. Start the
+  // new shot with its best resident level, so a distant panel cannot
+  // fill the foreground while a ready 3D hedge is still fading in.
+  // Ordinary travel, turns in place and late arrivals always blend.
+  const cut=impostors&&lastEye.distanceToSquared(eye)>10*10
   const start=performance.now()
   let built=0,pending=false
   for(const {p,level,source} of queue){
@@ -276,7 +283,36 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
    build(p,level,source)
    built++
   }
-  return display(false)||pending
+  return display(cut)||pending
+ }
+ // Resolve the opening view under the existing loading cover. An oak
+ // beside the lens starts at full detail, without briefly filling the
+ // screen with its distant shape. Slow downloads keep streaming into
+ // the normal handoff after the deadline. Retired scenes own no work.
+ async function prepare(camera,current=()=>true){
+  select(camera,'entry')
+  const jobs=queue.slice(),ready=[]
+  let collecting=true
+  const loading=Promise.all(jobs.map(async (job,i)=>{
+   try{
+    const source=await job.source
+    if(collecting)ready[i]=source
+    else if(root.parent)request?.()
+   }catch{/* update retries through the same reader, keeping the base tree */}
+  }))
+  let timer
+  const timeout=new Promise(resolve=>{timer=setTimeout(resolve,2200)})
+  await Promise.race([loading,timeout])
+  clearTimeout(timer)
+  collecting=false
+  if(!current())return
+  // Preserve the seed order even if the network delivers species out of order.
+  for(const [i,source] of ready.entries()){
+   const {p,level}=jobs[i]
+   if(!source||(level===3?p.card:p.layers[level]))continue
+   build(p,level,source)
+  }
+  display(true)
  }
  // A fixed comparison must never capture a fallback or a half-finished
  // transition. Await exactly the requested modules, even on a cold cache.
@@ -307,13 +343,18 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
    const incoming=t=>smoothstep(t,0,.63)
    const outgoing=t=>1-smoothstep(t,.39,1)
    const distant=outgoing(Math.max(mid,fine))
+   // After a cut into a yet-unloaded grove, use the resident 3D
+   // proxy until its branches arrive. The atlas is only useful again
+   // on the way out. Prime it while fully hidden by the middle tier.
+   if(impostors&&instant)p.holdMesh=targets[0]>.98&&distant>0
+   if(p.holdMesh&&(!distant||targets[0]<.84))p.holdMesh=false
    let mix=0
    if(card){
     // Once streamed, the panel occupies the far tier throughout the
     // approach. Do not bring the fallback back between it and the model.
-    const target=p.useCard?1:0
+    const target=p.useCard&&!p.holdMesh?1:0
     const previous=p.mix||0
-    mix=p.mix=instant?target:previous+clamp(target-previous,-step,step)
+    mix=p.mix=instant||(impostors&&!distant)?target:previous+clamp(target-previous,-step,step)
     if(visible&&Math.abs(mix-target)>.0001)pending=true
     const fade=incoming(mix)*distant
     card.root.visible=visible&&fade>.001
@@ -334,5 +375,5 @@ export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}
   }
   return pending
  }
- return {root,update,still}
+ return {root,update,still,prepare}
 }

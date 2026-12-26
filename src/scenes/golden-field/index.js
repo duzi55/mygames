@@ -108,10 +108,10 @@ export function build(season,request){
  slices.add(ground.mesh,8)
  for(const patch of ground.mesh.children)if(patch.isMesh)slices.add(patch,9,.41)
  for(const block of townRoot.children)if(block.userData.lod?.[0]>16000)slices.add(block,4.5)
- return {sky,animate(seconds,camera){
+ return {sky,prepare:trees.prepare,animate(seconds,camera){
   air.value=0
   detail(seconds,camera)
-  trees(camera)
+  trees.update(camera)
   pastureUpdate(camera)
   lane.update(camera)
   banks(camera)

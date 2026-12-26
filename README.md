@@ -21,7 +21,7 @@
 
 | 场景 | 亮点 | 在线直达 |
 | --- | --- | --- |
-| **金穗原野** (`golden-field`) | 穿过长穗麦田和草沟，走向海湾与红瓦山城。默认自由视角，保留自动漫步 | [场景源码](src/scenes/golden-field/index.js) · [实拍](library/thumbs/golden-field.webp) |
+| **金穗原野** (`golden-field`) | 穿过长穗麦田和草沟，走向海湾与红瓦山城。默认自由视角，保留自动漫步 | [进入场景](https://duzi55.github.io/mygames/scenes/golden-field.html) · [场景源码](src/scenes/golden-field/index.js) · [实拍](library/thumbs/golden-field.webp) |
 | **巨木森径** (`giants`) | 第一人称红杉林道漫步、空气透视、生境地被与蕨苔岩 | [进入场景](https://duzi55.github.io/mygames/scenes/giants.html) · [实拍图集](docs/giants/portrait.jpg) |
 | **长风海岸** (`coast`) | 沿海岸走近浪线，观察远海、涌浪、白沫与退水后的湿沙 | [场景源码](src/scenes/coast/index.js) |
 | **四季山门** (`shrine`) | 春花/夏荫/秋枫/冬雪实时平滑换季、唐破风山门与夜间暖灯 | [进入场景](https://duzi55.github.io/mygames/scenes/shrine.html) |
@@ -159,6 +159,8 @@ renderer.render(scene, camera)
 - 沿路下降，越过断续的灌木田界便到农舍，继续沿石阶走进城门。面向山城时从农舍前左转，穿过田埂，沿草沟下坡可到海湾。
 
 [种植器](src/environment/wheat-field.js) 复用素材库 `plant.golden-ears` 的穗形、叶面和颜料，`plant.golden-awns` 仍作为另一种长草独立保留。[田块](src/scenes/golden-field/country.js) 决定地表底色、局部倒伏和留草地带。麦秆沿世界风场摆动，设置无风可静看。近处能分辨单穗和折叶，中远处的[麦丛](src/environment/grain-stands.js)由弯曲、有厚度的交叉笔触组成，从侧面和上方都能看到高低。草沟、树根和路边各自留出草本生长带。
+
+从小路下到第一间木棚，向左前方穿过矮篱，就能走到城墙下的果林。站在果林边往回看，可以比较脚边的坡草、田埂和远处的麦浪。
 
 城墙下的[草坡](src/scenes/golden-field/pasture.js)复用金芒野草的笔触和低矮的连绵草甸。远处每丛草有三个方向的带纹理曲面。走近后，弧度和独立长叶逐渐显现。草冠与地表共用根点，转身和停下时草叶保持朝向。田埂以内留下矮草和荆棘，越过篱带才种高麦。
 

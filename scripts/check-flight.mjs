@@ -63,6 +63,21 @@ try{
  assert.equal(await bar.inputValue(),at)
  await page.keyboard.press('f');await tick()
  assert.notEqual(await bar.inputValue(),at)
+ // Seek and leave the rail in the same input task, before any draw.
+ // The free camera should inherit the requested point, not the last frame.
+ const prior=await tick()
+ await bar.evaluate(el=>{
+  el.value='870'
+  el.dispatchEvent(new Event('input'))
+  document.getElementById('freeCamera').click()
+ })
+ assert.equal(await page.locator('body.flying').count(),1)
+ const landing=await tick()
+ assert.notDeepEqual(landing.slice(0,3),prior.slice(0,3))
+ await page.keyboard.press('f')
+ assert.deepEqual((await tick()).slice(0,3),landing.slice(0,3))
+ assert.equal(await bar.inputValue(),'870')
+ console.log('Seek and free camera in one input task passed')
  await page.click('#leaveWalk')
  await page.click('#spin')
  const rotated=await tick()

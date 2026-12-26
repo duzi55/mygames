@@ -38,13 +38,17 @@ const cloud=cloudControl(canvas,camera,bounds,request)
 let walk={active:false},animal={active:false},identify
 const day=sundial(request)
 const flight=freeCamera(request)
-let shown=null,terrain
+let shown=null,terrain,preparing
 function setFlight(on,from=shown){
  if(on&&(!from||cloud.held))return
  day.close();panel(false)
  cancelGesture()
  $('species').hidden=true
  if(on){
+  // A slider seek can precede this click in the same animation frame.
+  // Resolve the requested rail pose without advancing time or replacing
+  // an explicit recording camera.
+  if(from===shown&&walk.active&&!animal.active)from=walk.update(0)
   animal.stop?.()
   flight.enter(from,view,terrain)
  }else flight.exit()
@@ -86,6 +90,8 @@ function frameGate(on){
  $('approach').setAttribute('aria-pressed',String(on))
 }
 export function loadScene(value,plan=plans[value]){
+ preparing=null
+ canvas.removeAttribute('aria-busy')
  if(flight.active)setFlight(false)
  shown=null;terrain=plan.floorY
  if(animal.active)follow(false)
@@ -133,6 +139,19 @@ export function loadScene(value,plan=plans[value]){
   shown=walk.update(0)
   setFlight(true)
  }
+ // A scene may resolve only the detail visible in its first camera.
+ // A newer selection cancels installation into the retired scene.
+ if(built.prepare&&shown){
+  const current=()=>preparing===built
+  preparing=built
+  canvas.setAttribute('aria-busy','true')
+  return built.prepare(shown,current).finally(()=>{
+   if(!current())return
+   preparing=null
+   canvas.removeAttribute('aria-busy')
+   request()
+  })
+ }
 }
 const orbit={offset:new T.Vector2(),goalOffset:new T.Vector2(),
  yaw:0,tilt:.475,zoom:1,targetYaw:0,targetTilt:.475,targetZoom:1}
@@ -158,7 +177,7 @@ function resize(){
 function request(){if(!frame)frame=requestAnimationFrame(render)}
 function render(now){
  frame=0
- if(capturing)return
+ if(capturing||preparing)return
  drawScene(now)
  if(startTake&&shown){
   // The web loader imports the runtime before the requested scene is ready.
@@ -367,11 +386,11 @@ window.addEventListener('resize',resize)
 if(plans){
  sceneOptions($('mode'),sceneById)
  const screen=window.frameElement?.groveLoading
- function open(id){
+ async function open(id){
   screen?.start(sceneById[id])
   screen?.update(45,'铺设地形与植被')
-  loadScene(id)
-  if(screen){
+  await loadScene(id)
+  if(screen&&id===mode&&!preparing){
    screen.update(92,'绘制光影')
    window.parent.requestAnimationFrame(()=>screen.finish())
   }

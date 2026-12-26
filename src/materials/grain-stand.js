@@ -162,6 +162,10 @@ export function standPaint(seed,{slopeInk,soilBounds,brush}){
     vec3 foot=mix(base*(.893+.129*daylight),leaf,fine*mix(.693,.179,far));
     color=mix(foot,color,(.28+.72*roots)*(1.-.318*heel));
     color+=vec3(.256,.203,.159)*heel*fleck;
+    // Interleaved stems occlude the light at the base of each sheaf.
+    // From above only the crown is visible, even on a steep grade.
+    float occlusion=(1.-smoothstep(.16,.59,t+.18*fleck))*(1.-smoothstep(10.,26.,pigment.w));
+    color*=1.-vec3(.37,.435,.49)*occlusion*(1.-section.z);
     vec2 scumble=mat2(.939,.344,-.344,.939)*p;
     float fibre=texture2D(brush,scumble*vec2(.058,.252)).g-.407;
     vec3 crown=base+vec3(1.,.801,.37)*(.87*fibre+.18*(d-.5)+.07*fleck);

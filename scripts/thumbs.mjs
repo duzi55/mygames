@@ -2,6 +2,7 @@
 import {build} from 'esbuild'
 import {options} from './options.mjs'
 import {levelPlugin} from './prepare-levels.mjs'
+import {impostorPlugin} from './prepare-impostors.mjs'
 import {renderSceneHTML} from './scene-template.mjs'
 import {createRequire} from 'node:module'
 import {writeFileSync,readFileSync,existsSync,mkdirSync} from 'node:fs'
@@ -28,7 +29,7 @@ try{
  import {scenes} from './library/scenes.js'
  const el=document.createElement('canvas'),view=stage(el)
  window.list=assets.filter(a=>a.kind!=='audio').map(a=>a.id)
- window.scenes=scenes.map(s=>s.id)
+ window.scenes=Object.fromEntries(scenes.map(s=>[s.id,s.startupTrees?s.refs:[]]))
  window.thumb=async ([id,level])=>{
   const [w,h]={near:[564,466],middle:[282,233],far:[141,117]}[level]
   const scale=level==='near'?1:2
@@ -42,7 +43,7 @@ try{
  }`}})
  await page.setContent('<!doctype html><body></body>')
  await page.addScriptTag({content:bundle.outputFiles[0].text})
- const {ids,sceneIds}=await page.evaluate(()=>({ids:window.list,sceneIds:window.scenes}))
+ const {ids,refs}=await page.evaluate(()=>({ids:window.list,refs:window.scenes}))
  // The sleeve reuses an actual scene render. Audio never enters the 3D stage.
  const albums={'music.steps':['shrine','#a44d2c'],'music.brook':['camp','#3f7481'],'music.leaves':['forest','#59734b']}
  for(const id of ids.filter(want)){
@@ -52,15 +53,19 @@ try{
    if(errors.length)throw errors[0]
   }
  }
- const wantedScenes=onlyLevels?[]:sceneIds.filter(want)
+ const wantedScenes=onlyLevels?[]:Object.keys(refs).filter(want)
  if(wantedScenes.length){
-  const sceneBundle=await build({...options,entryPoints:['src/core/main.js'],plugins:[levels]})
+  const only=wantedScenes.flatMap(id=>refs[id])
+  const plugins=[levels]
+  if(only.length)plugins.push(await impostorPlugin({only}))
+  const sceneBundle=await build({...options,entryPoints:['src/core/main.js'],plugins})
   const sceneScript='<script>'+sceneBundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')+'</script>'
   for(const id of wantedScenes){
    const html=renderSceneHTML({preset:id,transparent:true,appScript:sceneScript})
     .replace('<head>','<head><script>window.framesToDraw=[];requestAnimationFrame=f=>framesToDraw.push(f)</script>')
    await page.goto('about:blank')
-   await page.setContent(html)
+   await page.setContent(html,{timeout:120000})
+   await page.locator('#view[aria-busy=true]').waitFor({state:'detached'})
    save(id,await page.evaluate(id=>{
     if(id==='coast'){
      const distance=document.getElementById('distance')

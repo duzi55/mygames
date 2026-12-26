@@ -160,8 +160,8 @@ export function orchard(ground,sites,request,outerFloor){
  const roots=plants.finish(17)
  const plantsByDistance=fieldVegetation(rows,(x,z)=>ground.heightAt(x,z)??outerFloor(x,z),request,canopies,{impostors:true})
  scene.add(plantsByDistance.root)
- return eye=>{
+ return {prepare:plantsByDistance.prepare,update(eye){
   roots(eye)
   if(plantsByDistance.update(eye))request?.()
- }
+ }}
 }

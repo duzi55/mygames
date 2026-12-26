@@ -37,7 +37,8 @@ async function open(id){
   await paint()
   if(token!==generation)return
   const runtime=modules[0],scene=modules[files.indexOf(plan.files[0])]
-  runtime.loadScene(id,scene)
+  await runtime.loadScene(id,scene)
+  if(token!==generation)return
   screen.update(92,'绘制光影')
   // loadScene queues the first draw. Let it reach the compositor before revealing it.
   await paint()

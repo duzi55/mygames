@@ -73,6 +73,7 @@ try{
  await page.setContent(renderSceneHTML({preset:'golden-field'}))
  await page.evaluate(()=>{window.requestAnimationFrame=()=>1})
  await page.addScriptTag({content:bundle.outputFiles[0].text})
+ await page.locator('#view[aria-busy=true]').waitFor({state:'detached'})
  assert.deepEqual(errors,[])
  console.log('Chromium',browser.version(),await page.locator('#view').evaluate(c=>{
   const ctx=c.getContext('webgl2')
