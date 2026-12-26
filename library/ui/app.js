@@ -239,7 +239,7 @@ function details(a){
  <div class="line paramTitle"><h3>${a.license?'模型参数':'生成参数'}</h3><button id="restore">${I('reset',15)}恢复默认</button></div>
  <div id="params">${Object.entries(params).map(([key,value])=>{
   const [title,min,max,step]=fields[key]
-  const label=a.kind==='grassland'&&key==='density'?'草叶密度':title
+  const label=a.kind==='grassland'&&key==='density'?'草叶密度':a.kind==='coast'&&key==='speed'?'浪速':title
   if(key==='seed')return `<div class="row"><label for="seed">${label}</label><input type="number" min="1" max="999999" id="seed" data-key="seed" value="${value}"><button id="random">${I('dice',17)}换一组</button></div>`
   return `<label class="row"><span>${label}</span><input aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" data-key="${key}" value="${value}"><output></output></label>`
  }).join('')}</div>
@@ -301,7 +301,8 @@ function details(a){
   }
   solar?.sync(stage.yaw)
   start=t
-  const animated=bank?params.wind>0&&params.cloudCover>0:a.kind==='grassland'?params.wind>0:!['shrine','rock','tent','house'].includes(a.kind)
+  const animated=bank?params.wind>0&&params.cloudCover>0:
+   a.kind==='grassland'?params.wind>0:a.kind==='coast'?params.speed>0:!['shrine','rock','tent','house'].includes(a.kind)
   if(spin||animated)schedule()
  }
  async function refresh(first=false){
@@ -343,7 +344,7 @@ function details(a){
    const {stage:make,sunHandle}=await import('../stage.js')
    if(disposed)return
    stage=previewStage??=make(canvas)
-   if(['tree','shrine','house'].includes(a.category)||['rock','fire','tent','grassland','cloudBank'].includes(a.kind))solar=sunHandle(box,schedule,true)
+   if(['tree','shrine','house'].includes(a.category)||['rock','fire','tent','grassland','coast','cloudBank'].includes(a.kind))solar=sunHandle(box,schedule,true)
    stage.spin(spin);resize();observer.observe(box);refresh(true)
   }catch(error){fallback(error)}
  }
@@ -386,6 +387,9 @@ function details(a){
   const input=e.target,k=input.dataset.key
   if(!k||input.value==='')return
   params[k]=recipe(a.id,{[k]:+input.value}).params[k]
+  if(a.kind==='coast'&&ready&&(k==='swell'||k==='speed')){
+   stage.setTide(params);display();schedule();return
+  }
   if(bank&&['opticalDepth','cloudCover','cloudShade'].includes(k)&&ready){stage.setCloud(k,params[k]);display();schedule();return}
   if(k==='wind'&&(bank||a.kind==='grassland')&&ready){stage.setWind(params[k]);display();schedule();return}
   if(k==='lightPower'&&ready){stage.power(params[k]);display();schedule();return}

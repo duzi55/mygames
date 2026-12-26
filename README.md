@@ -1,15 +1,17 @@
-# 林间集 · 程序化风格化自然素材库与微缩场景集
+# 林间集 · 程序化风格化自然素材库与实时三维场景集
 
 ![溪畔营地](library/thumbs/camp.webp)
 
 基于 **Three.js + WebGL 2** 的程序化风格化自然素材库与实时三维场景集。无需外部贴图包或预烘焙光影，全部树木、草地、山石、水流、白狼与山门建筑均由程序化几何与自定义着色器实时绘制，支持 360° 手动拖光、昼夜切换、风场控制、四季变换与自由漫游。
+
+全项目优先考虑玩家在正常游戏尺度下看到的画面，沿实际路线检查从远望到近看的变化。微缩景观和白底素材展示可保留为辅助预览。
 
 - **在线体验**：[打开场景集](https://duzi55.github.io/mygames/) · [浏览素材库](https://duzi55.github.io/mygames/#assets/tree)
 - **核心文档**：[架构与演进规划](ARCHITECTURE.md) · [光源与素材接入](LIGHTING.md) · [性能预算与实测](PERFORMANCE.md) · [视觉参考](REFERENCES.md) · [开发协作约定](AGENTS.md)
 
 ## 源码导航
 
-| [运行核心](src/core) | [光照](src/lighting) | [生态环境](src/environment) | [相机](src/camera) | [共享材质](src/materials) | [六个场景](src/scenes) | [交互界面](src/ui) |
+| [运行核心](src/core) | [光照](src/lighting) | [生态环境](src/environment) | [相机](src/camera) | [共享材质](src/materials) | [场景](src/scenes) | [交互界面](src/ui) |
 | --- | --- | --- | --- | --- | --- | --- |
 | 渲染与释放 | 主光与阴影 | 地形、风和水 | 自由与自动 | 笔触与着色 | 布局与行为 | 输入与取景 |
 
@@ -20,6 +22,7 @@
 | 场景 | 亮点 | 在线直达 |
 | --- | --- | --- |
 | **巨木森径** (`giants`) | 第一人称红杉林道漫步、空气透视、生境地被与蕨苔岩 | [进入场景](https://duzi55.github.io/mygames/scenes/giants.html) · [实拍图集](docs/giants/portrait.jpg) |
+| **长风海岸** (`coast`) | 沿海岸走近浪线，观察远海、涌浪、白沫与退水后的湿沙 | [场景源码](src/scenes/coast/index.js) |
 | **四季山门** (`shrine`) | 春花/夏荫/秋枫/冬雪实时平滑换季、唐破风山门与夜间暖灯 | [进入场景](https://duzi55.github.io/mygames/scenes/shrine.html) |
 | **溪畔营地** (`camp`) | 风格化溪流、暖光帐篷、跳动篝火、灯串与连绵草甸 | [进入场景](https://duzi55.github.io/mygames/scenes/camp.html) |
 | **秋日森径** (`forest`) | 32 株多树种批量种植、白狼自主探索与跟随漫步 | [进入场景](https://duzi55.github.io/mygames/scenes/forest.html) |
@@ -32,10 +35,10 @@
 
 ## 核心特性
 
-- **统一手绘渲染风格**：以白底微缩绘本与块面笔触为视觉基准，用 32 行色板查表（`DataTexture`）与共享世界空间法线驱动冷暖色阶，避免塑料反光与烘焙死阴影。
+- **统一手绘渲染风格**时，以成组的色块和笔触塑造体积，结合色板查表（`DataTexture`）与世界空间法线表现冷暖变化。
 - **实时动态光照系统**：所有场景与 3D 素材接入同一套太阳方向、昼夜天空色、实时深度阴影图以及最多 5 组局部点/线光源（灯笼、帐篷、篝火），可随时拖动太阳验证五向受光与投影。
-- **60 件参数化素材**：覆盖树木、花草与草地刷、白狼、山石与水体、露营道具、流云与动态云层、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
-- **现代化按需分包架构**：线上版本将图库壳层、外部缓存样式、共享 3D 运行时、6 个独立场景（`js/scenes/*.js`）及 8 个 3D 素材分类（`js/assets/*.js`）彻底拆包并在构建期做依赖隔离校验，保证首屏轻量与长期可扩展。详见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+- **61 件参数化素材**覆盖树木、花草与草地刷、白狼、山石与水体、露营道具、流云与动态云层、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及场景纯音乐，支持在线旋转预览、实时调参、换种子与导出 JSON 配方。
+- **按需加载**将图库、样式、共享 3D 运行时、7 个独立场景（`js/scenes/*.js`）和 8 个 3D 素材分类（`js/assets/*.js`）分包，构建时校验依赖隔离。详见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ## 快速开始
 
@@ -60,10 +63,11 @@ npm test              # 运行全套 Playwright 浏览器回归测试
 
 ## 场景交互说明
 
-- **自由视角**：六个场景均可点击「自由视角」或按 `F` 切换（桌面 `WASD` + 鼠标环顾 + `Q`/`E` 升降 + `Shift` 加速；触屏摇杆平移 + 拖动环顾；`Home`/双击复位，`Esc`/`F` 返回原视角）。
+- **自由视角**支持全部场景。点击「自由视角」或按 `F` 切换（桌面 `WASD` + 鼠标环顾 + `Q`/`E` 升降 + `Shift` 加速；触屏摇杆平移 + 拖动环顾；`Home`/双击复位，`Esc`/`F` 返回原视角）。
 - **手动打光**：点击右上角时间 →「手动打光」可拖动太阳方向，双击复位；时间滑杆独立控制昼夜。
 - **四季山门**：右上角「春、夏、秋、冬」平滑切换季节（约 1.4 秒，保持机位与手动光向不变），支持「阶前仰望 / 回到全景」。
 - **巨木森径**：默认沿红杉林道漫步，滚轮、`W`/`S` 或底部进度条控制前后位置，按 `H` 进入纯净取景模式。
+- **长风海岸**从高处望向海湾。按 `W` / `S`、滚轮或拖动底部进度条前后移动，在约 95% 处沿岸看浪，拉到终点可站在水边看退潮。
 - **纯净取景与配乐**：按 `H` 或点击取景框按钮隐藏全部界面（轻点画面、`H` 或 `Esc` 恢复）；左上角唱片可切歌、拖动进度与调节音量（每个场景独立记忆配置）。
 
 ## 作为素材库复用
@@ -85,6 +89,23 @@ scene.add(apple.root)
 ```
 
 全部素材 ID、参数范围、缩略图路径与场景引用关系由构建自动同步至 [library/manifest.json](library/manifest.json)，配置源在 [library/catalog.js](library/catalog.js) 与 [library/scenes.js](library/scenes.js)。
+
+### 将潮汐海岸接到已有地形
+
+[潮汐海岸](src/environment/coast.js)（`nature.coast`）可独立使用。默认提供远海、近浪和一段延伸到岸上 1.25 个单位的潮间带。海平面位于局部坐标 `y = 0`，沿 X 轴延伸，向 −Z 出海。`shore(x)` 返回海岸线的 Z 坐标。已有沙滩时，给海面传入相同的高程函数，设 `sand: false` 保留原地形。
+
+```js
+import {createAsset} from './library/create.js'
+
+const shore = x => .4 * Math.sin(.8 * x)
+const height = (x, z) => .07 * (z - shore(x))
+const sea = await createAsset('nature.coast', {swell: 1, speed: 1, seed: 7321},
+  {shore, height, sand: false})
+scene.add(sea.root)
+// 渲染前调用 sea.update(seconds, camera)，离场时调用 sea.dispose()
+```
+
+[长风海岸](src/scenes/coast/index.js)按每单位 4 米设置步行视角。远处在稀疏网格上采样笔触贴图，走近时按相机与海岸各段的距离增加几何细节。素材库使用 `{preview: true}` 预览一小段浪线。网页构建后运行 `node scripts/check-coast.mjs`，单文件构建 `npm run build:offline -- coast` 后可加 `--offline` 复测。
 
 ### 接入共享主光与实时阴影
 

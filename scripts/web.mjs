@@ -112,6 +112,7 @@ export async function buildWeb(){
 
  // Check actual bundled dependencies for every scene, including indirect imports.
  const sceneOwners={
+  'src/environment/coast.js':['coast'],
   'src/scenes/giants/index.js':['giants'],'presets/风格化的树/highland.js':['giants'],
   'src/scenes/forest/grove.js':['forest'],'src/camera/roam.js':['forest'],'library/models/wolf.js':['forest'],
   'library/models/camp.js':['camp'],'library/models/canvas.js':['camp'],'src/environment/water.js':['camp','meadow'],
@@ -134,6 +135,7 @@ export async function buildWeb(){
 
  // Check actual bundled dependencies for every categorized asset builder.
  const categoryOwners={
+  'src/environment/coast.js':['nature'],
   'presets/风格化的树/highland.js':['tree'],'presets/风格化的树/longleaf.js':['tree'],'presets/风格化的树/forest.js':['tree'],
   'src/environment/grassland.js':['plant'],'src/environment/understory.js':['plant','nature'],
   'library/models/wolf.js':['animal'],

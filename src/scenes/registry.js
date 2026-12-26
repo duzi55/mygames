@@ -6,4 +6,5 @@ import * as camp from './camp/index.js'
 import * as meadow from './meadow/index.js'
 import * as shrine from './shrine/index.js'
 import * as giants from './giants/index.js'
-export const plans={giants,trees,forest,camp,meadow,shrine}
+import * as coast from './coast/index.js'
+export const plans={coast,giants,trees,forest,camp,meadow,shrine}

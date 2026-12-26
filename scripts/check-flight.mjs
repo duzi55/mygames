@@ -51,7 +51,7 @@ try{
   assert(!await page.locator('body.flying').count())
   console.log(id,'WASD, height, drag and return passed')
  }
- for(const id of ['giants','meadow','trees','camp','shrine','forest']){
+ for(const id of ['giants','coast','meadow','trees','camp','shrine','forest']){
   if(id!=='giants')await page.selectOption('#mode',id)
   await check(id)
  }

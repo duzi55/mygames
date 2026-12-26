@@ -50,10 +50,15 @@ try{
     .replace('<head>','<head><script>window.framesToDraw=[];requestAnimationFrame=f=>framesToDraw.push(f)</script>')
    await page.goto('about:blank')
    await page.setContent(html)
-   save(id,await page.evaluate(()=>{
+   save(id,await page.evaluate(id=>{
+    if(id==='coast'){
+     const distance=document.getElementById('distance')
+     distance.value=978
+     distance.dispatchEvent(new Event('input'))
+    }
     framesToDraw.splice(0).forEach(f=>f(240))
     return document.querySelector('#view').toDataURL('image/webp',.94)
-   }))
+   },id))
    if(errors.length)throw errors[0]
   }
  }

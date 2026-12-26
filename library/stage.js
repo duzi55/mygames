@@ -69,7 +69,7 @@ export function stage(canvas){
  let version=0
  async function show(id,params={},keep=false){
   const v=++version
-  const next=await createAsset(id,params)
+  const next=await createAsset(id,params,{preview:true})
   if(v!==version){next.dispose();return}
   clear();model=next
   const {root,bounds}=model,a=byId[id],tree=a.category==='tree'
@@ -78,7 +78,7 @@ export function stage(canvas){
   const views={
    'house.hilltown':[-.115,.286],'house.farm':[-.485,.241],'house.barn':[-.536,.242],
    'house.belfry':[-.497,.143],'house.chapel':[-.527,.203],'house.gate':[-.383,.176],
-   'plant.golden-ears':[-.19,.235],'plant.golden-awns':[-.33,.31],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],cloudBank:[0,-.055],tent:[.02,.26],fire:[0,.24]}
+   'plant.golden-ears':[-.19,.235],'plant.golden-awns':[-.33,.31],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],coast:[-.41,.73],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],cloudBank:[0,-.055],tent:[.02,.26],fire:[0,.24]}
   const [yaw,pitch]=views[id]||views[a.file]||views[a.kind]||({'shrine.fox':[.53,.14],'shrine.stairs':[.37,.54],'shrine.paving':[.21,.95],'shrine.lantern':[.44,.26],'shrine.gate':[-.24,.23]})[id]||[0,.156]
   const bank=a.kind==='cloudBank'
   // Retain a sense of scale when the user changes the span, while keeping
@@ -105,18 +105,18 @@ export function stage(canvas){
   // Fit a kilometre-wide cloud while retaining the gallery's ground distances.
   distance=bank?scale*2:house?Math.max(22,dim.length()*.67):22
   camera.far=bank?distance*2:Math.max(150,distance*2.1)
-  const lit=tree||house||bank||a.category==='shrine'||['rock','fire','tent','grassland'].includes(a.kind)
+  const lit=tree||house||bank||a.category==='shrine'||['rock','fire','tent','grassland','coast'].includes(a.kind)
   lamps.attach(root)
   light.enabledForest.value=lit?1:0
   if(!keep)setHour(9)
-  if(lit&&!bank){
+  if(lit&&!bank&&a.kind!=='coast'){
    if(tree)focus.y*=.97
    shadows.attach(root,Math.max(dim.y*(house?1.94:1.55),dim.x*1.7,dim.z*1.7))
    shadow=paperShadow(tree?dim.y*.68:Math.max(dim.x,dim.y,dim.z)*.85)
    scene.add(shadow)
   }
   if(a.kind==='fire')focus.set(0,.47,0)
-  if(!['house.hilltown','house.farm'].includes(a.id)&&!['water','cloud','cloudBank','grassland'].includes(a.kind)){
+  if(!['house.hilltown','house.farm'].includes(a.id)&&!['water','cloud','cloudBank','grassland','coast'].includes(a.kind)){
    pad=foot(tree?Math.min(dim.y*.77,dim.x*1.18):Math.max(dim.x,dim.z)*1.45,tree)
    if(tree)pad.position.y=.018
    scene.add(pad)
@@ -154,6 +154,9 @@ export function stage(canvas){
   const field={cloudCover:'coverage',cloudShade:'shade',opticalDepth:'opticalDepth',cycle:'cycle'}[key]
   if(field&&base?.weather)base.weather[field]=value
  }
+ function setTide({swell,speed}){
+  if(model?.recipe.id==='nature.coast')Object.assign(model.recipe.params,{swell,speed})
+ }
  function setWind(value){
   if(base?.weather)base.rate=value/.3
   model?.root.traverse(o=>{
@@ -189,5 +192,5 @@ export function stage(canvas){
    az=v.az;tilt=T.MathUtils.clamp(v.tilt,-.24,1.49);zoom=clampZoom(v.zoom)
   }
  }
- return {capture,setView,show,power,setWind,setCloud,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=clampZoom(zoom*f)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
+ return {capture,setView,show,power,setWind,setTide,setCloud,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=clampZoom(zoom*f)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
 }

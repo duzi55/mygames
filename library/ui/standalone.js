@@ -20,7 +20,7 @@ import {readTake,rememberTemplate} from '../../src/ui/record-file.js'
 function initialCamera(plan){
  const options=plan.view||{}
  if(options.immersive){
-  const eye=new PerspectiveCamera(44,1,.055,65)
+  const eye=new PerspectiveCamera(44,1,.055,options.far??65)
   const z=8.87,x=plan.trail?.(z)??0
   eye.position.set(x,plan.floorY(x,z)+1.59/(plan.metresPerUnit||1),z)
   eye.setViewOffset(1,1,0,-.15,1,1)

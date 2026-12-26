@@ -20,6 +20,7 @@
 
 - [library/catalog.js](library/catalog.js) 登记稳定 ID、种类、参数、来源和许可。[library/scenes.js](library/scenes.js) 登记场景名称、引用、种植与布局。它们在首页加载，保持纯数据和轻量函数。
 - [library/create.js](library/create.js) 提供公开的异步 `createAsset(id, params)`。选择树木、植物、动物、自然、营地、天空、山门或[山城建筑](presets/风格化的房屋/README.md)时才加载 [对应分类](library/builders)。浏览器复用成功导入的模块。失败后保留缩略图和参数，允许重试，也可以打开同类其他素材。再次失败可手动刷新。
+- [潮汐海岸](src/environment/coast.js) 在 `createAsset(id, params, site)` 的第三个参数里接收岸线和地形函数。游戏中的坐标原点位于平均海平面，素材库通过 `site.preview` 选择局部展示。使用示例见 [海岸接入](README.md#将潮汐海岸接到已有地形)。
 - [library/models](library/models) 放多处复用的实体造型。[library/scenery.js](library/scenery.js) 让山门同步调用同一套树形与岩石生成器。新增造型只写一份，预览和场景按需引用，避免场景打包整个分类。
 - [树木预设](presets/风格化的树) 只负责树种和长势。共享树叶、草叶与岩面笔触放在材料目录。树冠移动和停步保持同一批实例，巨木森径使用固定于枝条的双面叶簇。
 - [library/stage.js](library/stage.js) 复用预览渲染器。关闭或切换时释放旧模型，丢弃过期异步结果。[library/ui](library/ui) 只负责目录、预览和导航，场景界面在 `src/ui/`。
@@ -43,8 +44,10 @@ npm test
 node scripts/check-flight.mjs
 node scripts/check-floor.mjs stable
 node scripts/check-giants.mjs
-npm run build:offline -- giants shrine
+node scripts/check-coast.mjs
+npm run build:offline -- giants shrine coast
 node scripts/check-giants.mjs --offline
+node scripts/check-coast.mjs --offline
 ```
 
 更新缩略图可运行 `node scripts/thumbs.mjs tree.redwood giants`，随后重新构建。默认构建校验目录、素材来源、场景引用和打包依赖，测试核对网页与离线注册、分类模块失败恢复、预览、光照、季节和配乐。分包节省传输量，帧时间与显存另按 [性能计划](PERFORMANCE.md) 测量。
