@@ -45,7 +45,7 @@ export function stage(canvas){
  const scene=new T.Scene()
  const lamps=localLights(),shadows=treeShadows(renderer)
  let shadow,model,pad,scale=1,base,focus,az,tilt,zoom,spin=false,time=0
- let width=1,height=1,margin=1
+ let width=1,height=1,margin=1,distance=22
  function resize(w,h){
   if(w<=0||h<=0||width===w&&height===h)return
   width=w;height=h
@@ -75,7 +75,10 @@ export function stage(canvas){
   const {root,bounds}=model,a=byId[id],tree=a.category==='tree'
   scene.add(root)
   const dim=bounds.getSize(new T.Vector3())
-  const views={'plant.golden-ears':[-.19,.235],'plant.golden-awns':[-.33,.31],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],coast:[-.41,.73],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
+  const views={
+   'house.hilltown':[-.115,.286],'house.farm':[-.485,.241],'house.barn':[-.536,.242],
+   'house.belfry':[-.497,.143],'house.chapel':[-.527,.203],'house.gate':[-.383,.176],
+   'plant.golden-ears':[-.19,.235],'plant.golden-awns':[-.33,.31],grassland:[-.22,.57],wolf:[.74,.17],plant:[.19,.38],gltf:[.7,.43],wheelbarrow:[1.02,.46],bucket_water:[.55,.59],resource_lumber:[.92,.51],coast:[-.41,.73],water:[-.68,.92],rock:[.4,.34],cloud:[0,.04],tent:[.02,.26],fire:[0,.24]}
   const [yaw,pitch]=views[id]||views[a.file]||views[a.kind]||({'shrine.fox':[.53,.14],'shrine.stairs':[.37,.54],'shrine.paving':[.21,.95],'shrine.lantern':[.44,.26],'shrine.gate':[-.24,.23]})[id]||[0,.156]
   base={yaw,pitch}
   if(!keep||!Number.isFinite(az))reset()
@@ -87,18 +90,23 @@ export function stage(canvas){
   if(a.kind==='water')scale=11.4
   if(a.kind==='plant')scale*=1.06
   focus=bounds.getCenter(new T.Vector3())
-  const lit=tree||a.category==='shrine'||['rock','fire','tent','grassland','coast'].includes(a.kind)
+  // A wide village needs space to orbit, including the far corner at 1.45× scale.
+  const house=a.category==='house'
+  if(a.id==='house.hilltown')scale=1.03*Math.max(dim.x*.888,dim.z*.73,h)
+  distance=house?Math.max(22,dim.length()*.67):22
+  camera.far=Math.max(150,distance*2.1)
+  const lit=tree||house||a.category==='shrine'||['rock','fire','tent','grassland','coast'].includes(a.kind)
   lamps.attach(root)
   light.enabledForest.value=lit?1:0
   if(!keep)setHour(9)
   if(lit&&a.kind!=='coast'){
    if(tree)focus.y*=.97
-   shadows.attach(root,Math.max(dim.y*1.55,dim.x*1.7,dim.z*1.7))
+   shadows.attach(root,Math.max(dim.y*(house?1.94:1.55),dim.x*1.7,dim.z*1.7))
    shadow=paperShadow(tree?dim.y*.68:Math.max(dim.x,dim.y,dim.z)*.85)
    scene.add(shadow)
   }
   if(a.kind==='fire')focus.set(0,.47,0)
-  if(!['water','cloud','grassland','coast'].includes(a.kind)){
+  if(!['house.hilltown','house.farm'].includes(a.id)&&!['water','cloud','grassland','coast'].includes(a.kind)){
    pad=foot(tree?Math.min(dim.y*.77,dim.x*1.18):Math.max(dim.x,dim.z)*1.45,tree)
    if(tree)pad.position.y=.018
    scene.add(pad)
@@ -112,7 +120,7 @@ export function stage(canvas){
   const aspect=width/height
   camera.top=scale*.5/zoom*Math.max(shadow?margin:1,1.12/aspect)
   camera.bottom=-camera.top;camera.right=aspect*camera.top;camera.left=-camera.right
-  camera.position.set(Math.sin(az)*Math.cos(tilt),Math.sin(tilt),Math.cos(az)*Math.cos(tilt)).multiplyScalar(22).add(focus)
+  camera.position.set(Math.sin(az)*Math.cos(tilt),Math.sin(tilt),Math.cos(az)*Math.cos(tilt)).multiplyScalar(distance).add(focus)
   camera.lookAt(focus);camera.updateProjectionMatrix()
   model.update?.(time,camera)
   lamps.update()

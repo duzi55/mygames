@@ -1,9 +1,10 @@
 // Stable references are independent of labels and gallery order. Shared by
 // the HTML catalogue, Three.js builders, scene plans and offline exports.
 export const categories = {
- tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气',shrine:'山门建筑',music:'音乐'
+ tree:'树木', plant:'花草', animal:'动物', nature:'山石与水', camp:'露营', sky:'天气',shrine:'山门建筑',house:'山城建筑',music:'音乐'
 }
 export const fields = {
+ roofHeight:['屋脊高度',.65,1.45,.05],
  earHeight:['穗高',.14,.48,.01],grassHeight:['草高',.14,.48,.01],sowing:['播种密度',.5,1.4,.05],
  fusion:['连片程度',.1,1,.05],
  bladeHeight:['草叶高度',.045,.23,.005],
@@ -74,6 +75,15 @@ for(const [key,name,en,group] of [
  ['gate','唐破风山门','Gabled Gate','门楼'],['paving','苔青石地板','Mossy Flagstones','铺地'],['stairs','双层苔石阶','Mossy Steps','铺地'],
  ['lantern','木格石灯','Path Lantern','灯具'],['fox','石狐','Fox Guardian','石雕']
 ]) add('shrine.'+key,name,en,group,'shrine',{width:1,tall:1,depth:1,...(['gate','lantern'].includes(key)?{lightPower:1}:{}),...(['gate','stairs','paving'].includes(key)?{seed:219}:{})},{source:['stairs','paving'].includes(key)?'library/models/shrine-stone.js':'library/models/shrine-kit.js'})
+for(const [id,name,en,group,seed,source] of [
+ ['hilltown','赤瓦山城','Hilltop Village','建筑群',568,'settlement'],
+ ['farm','红瓦石屋','Farmhouse','民居',115,'farm'],
+ ['barn','木板谷仓','Timber Barn','民居',671,'dwelling'],
+ ['belfry','尖顶钟塔','Bell Tower','城堡',281,'belfry'],
+ ['chapel','石砌礼堂','Stone Chapel','城堡',163,'belfry'],
+ ['gate','拱券城门','Vaulted Gate','城堡',354,'curtain']
+])add('house.'+id,name,en,group,'house',{width:1,tall:1,depth:1,...(id==='farm'?{roofHeight:1}:{}),seed},
+ {source:'library/models/hamlet/'+source+'.js'})
 for(const [key,name,en,scenes,description] of [
  ['steps','山门小调','Temple Steps',['shrine'],'拨弦、竹笛与轻巧的木拍'],
  ['brook','溪畔晴日','Sunny Brook',['camp','meadow'],'指弹吉他、手鼓与清脆的钟琴'],
