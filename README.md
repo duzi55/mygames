@@ -39,7 +39,7 @@
 
 - **统一手绘渲染风格**时，以成组的色块和笔触塑造体积，结合色板查表（`DataTexture`）与世界空间法线表现冷暖变化。
 - **实时动态光照系统**：所有场景与 3D 素材接入同一套太阳方向、昼夜天空色、实时深度阴影图以及最多 5 组局部点/线光源（灯笼、帐篷、篝火），可随时拖动太阳验证五向受光与投影。
-- **64 件素材**包含树木、花草与草地刷、白狼、手绘地表与土径、山石与水体、露营道具、流云与动态云层、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及 3 首场景纯音乐。
+- **67 件素材**包含树木、花草与草地刷、白狼、手绘地表与土径、山石与水体、露营道具、流云与动态云层、山门建筑、[山城建筑](presets/风格化的房屋/README.md)及 6 首场景纯音乐。
 - **61 件三维素材**各有近、中、远三张[分级缩略图](library/levels/README.md)。打开单件预览，可以在同一机位和光照下切换三档，旋转、俯视、拖动太阳、调参、换种子和导出 JSON 配方。
 - **多角度远景贴图**覆盖 18 种树和田埂灌丛。构建时从每件原素材采集笔触、法线和深度，场景实时计算光照与投影。在单件预览中点「贴图」。
 - **网页按需加载**图库、共享 3D 运行时、9 个独立场景（`js/scenes/*.js`）、8 个三维分类（`js/assets/*.js`）以及每件素材的中景和远景（`js/levels/*.js`）。构建期间校验模块依赖。详见[架构说明](ARCHITECTURE.md)。
@@ -288,4 +288,4 @@ const updateGrass = field.sow({bounds: [-20, -40, 20, 29], floorY: grassY, mask:
 
 - 程序化树木、草地、白狼、水体、岩石与山门建筑均由本项目着色器与几何生成器原创实现。
 - 四件露营木制道具（独轮车、橡木桶、木柴堆、小水桶）基于 Kay Lousberg 的 [KayKit Medieval Hexagon Pack 1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0)（[CC0 1.0](library/kaykit/LICENSE.txt)），经 [library/kaykit/paint.js](library/kaykit/paint.js) 重绘为营地手绘材质。
-- 场景纯音乐（`music.steps`、`music.brook`、`music.leaves`）由 Sound 生成；字体子集 Ma Shan Zheng 遵循 [SIL OFL](library/ui/OFL.txt)；Three.js 遵循 MIT 许可。
+- 场景纯音乐（`music.steps`、`music.brook`、`music.leaves`、`music.wheat-steps`、`music.shells`、`music.pine-wind`）由 Sound 生成。字体子集 Ma Shan Zheng 遵循 [SIL OFL](library/ui/OFL.txt)。Three.js 遵循 MIT 许可。

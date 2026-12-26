@@ -55,7 +55,9 @@ console.log('离线总包已生成',outDir+'/index.html')
 
 const requested=process.argv.slice(2)
 if(requested.length){
- const standalone=embed(addTemplate(demo))
+ // A standalone scene can change locations without a parent gallery.
+ // Include the shared plant atlases once for all walkable tree fields.
+ const standalone=await embedImpostors(embed(addTemplate(demo)),only)
  mkdirSync(outDir+'/scenes',{recursive:true})
  for(const id of requested){
   const scene=manifest.scenes.find(s=>s.id===id)

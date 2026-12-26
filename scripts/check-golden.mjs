@@ -27,6 +27,8 @@ try{
  await card.waitFor()
  assert.equal(await page.locator('#entries .landscape').count(),sceneCount)
  assert(![...files].some(f=>f.includes('/js/scenes/')))
+ const vegetation=['tree.oak','tree.apple','tree.juniper','plant.hedgerow']
+ const atlases=Promise.all(vegetation.map(id=>page.waitForRequest(r=>r.url().includes('/js/impostors/'+id+'-'))))
  await card.click()
  const active=page.frameLocator('#world iframe')
  const ready=active.locator('body.walking.flying')
@@ -36,6 +38,8 @@ try{
  assert.equal(await active.locator('#mode').inputValue(),'golden-field')
  assert.deepEqual([...files].filter(f=>f.includes('/js/scenes/')).map(f=>f.split('/').pop().split('-').slice(0,-1).join('-')),['golden-field'])
  assert(![...files].some(f=>f.endsWith('.mp3')))
+ await atlases
+ assert.equal([...files].filter(f=>f.includes('/js/impostors/')).length,vegetation.length)
  const canvas=active.locator('#view')
  const settle=async()=>canvas.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
  async function snap(name){
