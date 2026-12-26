@@ -7,7 +7,7 @@ export function freeCamera(request){
  const keys=new Set(),stick=new T.Vector2(),motion=new T.Vector3()
  const pad=document.getElementById('flightPad'),lifts=document.querySelectorAll('[data-lift]')
  const clamp=T.MathUtils.clamp
- let active=false,terrain,immersive=false,speed,held=null,drag=null,changed=false
+ let active=false,terrain,immersive=false,bounds,speed,held=null,drag=null,changed=false
  const controls=['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','ShiftLeft','ShiftRight']
  function reset(){
   eye.copy(home)
@@ -27,9 +27,10 @@ export function freeCamera(request){
    const dist=from.top/from.zoom/Math.tan(home.fov*Math.PI/360)
    home.translateZ(dist-22)
   }
-  home.far=Math.max(100,home.position.length()+60)
+  home.far=view.far??Math.max(100,home.position.length()+60)
+  bounds=view.flightBounds??[-10,10,-26,17]
   home.near=.028
-  speed=immersive?1.02:Math.max(1.9,Math.min(8,home.position.length()*.24))
+  speed=immersive?(view.flightSpeed??1.02):Math.max(1.9,Math.min(8,home.position.length()*.24))
   reset()
  }
  function movePad(e){
@@ -80,8 +81,8 @@ export function freeCamera(request){
    // Retain height above the sloping path while strafing off the rail.
    const p=eye.position,h=p.y-terrain(p.x,p.z)
    motion.applyAxisAngle(T.Object3D.DEFAULT_UP,eye.rotation.y)
-   p.x=clamp(p.x+motion.x*d,-10,10)
-   p.z=clamp(p.z+motion.z*d,-26,17)
+   p.x=clamp(p.x+motion.x*d,bounds[0],bounds[1])
+   p.z=clamp(p.z+motion.z*d,bounds[2],bounds[3])
    p.y=terrain(p.x,p.z)+clamp(h+y*d,.085,16)
   }else{
    eye.position.addScaledVector(motion.applyQuaternion(eye.quaternion),d)

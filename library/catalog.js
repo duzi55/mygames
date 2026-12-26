@@ -15,7 +15,7 @@ export const fields = {
  density:['枝叶密度',.45,1.45,.05], fruit:['挂果量',0,72,1,'颗'],
  width:['横向比例',.6,1.45,.05], tall:['纵向比例',.6,1.4,.05], count:['簇数',1,45,1],
  tail:['尾巴长度',.72,1.22,.02], ears:['耳朵大小',.75,1.35,.05], pace:['动作速度',.25,1.8,.05],
- speed:['流速',0,2,.05], wind:['风力',0,1,.05], tone:['叶色明度',.3,.88,.02],
+ swell:['浪高倍率',.25,1.5,.05],speed:['流速',0,2,.05], wind:['风力',0,1,.05], tone:['叶色明度',.3,.88,.02],
  lightPower:['灯光强度',0,2,.05],depth:['纵深比例',.6,1.5,.05],flame:['火焰高度',.5,1.6,.05]
 }
 const all=[]
@@ -59,6 +59,7 @@ add('animal.wolf','白狼','White Wolf','林地动物','wolf',{tail:1,ears:1,pac
 add('nature.fern-rock','蕨苔岩','Fern & Moss Rock','山石','rock',{cover:.63,seed:232,wind:.3},{source:'src/environment/fern-rock.js'})
 add('nature.boulder','覆苔岩','Mossy Boulder','山石','rock',{width:1,tall:1,seed:92})
 add('nature.shale','溪边碎石','River Stones','山石','rock',{width:1,tall:1,seed:687})
+add('nature.coast','潮汐海岸','Tidal Shore','水体','coast',{swell:1,speed:1,seed:7321},{source:'src/environment/coast.js'})
 add('nature.brook','浅溪','Brook','水体','water',{width:1,speed:1})
 add('camp.tent','暖光帐篷','Canvas Tent','营地装备','tent',{width:1,tall:1,lightPower:1,seed:278})
 add('camp.fire','篝火','Campfire','营地装备','fire',{flame:1,pace:1,seed:462})

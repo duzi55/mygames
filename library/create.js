@@ -23,13 +23,14 @@ function loadCategory(category){
  return loader()
 }
 
-// One invocation owns one Three group. Coordinates are centred on its base.
+// Each asset owns a group. The in-world coast keeps its sea-level origin.
 // Use the same function in other scenes or in the single-asset inspector.
-export async function createAsset(id,options={}){
+export async function createAsset(id,options={},site={}){
  const a=byId[id]
  if(!a)throw Error('未知素材 '+id)
  if(a.kind==='audio')return audioAsset(a)
  const mod=await loadCategory(a.category)
+ if(a.kind==='coast'&&!site.preview)return mod.buildCoast(options,site)
  if(a.kind==='gltf')return assemble(id,options,mod.builders,await mod.loadModel(a.file))
  return assemble(id,options,mod.builders)
 }

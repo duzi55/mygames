@@ -162,6 +162,12 @@
       "max": 1.8,
       "step": 0.05
     },
+    "swell": {
+      "label": "浪高倍率",
+      "min": 0.25,
+      "max": 1.5,
+      "step": 0.05
+    },
     "speed": {
       "label": "流速",
       "min": 0,
@@ -845,6 +851,25 @@
       ]
     },
     {
+      "id": "nature.coast",
+      "category": "nature",
+      "name": "潮汐海岸",
+      "en": "Tidal Shore",
+      "group": "水体",
+      "kind": "coast",
+      "defaults": {
+        "swell": 1,
+        "speed": 1,
+        "seed": 7321
+      },
+      "version": 1,
+      "source": "src/environment/coast.js",
+      "thumbnail": "library/thumbs/nature.coast.webp",
+      "usedBy": [
+        "coast"
+      ]
+    },
+    {
       "id": "nature.brook",
       "category": "nature",
       "name": "浅溪",
@@ -1210,6 +1235,18 @@
       "note": "在高耸的松杉之间沿径漫步。拖动环顾，滚轮或 W / S 前后移动。",
       "page": "scenes/giants.html",
       "thumbnail": "library/thumbs/giants.webp"
+    },
+    {
+      "id": "coast",
+      "name": "长风海岸",
+      "en": "Windward Coast",
+      "silent": true,
+      "refs": [
+        "nature.coast"
+      ],
+      "note": "从远处走到浪线，观察涌浪与退潮。拖动环顾，滚轮或 W / S 前后移动。",
+      "page": "scenes/coast.html",
+      "thumbnail": "library/thumbs/coast.webp"
     },
     {
       "id": "forest",
