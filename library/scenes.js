@@ -119,66 +119,6 @@ export function hedgerowPlan(){
   hedge(28.88,35.19,.1,1.21,6.47,275),hedge(20.7,16.43,-.25,.68,6.8,914)
  ]
 }
-// Identical tree recipes at three depths. The test camera looks down -Z.
-export const groveStart=36
-export function grovePlan(){
- const rows=[]
- function tree(species,x,d,yaw=0,scale=1){
-  rows.push({id:'tree.'+species,x,z:groveStart-d,yaw,scale})
- }
- function hedge(x,d,yaw,bushHeight,hedgeLength,seed){
-  rows.push({id:'plant.hedgerow',x,z:groveStart-d,yaw,params:{bushHeight,hedgeLength,seed}})
- }
- function stand(x,d,offset){
-  tree('silver-birch',x,d,-.31,1)
-  tree('pine',x-3.93,d+1.43,.04,1)
-  tree('oak',x+4.54,d+2.95,-1.03,1)
-  hedge(x-.56,d-offset,.13,1.45,5.43,823)
- }
- tree('silver-birch',-5.04,10.12,-.31,1)
- tree('pine',5.64,10.44,.04,1)
- hedge(-3.93,5.22,.13,1.45,5.43,823)
- hedge(4.47,5.91,-.42,1.16,4.65,711)
- hedge(-4.38,8.21,-.55,.77,4.5,718)
- hedge(5.48,8.15,.23,.91,4.86,904)
-
- stand(7.13,28.2,8.95)
- hedge(11.2,23.53,.38,1.48,5.24,109)
- hedge(3.22,24.92,.32,.86,3.52,604)
- hedge(2.97,21.76,.57,.51,2.74,89)
- hedge(-7.46,30.64,-.24,1.34,6.56,486)
- hedge(-12.46,29.87,.17,1.16,5.2,82)
- hedge(-3.61,31.36,-.34,.68,1.48,82)
-
- stand(-11.68,76.65,2.76)
- tree('black-pine',-5.21,80.21,1.83,1.06)
- tree('oak',-2.81,82.15,.58,.68)
- tree('spruce',-20.38,83.27,-.6,1.18)
- tree('oak',-21.01,79.32,.27,1.02)
- tree('spruce',-24.38,79.8,.27,.91)
- tree('black-pine',-27.4,80,.32,.86)
- tree('juniper',1.03,80.91,.27,.9)
- tree('oak',4.42,78,-1.25,.74)
- tree('fir',-4.93,81.53,.2,1.12)
- tree('juniper',-30.9,76.81,2.1,.65)
- hedge(-20.4,75.7,.05,1.96,8,2746)
- hedge(-28.41,75.18,-.27,1.41,6.04,244)
- hedge(-35.75,71.45,-.56,.92,7.67,36)
- hedge(-39.73,69.16,-.54,.78,3.91,91)
- hedge(-8.5,76.51,.054,1.54,5.54,209)
- hedge(-3,75.48,.25,1.54,7.91,142)
- hedge(3.77,74.3,-.18,1.58,6.83,700)
- hedge(8.92,75,-.57,1.1,3.7,898)
- hedge(13.61,74.52,-.17,.87,5.26,608)
- hedge(-30.46,57.38,-.12,.72,7.15,169)
- hedge(-21.3,55.32,.17,1.51,8,758)
- hedge(-14.21,55.24,-.27,.87,6.37,106)
- hedge(-7.53,55.86,-.42,.76,5.31,215)
- hedge(4.93,49.34,.41,1.04,7.78,98)
- hedge(11.11,48.85,.05,.78,5.43,827)
- return rows
-}
-
 export const scenes=[
  {id:'giants',name:'巨木森径',en:'Cathedral Pines',silent:true,
   refs:['tree.redwood','tree.sun-pine','tree.mist-fir','nature.fern-rock','plant.wind-grass','plant.sorrel','tree.spruce','tree.blue-spruce','tree.fir','plant.tuft','plant.fern','plant.rosette','nature.boulder'],
@@ -193,9 +133,6 @@ export const scenes=[
   refs:[...new Set(shrinePlan().map(a=>a.id)),'shrine.paving','plant.fern','plant.tuft','plant.lupine','plant.aster'],
   note:'立在石阶前，看春花、夏荫、秋枫和冬雪。'},
  {id:'hedgerow',name:'麦田林缘',en:'Along the Hedgerow',silent:true,startupTrees:true,refs:[...new Set(hedgerowPlan().map(p=>p.id))],
-  note:'从金色田坡出发，穿过灌木篱走到青松与橙叶白桦间。拖动进度条靠近，拖动画面环顾。'},
- {id:'grove',name:'麦坡林缘',en:'Grove Study',silent:true,comparison:true,startupTrees:true,
-  refs:[...new Set(grovePlan().map(p=>p.id))],
-  note:'在同一片麦坡对照近、中、远景。放大坡顶，拖动分隔线比较原件与精简后的树木和灌丛。'}
+  note:'从金色田坡出发，穿过灌木篱走到青松与橙叶白桦间。拖动进度条靠近，拖动画面环顾。'}
 ]
 export const sceneById=Object.fromEntries(scenes.map(s=>[s.id,s]))

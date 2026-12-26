@@ -395,8 +395,7 @@
         "camp",
         "trees",
         "shrine",
-        "hedgerow",
-        "grove"
+        "hedgerow"
       ]
     },
     {
@@ -432,8 +431,7 @@
         "camp",
         "trees",
         "shrine",
-        "hedgerow",
-        "grove"
+        "hedgerow"
       ]
     },
     {
@@ -503,8 +501,7 @@
       "usedBy": [
         "giants",
         "forest",
-        "hedgerow",
-        "grove"
+        "hedgerow"
       ]
     },
     {
@@ -676,8 +673,7 @@
       },
       "usedBy": [
         "forest",
-        "hedgerow",
-        "grove"
+        "hedgerow"
       ]
     },
     {
@@ -713,8 +709,7 @@
       "usedBy": [
         "giants",
         "forest",
-        "hedgerow",
-        "grove"
+        "hedgerow"
       ]
     },
     {
@@ -817,8 +812,7 @@
       },
       "usedBy": [
         "forest",
-        "hedgerow",
-        "grove"
+        "hedgerow"
       ]
     },
     {
@@ -853,8 +847,7 @@
       },
       "usedBy": [
         "forest",
-        "hedgerow",
-        "grove"
+        "hedgerow"
       ]
     },
     {
@@ -1048,8 +1041,7 @@
         "revision": "7e1e905962a28a83"
       },
       "usedBy": [
-        "hedgerow",
-        "grove"
+        "hedgerow"
       ]
     },
     {
@@ -2198,27 +2190,6 @@
       "note": "从金色田坡出发，穿过灌木篱走到青松与橙叶白桦间。拖动进度条靠近，拖动画面环顾。",
       "page": "scenes/hedgerow.html",
       "thumbnail": "library/thumbs/hedgerow.webp"
-    },
-    {
-      "id": "grove",
-      "name": "麦坡林缘",
-      "en": "Grove Study",
-      "silent": true,
-      "comparison": true,
-      "startupTrees": true,
-      "refs": [
-        "tree.silver-birch",
-        "tree.pine",
-        "plant.hedgerow",
-        "tree.oak",
-        "tree.black-pine",
-        "tree.spruce",
-        "tree.juniper",
-        "tree.fir"
-      ],
-      "note": "在同一片麦坡对照近、中、远景。放大坡顶，拖动分隔线比较原件与精简后的树木和灌丛。",
-      "page": "scenes/grove.html",
-      "thumbnail": "library/thumbs/grove.webp"
     }
   ],
   "planting": [

@@ -9,7 +9,7 @@ import {options} from './options.mjs'
 import {writeManifest} from './manifest.mjs'
 import {levelPlugin} from './prepare-levels.mjs'
 import {impostorPlugin,embedImpostors} from './prepare-impostors.mjs'
-import {renderSceneHTML,renderComparisonHTML} from './scene-template.mjs'
+import {renderSceneHTML} from './scene-template.mjs'
 
 const outDir='dist-offline'
 mkdirSync(outDir,{recursive:true})
@@ -24,11 +24,6 @@ const notices=['node_modules/three/LICENSE','node_modules/meshoptimizer/LICENSE.
 const only=manifest.scenes.filter(s=>s.startupTrees).flatMap(s=>s.refs)
 const compiled=await source('src/core/main.js',[await levelPlugin({only}),atlases])
 const demo=renderSceneHTML({appScript:'<script>'+compiled+'</script>'})+notices.slice(0,3).join('\n')
-const comparisons={}
-for(const s of manifest.scenes.filter(s=>s.comparison)){
- const code=await source('src/scenes/'+s.id+'/compare.js',[await levelPlugin({only:s.refs}),atlases])
- comparisons[s.id]=renderComparisonHTML('<script>'+code+'</script>')+notices.slice(0,3).join('\n')
-}
 const tracks=Object.fromEntries(readdirSync('library/music').filter(f=>f.endsWith('.mp3')).map(f=>[
  'music.'+f.slice(0,-4),'data:audio/mpeg;base64,'+read('library/music/'+f,'base64')
 ]))
@@ -41,7 +36,7 @@ for(const a of manifest.assets)if(a.thumbnails){
 thumbs.placeholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150"><text x="100" y="80" text-anchor="middle" fill="#40624a" font-size="12">点击预览 3D</text></svg>')
 const art={name:'local-art',setup(b){
  b.onResolve({filter:/^virtual:art$/},()=>({path:'local-art',namespace:'atlas'}))
- b.onLoad({filter:/.*/,namespace:'atlas'},()=>({contents:'export const images='+JSON.stringify(thumbs)+',demo='+JSON.stringify(demo)+',comparisons='+JSON.stringify(comparisons)}))
+ b.onLoad({filter:/.*/,namespace:'atlas'},()=>({contents:'export const images='+JSON.stringify(thumbs)+',demo='+JSON.stringify(demo)}))
 }}
 const app=await source('library/ui/app.js',[art,await levelPlugin(),atlases])
 const css=read('library/ui/style.css','utf8')
@@ -65,11 +60,6 @@ if(requested.length){
  for(const id of requested){
   const scene=manifest.scenes.find(s=>s.id===id)
   if(!scene)throw Error('未知场景 '+id)
-  if(comparisons[id]){
-   writeFileSync(`${outDir}/scenes/${id}.html`,await embedImpostors(comparisons[id],scene.refs))
-   console.log('离线对照场景已生成',`${outDir}/scenes/${id}.html`)
-   continue
-  }
   const take={kind:'scene',id,version:1,season:'autumn',settings:{motion:'still'}}
   const marker='<script id="groveTake" type="application/json">'+JSON.stringify(take)+'</script>'
   writeFileSync(`${outDir}/scenes/${id}.html`,standalone.replace('<body>',()=>`<body data-preset="${id}">`+marker))

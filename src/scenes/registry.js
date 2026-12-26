@@ -8,5 +8,4 @@ import * as shrine from './shrine/index.js'
 import * as giants from './giants/index.js'
 import * as hedgerow from './hedgerow/index.js'
 import * as coast from './coast/index.js'
-import * as grove from './grove/index.js'
-export const plans={coast,giants,trees,forest,camp,meadow,shrine,hedgerow,grove}
+export const plans={coast,giants,trees,forest,camp,meadow,shrine,hedgerow}

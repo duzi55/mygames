@@ -5,7 +5,7 @@ import {assets,byId,categories,fields,recipe,hasImpostor} from '../catalog.js'
 import {scenes,sceneById} from '../scenes.js'
 import {icon as I} from './icons.js'
 import {songURL,scenePlayer} from '../music.js'
-import {images,demo,comparisons} from 'virtual:art'
+import {images,demo} from 'virtual:art'
 const $=s=>document.querySelector(s)
 const query=$('#query'),entries=$('#entries'),inspect=$('#inspect'),world=$('#world')
 const canvas=document.createElement('canvas')
@@ -185,21 +185,10 @@ function launch(s,summerLink=false){
  frame.grovePlayer=player
  player.enter(s.id,s.silent)
  cleanup=()=>player.dispose()
- if(s.comparison){
-  if(demo)frame.srcdoc=comparisons[s.id]
-  else frame.src='./scenes/'+s.id+'.html'
- }else if(demo)frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
+ if(demo)frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
  else frame.src='./scene.html?preset='+encodeURIComponent(s.id)+(summerLink?'&season=summer':'')
  frame.onload=()=>{
   const doc=frame.contentDocument
-  if(s.comparison&&doc?.getElementById('frame')){
-   screen.finish()
-   frame.contentWindow.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){e.preventDefault();dismiss()}
-   })
-   frame.focus()
-   return
-  }
   if(!doc?.getElementById('mode')){
    screen.fail(()=>route(current))
    return

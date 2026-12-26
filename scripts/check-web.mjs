@@ -45,6 +45,7 @@ try{
  assert.equal(await page.locator('h1').textContent(),'微缩场景集')
  assert.equal(await page.locator('nav [aria-current]').getAttribute('href'),'#scenes')
  const cards=await page.locator('#entries .hit').evaluateAll(links=>links.map(a=>a.hash.split('/')[1]))
+ assert(cards.includes('hedgerow')&&!cards.includes('grove'))
  assert(cards.includes('shrine')&&cards.includes('camp')&&cards.includes('forest'))
  assert.deepEqual(hits,['site'])
  assert.deepEqual(reads.sort(),cards.map(id=>'scene-'+id).sort())
