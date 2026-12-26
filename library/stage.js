@@ -3,7 +3,7 @@ import {localLights,setLightPower} from '../src/lighting/local-lights.js'
 import * as T from 'three'
 import {createAsset} from './create.js'
 import {byId} from './catalog.js'
-import {light,setHour,setSunDirection} from '../src/lighting/light.js'
+import {captureLight,light,setHour,setSunDirection} from '../src/lighting/light.js'
 import {treeShadows,paperShadow} from '../src/lighting/shadows.js'
 import {clock} from '../src/environment/wind.js'
 const TAU=2*Math.PI
@@ -147,5 +147,30 @@ export function stage(canvas){
    if(power)power.value=value
   })
  }
- return {show,power,setWind,setTide,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
+ function capture(){
+  const captureVersion=version,lighting=captureLight(),initial={az,tilt,zoom,spin,width,height,time,margin}
+  spin=false
+  return {
+   canvas,angle:az*180/Math.PI,lightEnabled:!!light.enabledForest.value,
+   view:{az,tilt,zoom,time,lighting:lighting.state},
+   render({angle,hour,seconds},w,h){
+    resize(w,h);margin=1.13
+    az=angle===null?initial.az:angle*Math.PI/180
+    lighting.apply(hour);time=initial.time+seconds;draw(0)
+   },
+   restore(){
+    if(version!==captureVersion)return
+    lighting.restore();resize(initial.width,initial.height)
+    ;({az,tilt,zoom,time,margin,spin}=initial)
+    draw(0)
+   }
+  }
+ }
+ function setView(v){
+  if(v&&[v.az,v.tilt,v.zoom].every(Number.isFinite)){
+   if(Number.isFinite(v.time))time=v.time
+   az=v.az;tilt=T.MathUtils.clamp(v.tilt,-.24,1.49);zoom=T.MathUtils.clamp(v.zoom,.55,3.8)
+  }
+ }
+ return {capture,setView,show,power,setWind,setTide,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.8)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
 }

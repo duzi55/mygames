@@ -1,3 +1,4 @@
+import {bindRecorder} from '../../src/ui/record-button.js'
 import {visit,viewed,captions} from '../views.js'
 import {loadingScreen} from './loading.js'
 import {assets,byId,categories,fields,recipe} from '../catalog.js'
@@ -228,7 +229,7 @@ function details(a){
  const parents=scenes.filter(s=>s.refs.includes(a.id))
  inspect.className='details'
  inspect.innerHTML=`<div class="preview"><img src="${images[a.id]||images.placeholder}" alt="${a.name}">
-  <div class="controls">${btn('turn','自动旋转','rotate','',22)}${btn('recenter','视角复位','reset')}<span>拖动旋转 · 滚轮缩放</span></div>
+  <div class="controls">${btn('turn','自动旋转','rotate','',22)}${btn('recenter','视角复位','reset')}<button id="capture" disabled>录制</button><span>拖动旋转 · 滚轮缩放</span></div>
   <div class="loading">载入模型中…</div>
  </div>
  <div class="info">
@@ -250,7 +251,7 @@ function details(a){
  box.querySelector('img').after(canvas)
  let solar
  inspect.showModal()
- let stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
+ let recording,stage,disposed=false,frame,timer,start,spin=false,generation=0,ready=false
  function display(){
   for(const el of inspect.querySelectorAll('input[data-key]')){
    const key=el.dataset.key,v=params[key]
@@ -266,11 +267,12 @@ function details(a){
   return {id:a.id,version:a.version,params:normalized}
  }
  const resize=()=>{
+  if(recording)return
   const d=Math.min(1.7,devicePixelRatio)
   stage.resize(Math.round(box.clientWidth*d),Math.round(box.clientHeight*d))
  }
  function schedule(){
-  if(!disposed&&ready&&!frame)frame=requestAnimationFrame(draw)
+  if(!disposed&&ready&&!frame&&!recording)frame=requestAnimationFrame(draw)
  }
  function draw(t){
   frame=0
@@ -283,11 +285,12 @@ function details(a){
  }
  async function refresh(first=false){
   if(!stage||disposed)return
+  $('#capture').disabled=true
   const current=++generation
   try{
    await stage.show(a.id,params,ready&&!first)
    if(disposed||current!==generation)return
-   ready=true
+   ready=true;$('#capture').disabled=false
    canvas.style.opacity=1;box.querySelector('img').hidden=true;hint.hidden=true
    schedule()
   }catch(e){if(current===generation)fallback(e)}
@@ -297,7 +300,7 @@ function details(a){
  function fallback(error){
   if(disposed)return
   console.warn('预览载入失败',error)
-  ready=false
+  ready=false;$('#capture').disabled=true
   cancelAnimationFrame(frame);frame=0
   hint.hidden=false
   hint.textContent='暂时无法载入三维预览。'
@@ -324,7 +327,17 @@ function details(a){
   }catch(error){fallback(error)}
  }
  startPreview()
+ const unbind=bindRecorder($('#capture'),()=>{
+  if(!ready||recording||disposed)return
+  cancelAnimationFrame(frame);frame=0
+  recording=true
+  return {
+   title:a.name,asset:read(),adapter:stage.capture(),
+   onClose(){recording=false;start=0;if(!disposed){resize();schedule()}}
+  }
+ })
  cleanup=()=>{
+  unbind()
   disposed=true;generation++
   clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect()
   canvas.onpointerdown=canvas.onpointermove=canvas.onlostpointercapture=canvas.onwheel=null
@@ -333,7 +346,7 @@ function details(a){
  }
  display()
  function change(){
-  display();clearTimeout(timer);timer=setTimeout(()=>refresh(),95)
+  $('#capture').disabled=true;display();clearTimeout(timer);timer=setTimeout(()=>refresh(),95)
  }
  $('#restore').onclick=()=>{Object.assign(params,a.defaults);solar?.reset();stage?.reset();change()}
  if($('#random'))$('#random').onclick=()=>{params.seed=(params.seed+Math.floor(Math.random()*999998))%999999+1;change()}
@@ -346,7 +359,7 @@ function details(a){
   }
   if(k==='wind'&&a.kind==='grassland'&&ready){stage.setWind(params[k]);display();schedule();return}
   if(k==='lightPower'&&ready){stage.power(params[k]);display();schedule();return}
-  if(k==='seed'){clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
+  if(k==='seed'){$('#capture').disabled=true;clearTimeout(timer);timer=setTimeout(()=>refresh(),300)}else change()
  }
  $('#params').onchange=()=>display()
  $('#config').onclick=()=>copy(JSON.stringify(read()))

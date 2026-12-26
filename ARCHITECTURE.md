@@ -53,3 +53,7 @@ node scripts/check-coast.mjs --offline
 更新缩略图可运行 `node scripts/thumbs.mjs tree.redwood giants`，随后重新构建。默认构建校验目录、素材来源、场景引用和打包依赖，测试核对网页与离线注册、分类模块失败恢复、预览、光照、季节和配乐。分包节省传输量，帧时间与显存另按 [性能计划](PERFORMANCE.md) 测量。
 
 GitHub Pages 发布 `dist/`。日常工作使用短期任务分支，验证、合并和清理按 [AGENTS.md](AGENTS.md) 执行。主线保持可构建，离线文件按需导出。
+
+## 录制组件
+
+登记到场景注册表的场景与素材库预览共用[本机录制组件](docs/recorder.md)。新场景沿用现有入口即可。独立生成器可用 [bindRecorder](src/ui/record-button.js) 绑定按钮，用 [sceneCapture](src/camera/capture.js) 提供相机和光照适配器。[轨迹](src/camera/take.js)与[编码](src/core/record.js)独立于具体模型。
