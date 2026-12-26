@@ -283,7 +283,7 @@ function details(a){
   stage.draw(start?Math.min(.12,(t-start)/1000):0)
   solar?.sync(stage.yaw)
   start=t
-  let animated=!['shrine','rock','tent'].includes(a.kind)
+  let animated=!['shrine','rock','tent','house'].includes(a.kind)
   if(a.kind==='grassland')animated=params.wind>0
   if(a.kind==='terrain')animated=params.wind>0&&params.shortGrass>0
   if(trail) animated=params.wind>0&&!trail.drawing&&trail.paths?.length!==0&&(params.leftGrass||params.rightGrass)
@@ -329,7 +329,7 @@ function details(a){
    const {stage:make,sunHandle}=await import('../stage.js')
    if(disposed)return
    stage=previewStage??=make(canvas)
-   if(['tree','shrine'].includes(a.category)||['rock','fire','tent','grassland','terrain','trail'].includes(a.kind))solar=sunHandle(box,schedule,true)
+   if(['tree','shrine','house'].includes(a.category)||['rock','fire','tent','grassland','terrain','trail'].includes(a.kind))solar=sunHandle(box,schedule,true)
    stage.spin(spin);resize();observer.observe(box);refresh(true)
   }catch(error){fallback(error)}
  }

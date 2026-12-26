@@ -141,6 +141,7 @@ export async function buildWeb(){
   'src/environment/fern-rock.js':['nature'],'src/environment/water.js':['nature'],
   'library/models/camp.js':['camp'],'library/models/canvas.js':['camp'],'library/kaykit/load.js':['camp'],
   'src/environment/cloud.js':['sky'],
+  'library/models/hamlet/settlement.js':['house'],'src/materials/house-paint.js':['house'],
   'library/models/shrine-kit.js':['shrine'],'library/models/shrine-stone.js':['shrine']
  }
  for(const id of categories){
