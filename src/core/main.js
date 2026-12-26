@@ -8,6 +8,8 @@ import {localLights} from '../lighting/local-lights.js'
 import {soundtrack} from '../ui/soundtrack.js'
 import {sceneById} from '../../library/scenes.js'
 import {clearScene} from './resources.js'
+import {bindRecorder} from '../ui/record-button.js'
+import {groveSceneCapture} from './scene-recording.js'
 import {light} from '../lighting/light.js'
 import {treeShadows,paperShadow} from '../lighting/shadows.js'
 import {sundial} from '../lighting/day.js'
@@ -129,8 +131,9 @@ const touch=matchMedia('(pointer:coarse)').matches
 if(touch)$('zoomHint').textContent='双指缩放'
 let home=.475
 const clamp=T.MathUtils.clamp
-let spin=false,frame=0,last=0
+let capturing=false,spin=false,frame=0,last=0
 function resize(){
+ if(capturing)return
  const a=innerWidth/innerHeight
  const h=atGate?max(18.1,16.45/a):view.woodland?max(21.8,28.7/a):view.pair?max(8.48,10.25/a):max(12.35,15.65/a,innerHeight<530?13:0)
  camera.left=-a*h/2;camera.right=a*h/2
@@ -143,6 +146,7 @@ function resize(){
 function request(){if(!frame)frame=requestAnimationFrame(render)}
 function render(now){
  frame=0
+ if(capturing)return
  const delta=max(0,(now-last)/1000),dt=min(.15,delta);last=now
  if(!paused)elapsed+=min(.22,delta)
  clock.value=elapsed
@@ -350,3 +354,31 @@ if(plans){
  $('mode').onchange=e=>{open(e.target.value);canvas.focus()}
  open(document.body.dataset.preset||'forest')
 }
+
+bindRecorder($('captureScene'),()=>{
+ if(!shown||capturing)return
+ flight.stop()
+ const eye=flight.active?flight.update(0).eye:shown
+ const pivot=eye===camera||eye===closeCamera?
+  eye.getWorldDirection(new T.Vector3()).multiplyScalar(eye.userData.focusDistance).add(eye.position).toArray():null
+ const depth=eye===camera&&macro?Number($('depth').value)/100:0
+ const close=eye===closeCamera
+ const audio=window.frameElement?.grovePlayer?.audio||$('score')
+ const playing=!audio.paused,muted=audio.muted
+ const adapter=groveSceneCapture({
+  renderer,camera:eye,pivot,flow,animate:animateScene,lamps,shadows,
+  draw(cam){if(close)optics.portrait(scene,cam);else optics.render(scene,cam,depth)},
+  elapsed,paused,lightEnabled:view.daylight!==false,
+  restore(){
+   audio.muted=muted;capturing=false
+   last=performance.now();resize()
+  }
+ })
+ audio.muted=true;capturing=true
+ return {
+  adapter,title:sceneById[mode].name,
+  asset:{kind:'scene',id:mode,version:1,depth,close,season:seasons.querySelector(':checked').value},
+  settings:{motion:'still',start:adapter.angle,end:adapter.angle+30,
+   song:playing?audio.dataset.track:'',volume:Math.round(audio.volume*100)}
+ }
+})

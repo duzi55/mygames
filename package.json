@@ -31,6 +31,7 @@
   },
   "homepage": "https://duzi55.github.io/mygames/",
   "dependencies": {
+    "mediabunny": "^1.66.8",
     "three": "^0.180.0"
   },
   "devDependencies": {

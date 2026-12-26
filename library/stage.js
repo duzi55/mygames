@@ -3,7 +3,7 @@ import {localLights,setLightPower} from '../src/lighting/local-lights.js'
 import * as T from 'three'
 import {createAsset} from './create.js'
 import {byId} from './catalog.js'
-import {light,setHour,setSunDirection} from '../src/lighting/light.js'
+import {captureLight,light,setHour,setSunDirection} from '../src/lighting/light.js'
 import {treeShadows,paperShadow} from '../src/lighting/shadows.js'
 import {clock} from '../src/environment/wind.js'
 const TAU=2*Math.PI
@@ -86,7 +86,10 @@ export function stage(canvas){
   if(keep&&bank&&base?.span)zoom=T.MathUtils.clamp(zoom*model.recipe.params.cloudSpan/base.span,.3,3.8)
   const cycle=keep&&base?.weather?.cycle
   base={yaw,pitch,span:model.recipe.params.cloudSpan}
-  if(bank)base.weather={cycle}
+  // Store the wind-adjusted clock in the view. A recording can then seek
+  // backwards, or replay the same frozen pose after the wind has stopped.
+  base.rate=bank?model.recipe.params.wind/.3:1
+  if(bank)base.weather={cycle,wind:.3}
   if(!keep||!Number.isFinite(az))reset()
   const h=dim.y*Math.cos(pitch)+dim.z*Math.abs(Math.sin(pitch))
   scale=tree?Math.max(dim.y*1.13,dim.x*.94):Math.max(h,dim.x*.89,dim.z*.66)*1.19
@@ -123,7 +126,7 @@ export function stage(canvas){
  }
  function draw(dt){
   if(!model)return
-  time+=dt;clock.value=time
+  time+=dt*base.rate;clock.value=time
   if(spin)az+=dt*.47
   const aspect=width/height
   camera.top=scale*.5/zoom*Math.max(shadow?margin:1,1.12/aspect)
@@ -152,10 +155,39 @@ export function stage(canvas){
   if(field&&base?.weather)base.weather[field]=value
  }
  function setWind(value){
+  if(base?.weather)base.rate=value/.3
   model?.root.traverse(o=>{
    const power=o.material?.uniforms?.windPower
    if(power)power.value=value
   })
  }
- return {show,power,setWind,setCloud,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=T.MathUtils.clamp(zoom*f,base?.span ? .3 : .55,3.8)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
+ function clampZoom(value){return T.MathUtils.clamp(value,base?.span ? .3 : .55,3.8)}
+ function capture(){
+  const captureVersion=version,lighting=captureLight(),initial={az,tilt,zoom,spin,width,height,time,margin}
+  spin=false
+  return {
+   canvas,angle:az*180/Math.PI,lightEnabled:!!light.enabledForest.value,
+   background:base?.weather?[[0,'#1c577e'],[.52,'#3174a0'],[1,'#8eb4c8']]:undefined,
+   view:{az,tilt,zoom,time,cycle:base?.weather?.cycle,lighting:lighting.state},
+   render({angle,hour,seconds},w,h){
+    resize(w,h);margin=1.13
+    az=angle===null?initial.az:angle*Math.PI/180
+    lighting.apply(hour);time=initial.time+seconds*base.rate;draw(0)
+   },
+   restore(){
+    if(version!==captureVersion)return
+    lighting.restore();resize(initial.width,initial.height)
+    ;({az,tilt,zoom,time,margin,spin}=initial)
+    draw(0)
+   }
+  }
+ }
+ function setView(v){
+  if(v&&[v.az,v.tilt,v.zoom].every(Number.isFinite)){
+   if(Number.isFinite(v.time))time=v.time
+   if(base?.weather)base.weather.cycle=v.cycle===true
+   az=v.az;tilt=T.MathUtils.clamp(v.tilt,-.24,1.49);zoom=clampZoom(v.zoom)
+  }
+ }
+ return {capture,setView,show,power,setWind,setCloud,get yaw(){return az},resize,draw,reset,release,rotate(x,y){az+=x;tilt=T.MathUtils.clamp(tilt+y,-.24,1.49)},zoom(f){zoom=clampZoom(zoom*f)},spin(v){spin=v},dispose(){release();shadows.dispose();renderer.dispose()}}
 }
