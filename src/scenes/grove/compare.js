@@ -31,7 +31,9 @@ function comparison(canvas){
   renderer.render(scene,camera)
   const levels=patches.filter(p=>p.id==='tree.silver-birch').map(p=>p.shown.join('.')).join(',')
   const {triangles,calls}=renderer.info.render
-  return {triangles,calls,levels}
+  const trees=patches.filter(p=>p.panels&&p.id.startsWith('tree.')).length
+  const shrubs=patches.reduce((n,p)=>n+(p.id==='plant.hedgerow'?p.panels:0),0)
+  return {triangles,calls,levels,trees,shrubs}
  }
 }
 

@@ -51,7 +51,7 @@ export function pathCamera(request,overview){
 export function build(season,request){
  const rows=grovePlan()
  const field=fieldGround(rows,floorY,trail)
- const plants=fieldVegetation(rows,floorY,request,canopies)
+ const plants=fieldVegetation(rows,floorY,request,canopies,{impostors:true})
  scene.add(plants.root)
  return {
   shadowSpan:102,

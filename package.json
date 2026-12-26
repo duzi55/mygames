@@ -7,6 +7,7 @@
     "build:web": "node scripts/web.mjs",
     "build:levels": "node scripts/thumbs.mjs --levels-only",
     "test:levels": "node scripts/check-levels.mjs",
+    "test:impostors": "node scripts/check-levels.mjs --impostors",
     "bench:levels": "node scripts/bench-levels.mjs",
     "build:offline": "node scripts/offline.mjs",
     "preview": "node scripts/serve.mjs",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>麦坡林缘 · 三档实景对照</title>
+<title>麦坡林缘 · 植被远景对照</title>
 <style>
 *{box-sizing:border-box}
 body{--ink:#203d34;--olive:#567769;--line:#cbcfc0;--accent:#255040;margin:0;background:#f6f4ea;color:var(--ink);font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
@@ -64,7 +64,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
  header,#tiers,#legend{margin-inline:12px}#tiers{margin-block:12px}
  #viewport{border-radius:0}
  .choices{width:100%}
- .choices button{flex:1;padding-inline:5px}
+ .choices button{flex:1;padding-inline:2px}
  h1{display:block;font-size:23px}h1 span{display:block;font-size:12px;letter-spacing:.025em}
  .group{gap:6px}
  #opts{width:100%;gap:6px}
@@ -79,13 +79,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
  #compare span{inset:6px auto auto 6px}
  #compare span:last-child{right:6px}
 }
-@media(max-width:365px){h1 span{display:none}.group b{display:none}button,select{font-size:13px}h1{font-size:20px}}
+@media(max-width:365px){h1 span{display:none}.group b{display:none}button,select{font-size:13px}h1{font-size:20px}.choices button{font-size:12px}}
 </style>
 </head>
 <body>
 <main>
 <header>
- <h1>麦坡林缘<span>植被三档对照</span></h1>
+ <h1>麦坡林缘<span>植被远景对照</span></h1>
  <div class="group"><label for="sun">光照</label><select id="sun" disabled><option value="9">09:00　上午</option><option value="12">12:00　正午</option><option value="15">15:00　下午</option><option value="17.5">17:30　傍晚</option></select></div>
 </header>
 <div id="viewport">
@@ -95,12 +95,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <span style="left:65.9%;top:17%;--stick:2.22em">中景<em>29.2 m</em></span>
   <span style="left:40.45%;top:15%;--stick:3.14em">远景<em>77.6 m</em></span>
  </div>
- <div id="compare" hidden role="slider" tabindex="0" aria-label="原件与当前档位的分隔线" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"><canvas id="original" width="1920" height="1080" aria-hidden="true"></canvas><span>原件</span><i></i><span id="after">自动分档</span></div>
+ <div id="compare" hidden role="slider" tabindex="0" aria-label="原件与当前档位的分隔线" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"><canvas id="original" width="1920" height="1080" aria-hidden="true"></canvas><span id="before">原件</span><i></i><span id="after">自动分档</span></div>
  <div id="loading" role="status"><em>正在绘制麦坡…</em><button type="button" id="retry" hidden onclick="location.reload()">重新加载</button></div>
 </div>
 <section class="row" id="tiers">
  <div class="choices" role="group" aria-label="场景植被档位">
   <button disabled data-level="auto" aria-pressed="true">自动分档</button><button disabled data-level="near" aria-pressed="false">近景原件</button><button disabled data-level="middle" aria-pressed="false">统一中景</button><button disabled data-level="far" aria-pressed="false">统一远景</button>
+  <button disabled data-level="impostor" aria-pressed="false">远景贴图</button>
  </div>
  <div id="opts">
   <button disabled id="zoom" aria-pressed="false">放大坡顶</button><button disabled id="ab" aria-pressed="false">原件对照</button><button disabled id="tag" aria-pressed="true">距离标记</button>

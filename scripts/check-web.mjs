@@ -104,12 +104,14 @@ try{
  assert.equal(assetChunks().length,1)
  assert(assetChunks()[0].startsWith('js/assets/tree-'))
  const levels=()=>[...files.keys()].filter(p=>p.startsWith('js/levels/'))
+ const atlases=()=>[...files.keys()].filter(p=>p.startsWith('js/impostors/'))
+ assert.equal(atlases().length,0)
  assert.equal(levels().length,0)
  assert.equal(await page.locator('[data-level=near]').getAttribute('aria-pressed'),'true')
  assert(!await page.locator('#inspect .orb').isVisible())
  await page.locator('#inspect .light-toggle').click()
  assert(await page.locator('#inspect .orb').isVisible())
- for(const name of ['far','middle','near']){
+ for(const name of ['far','middle','near','impostor']){
   await page.locator('[data-level='+name+']').click()
   await page.waitForSelector('#inspect[open] .loading[hidden]',{state:'attached'})
   assert.equal(await page.locator('[data-level='+name+']').getAttribute('aria-pressed'),'true')
@@ -121,7 +123,13 @@ try{
   }),'preview controls overlap')
   assert(await page.locator('#inspect .orb').isVisible())
   assert.equal(levels().length,name==='far'?1:2)
-  if(name!=='near')assert(levels().at(-1).startsWith('js/levels/tree.pine.'+name+'-'))
+  if(name==='impostor'){
+   assert.equal(atlases().length,1)
+   assert(atlases()[0].startsWith('js/impostors/tree.pine-'))
+  }else{
+   assert.equal(atlases().length,0)
+   if(name!=='near')assert(levels().at(-1).startsWith('js/levels/tree.pine.'+name+'-'))
+  }
  }
  await page.locator('#inspect .light-toggle').click()
  assert(!await page.locator('#inspect .orb').isVisible())
@@ -131,6 +139,7 @@ try{
  await page.locator('#entries [href="#asset/camp.pail"]').click()
  await page.waitForSelector('#inspect[open] .loading[hidden]',{state:'attached'})
  assert.equal(await page.locator('[data-level=near]').getAttribute('aria-pressed'),'true')
+ assert.equal(await page.locator('[data-level=impostor]').count(),0)
  assert(assetChunks().some(f=>f.startsWith('js/assets/camp-')))
  assert(!assetChunks().some(f=>f.startsWith('js/assets/animal-')||f.startsWith('js/assets/shrine-')))
  await page.locator('#inspect .close').click()

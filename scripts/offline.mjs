@@ -8,11 +8,13 @@ import {mkdirSync,readFileSync as read,readdirSync,writeFileSync} from 'node:fs'
 import {options} from './options.mjs'
 import {writeManifest} from './manifest.mjs'
 import {levelPlugin} from './prepare-levels.mjs'
+import {impostorPlugin,embedImpostors} from './prepare-impostors.mjs'
 import {renderSceneHTML,renderComparisonHTML} from './scene-template.mjs'
 
 const outDir='dist-offline'
 mkdirSync(outDir,{recursive:true})
 const manifest=await writeManifest()
+const atlases=await impostorPlugin({offline:true})
 
 const source=async(entry,plugins=[])=>{
  const result=await build({...options,entryPoints:[entry],plugins})
@@ -20,11 +22,11 @@ const source=async(entry,plugins=[])=>{
 }
 const notices=['node_modules/three/LICENSE','node_modules/meshoptimizer/LICENSE.md','node_modules/fflate/LICENSE','library/ui/OFL.txt','library/kaykit/LICENSE.txt'].map(file=>'<!--\n'+read(file,'utf8').replaceAll('--','—')+'\n-->')
 const only=manifest.scenes.filter(s=>s.startupTrees).flatMap(s=>s.refs)
-const compiled=await source('src/core/main.js',[await levelPlugin({only})])
+const compiled=await source('src/core/main.js',[await levelPlugin({only}),atlases])
 const demo=renderSceneHTML({appScript:'<script>'+compiled+'</script>'})+notices.slice(0,3).join('\n')
 const comparisons={}
 for(const s of manifest.scenes.filter(s=>s.comparison)){
- const code=await source('src/scenes/'+s.id+'/compare.js',[await levelPlugin({only:s.refs})])
+ const code=await source('src/scenes/'+s.id+'/compare.js',[await levelPlugin({only:s.refs}),atlases])
  comparisons[s.id]=renderComparisonHTML('<script>'+code+'</script>')+notices.slice(0,3).join('\n')
 }
 const tracks=Object.fromEntries(readdirSync('library/music').filter(f=>f.endsWith('.mp3')).map(f=>[
@@ -41,7 +43,7 @@ const art={name:'local-art',setup(b){
  b.onResolve({filter:/^virtual:art$/},()=>({path:'local-art',namespace:'atlas'}))
  b.onLoad({filter:/.*/,namespace:'atlas'},()=>({contents:'export const images='+JSON.stringify(thumbs)+',demo='+JSON.stringify(demo)+',comparisons='+JSON.stringify(comparisons)}))
 }}
-const app=await source('library/ui/app.js',[art,await levelPlugin()])
+const app=await source('library/ui/app.js',[art,await levelPlugin(),atlases])
 const css=read('library/ui/style.css','utf8')
  .replace('FOREST_FONT',data('library/ui/forest.woff','font/woff'))
  .replace('FOREST_COVER',data('library/ui/cover.webp'))
@@ -53,7 +55,7 @@ writeFileSync(outDir+'/recorder.html',template)
 // Keep only one copy of the audio bank in the enclosing offline file.
 const compact=template.replace(/<script id="groveAudio" type="application\/json">[^<]+<\/script>/,'<!--groveAudio-->')
 const addTemplate=html=>html.replace('<head>',()=>'<head><script type="application/json" id="groveTemplate">'+JSON.stringify(compact).replaceAll('<','\\u003c')+'</script>')
-writeFileSync(outDir+'/index.html',embed(addTemplate(page))+'\n'+notices.join('\n'))
+writeFileSync(outDir+'/index.html',await embedImpostors(embed(addTemplate(page)))+'\n'+notices.join('\n'))
 console.log('离线总包已生成',outDir+'/index.html')
 
 const requested=process.argv.slice(2)
@@ -61,9 +63,10 @@ if(requested.length){
  const standalone=embed(addTemplate(demo))
  mkdirSync(outDir+'/scenes',{recursive:true})
  for(const id of requested){
-  if(!manifest.scenes.some(s=>s.id===id))throw Error('未知场景 '+id)
+  const scene=manifest.scenes.find(s=>s.id===id)
+  if(!scene)throw Error('未知场景 '+id)
   if(comparisons[id]){
-   writeFileSync(`${outDir}/scenes/${id}.html`,comparisons[id])
+   writeFileSync(`${outDir}/scenes/${id}.html`,await embedImpostors(comparisons[id],scene.refs))
    console.log('离线对照场景已生成',`${outDir}/scenes/${id}.html`)
    continue
   }

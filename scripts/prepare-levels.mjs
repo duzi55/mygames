@@ -81,12 +81,7 @@ async function compileCatalogue(){
  const file=(id,k)=>cache(id)+'/'+id+'.'+k+'.json'
  const missing=ids.filter(id=>!['middle','far'].every(k=>existsSync(file(id,k))))
  if(!missing.length)return {file,ids,revision}
- const executablePath=process.env.CHROME_BIN||['/usr/bin/chromium','/usr/bin/google-chrome','/usr/bin/chromium-browser'].find(existsSync)
- const browser=await chromium.launch({executablePath,args:['--disable-accelerated-2d-canvas']})
- try{
-  const page=await browser.newPage({offline:true})
-  await page.setContent('<!doctype html>')
-  await page.addScriptTag({content:code})
+ return runPainter(code,async page=>{
   for(const id of missing){
    try{
     const pair=await page.evaluate(id=>window.prepare(id),id)
@@ -100,6 +95,17 @@ async function compileCatalogue(){
   }
   console.log('生成三维缩略数据',missing.length,'件 × 中景、远景')
   return {file,ids,revision}
+ })
+}
+
+export async function runPainter(code,paint){
+ const executablePath=process.env.CHROME_BIN||['/usr/bin/chromium','/usr/bin/google-chrome','/usr/bin/chromium-browser'].find(existsSync)
+ const browser=await chromium.launch({executablePath,args:['--disable-accelerated-2d-canvas']})
+ try{
+  const page=await browser.newPage({offline:true})
+  await page.setContent('<!doctype html>')
+  await page.addScriptTag({content:code})
+  return await paint(page)
  }finally{await browser.close()}
 }
 

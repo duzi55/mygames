@@ -10,6 +10,7 @@ import {options} from './options.mjs'
 import {recorderTemplate} from './recorder.mjs'
 import {writeManifest} from './manifest.mjs'
 import {levelPlugin,prepareLevels} from './prepare-levels.mjs'
+import {impostorPlugin,prepareImpostors} from './prepare-impostors.mjs'
 import {renderSceneHTML,renderComparisonHTML} from './scene-template.mjs'
 
 const dir='dist'
@@ -55,6 +56,8 @@ export async function buildWeb(){
  const builders=Object.fromEntries(categories.map(id=>['assets/'+id,'library/builders/'+id+'.js']))
  const {ids,file}=await prepareLevels()
  const thumbnails=Object.fromEntries(ids.flatMap(id=>['middle','far'].map(k=>['levels/'+id+'.'+k,file(id,k)])))
+ const bank=await prepareImpostors()
+ const impostors=Object.fromEntries(bank.ids.map(id=>['impostors/'+id,bank.file(id)]))
 
  const art={name:'web-art',setup(b){
   // Keep the static registry in offline exports only.
@@ -65,8 +68,8 @@ export async function buildWeb(){
 
  const result=await build({
   ...options,
-  entryPoints:{gallery:'library/ui/app.js',scene:'src/core/main.js',...plans,...comparisons,...builders,...thumbnails},
-  plugins:[art,await levelPlugin()],
+  entryPoints:{gallery:'library/ui/app.js',scene:'src/core/main.js',...plans,...comparisons,...builders,...thumbnails,...impostors},
+  plugins:[art,await levelPlugin(),await impostorPlugin()],
   outdir:dir,
   write:true,
   metafile:true,

@@ -22,7 +22,16 @@ for(const {id} of scenes){
  }
 }
 const levels=readdirSync('dist/js/levels').filter(file=>file.endsWith('.js'))
-for(const {category,kind,id,thumbnail,thumbnails,thumbnailRevision} of assets){
+const atlases=readdirSync('dist/js/impostors').filter(file=>file.endsWith('.js'))
+for(const {category,kind,id,thumbnail,thumbnails,thumbnailRevision,impostor} of assets){
+ const foliage=category==='tree'||kind==='hedgerow'
+ assert.equal(Boolean(impostor),foliage,id+' unexpected atlas declaration')
+ assert.equal(atlases.filter(file=>file.startsWith(id+'-')).length,Number(foliage),id+' missing or duplicate atlas')
+ if(impostor){
+  assert.equal(impostor.level,'impostor')
+  assert(impostor.views>=25&&impostor.tileSize>=48&&impostor.variants>0)
+  assert.match(impostor.revision,/^[a-f0-9]{16}$/)
+ }
  if(kind==='audio'){assert(!thumbnails);continue}
  assert.equal(thumbnails.near,thumbnail)
  assert.match(thumbnailRevision,/^[a-f0-9]{16}$/)

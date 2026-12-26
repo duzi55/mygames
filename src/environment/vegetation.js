@@ -8,6 +8,7 @@ import {byId,recipe} from '../../library/catalog.js'
 import {hedgePlan,paintHedge} from '../../library/models/hedgerow.js'
 import {treePlan,paintTreeProxy,crownBrushes} from '../../library/models/tree-distance.js'
 import {prepared} from '../../library/levels/prepared.js'
+import {atlases} from '../../library/levels/impostors/prepared.js'
 
 // Start and end of each transition in projected pixels, plus an absolute
 // distance limit in metres. Zooming cannot bring in a whole distant forest.
@@ -83,14 +84,20 @@ function onApproach(load,request){
  return {read,wait}
 }
 
-export function fieldVegetation(rows,ground,request,distant){
+export function fieldVegetation(rows,ground,request,distant,{impostors=false}={}){
  const root=new T.Group(),shared=new Set(),brush=crownBrushes(shared)
  // A close-up hedge atlas can outlive its last patch when the camera
  // backs away. Its lifetime belongs to this stand, even if now hidden.
  shareResources(root,shared,()=>{for(const item of shared)item.dispose()})
  const patches=rows.map(row=>planPatch(row,ground,distant)),pool=new Map(),middle=new Map()
  const details=onApproach(()=>import('../../library/builders/tree.js').then(m=>m.builders),request)
+ const cards=new Map()
  for(const {id,low,plan} of patches){
+  if(!cards.has(id))cards.set(id,onApproach(async()=>{
+   const {readImpostor,instantiate}=await import('../../library/levels/impostors/request.js')
+   const record=await readImpostor(id)
+   return plants=>instantiate(record,record.recipe,plants)
+  },request))
   if(low||middle.has(id))continue
   middle.set(id,onApproach(async()=>{
    if(prepared[id])return prepared[id].middle()
@@ -103,16 +110,29 @@ export function fieldVegetation(rows,ground,request,distant){
    finally{tree.dispose()}
   },request))
  }
+ function place(group,plan){
+  group.position.copy(plan.position)
+  group.rotation.y=plan.yaw
+  group.scale.setScalar(plan.scale)
+ }
  function build(p,level,source){
   const {plan,id,low}=p
+  if(level===3){
+   const asset=source(plan.plants)
+   if(!low)place(asset.root,plan)
+   delete asset.content.userData.treePart
+   asset.content.material.uniforms.air={value:.00165}
+   asset.content.material.uniforms.windPower=wind
+   root.add(asset.root)
+   p.card=asset
+   return
+  }
   const group=new T.Group()
   const atlas=level===2&&!low?null:brush(plan,level)
   group.name=id+' / '+level
   if(low)capture(group,()=>paintHedge(plan,level,atlas))
   else{
-   group.position.copy(plan.position)
-   group.rotation.y=plan.yaw
-   group.scale.setScalar(plan.scale)
+   place(group,plan)
    const key=id+'/'+level
    if(!pool.has(key)){
     // One immutable geometry per species and tier, including the many
@@ -197,6 +217,23 @@ export function fieldVegetation(rows,ground,request,distant){
     // its requested models resident. Walks still evict distant geometry.
     if(!mode&&layers[i+1]&&size<start*.68)release(p,i+1)
    }
+   // Comparisons change only the fully distant patches. For walks,
+   // retain a panel until the first three-dimensional tier can take over.
+   const far=!targets[0]&&!targets[1]
+   // A player built without the catalogue can still use the small
+   // geometry. Never bake a forest synchronously during a walk.
+   p.useCard=mode?mode==='impostor'&&far:impostors&&!!atlases[p.id]
+   const needed=mode?far:targets[0]<.85&&!targets[1]
+   if(p.visible&&p.useCard&&needed&&!p.card){
+    const reader=cards.get(p.id)
+    const source=mode?reader.wait():reader.read()
+    if(source)queue.push({p,level:3,priority:1/nearest,source})
+   }
+   if(!mode&&p.card&&targets[0]===1&&p.weights[0]===1){
+    p.card.dispose()
+    p.card=null
+    p.mix=0
+   }
   }
   // Discard stale priorities every frame. A large jump along the path
   // spreads work across frames and the coarse representation covers gaps.
@@ -216,18 +253,20 @@ export function fieldVegetation(rows,ground,request,distant){
  // A fixed comparison must never capture a fallback or a half-finished
  // transition. Await exactly the requested modules, even on a cold cache.
  async function still(camera,mode){
-  if(!['auto','near','middle','far'].includes(mode))throw Error('未知植被档位 '+mode)
+  if(!['auto','near','middle','far','impostor'].includes(mode))throw Error('未知植被档位 '+mode)
   select(camera,mode)
   const sources=await Promise.all(queue.map(job=>job.source))
   queue.forEach(({p,level},i)=>build(p,level,sources[i]))
   display(true)
-  return patches.map(({id,layers})=>({
-   id,shown:layers.flatMap((layer,i)=>layer?.group.visible?[i]:[])
+  return patches.map(({id,layers,card})=>({
+   id,shown:card?.root.visible?[3]:layers.flatMap((layer,i)=>layer?.group.visible?[i]:[]),
+   panels:card?.root.visible?card.content.geometry.instanceCount:0
   }))
  }
  function display(instant){
   let pending=false
-  for(const {visible,layers,targets,weights} of patches){
+  for(const p of patches){
+   const {visible,layers,targets,weights,card}=p
    for(let i=0;i<2;i++){
     const target=layers[i+1]?targets[i]:0
     weights[i]=instant?target:weights[i]+clamp(target-weights[i],-.16,.16)
@@ -238,12 +277,25 @@ export function fieldVegetation(rows,ground,request,distant){
    // Avoid both a hard swap and a screen-space grid of dithered holes.
    const incoming=t=>smoothstep(t,0,.63)
    const outgoing=t=>1-smoothstep(t,.39,1)
+   const distant=outgoing(Math.max(mid,fine))
+   let mix=0
+   if(card){
+    // Once streamed, the panel occupies the far tier throughout the
+    // approach. Do not bring the fallback back between it and the model.
+    const target=p.useCard?1:0
+    const previous=p.mix||0
+    mix=p.mix=instant?target:previous+clamp(target-previous,-.16,.16)
+    if(visible&&Math.abs(mix-target)>.0001)pending=true
+    const fade=incoming(mix)*distant
+    card.root.visible=visible&&fade>.001
+    card.content.material.uniforms.fade.value=fade
+   }
    const caster=fine>=.55?layers[2]:mid>=.55?layers[1]:null
    for(const part of ['wood','crown']){
     const base=layers[0][part]
-    if(base)base.userData.shadowSource=caster?.[part]||null
+    if(base)base.userData.shadowSource=!caster&&mix>=.55?(part==='wood'?false:card.content):caster?.[part]||null
    }
-   show(layers[0],visible,outgoing(Math.max(mid,fine)),fine<.55&&(!layers[1]?.wood||mid<.55))
+   show(layers[0],visible,distant*outgoing(mix),mix<.55&&fine<.55&&(!layers[1]?.wood||mid<.55))
    show(layers[1],visible,incoming(mid)*outgoing(fine),mid>=.55&&fine<.55)
    show(layers[2],visible,incoming(fine),fine>=.55)
   }

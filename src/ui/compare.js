@@ -3,7 +3,9 @@ export function startComparison(createRenderer,onReady){
  const output=$('frame'),original=$('original'),curtain=$('compare')
  const main=document.createElement('canvas')
  main.addEventListener('webglcontextlost',()=>fail('显卡连接已中断。'))
- let draw,level='auto',hour=9,split=false,zoom=false,labels=true,ratio=.405
+ const compareAtlases=location.hash==='#impostor'
+ let draw,level=compareAtlases?'impostor':'auto',hour=9,split=compareAtlases,zoom=false,labels=true,ratio=.405
+ const reference=()=>level==='impostor'?'auto':'near'
  const cache=new Map()
  const modes=[...document.querySelectorAll('[data-level]')]
  const disable=on=>{
@@ -54,9 +56,13 @@ export function startComparison(createRenderer,onReady){
  }
  function refresh(){
   paint(output,level)
-  if(split)paint(original,'near')
+  if(split)paint(original,reference())
   moveDivider()
-  $('after').textContent=selected()
+  const textured=level==='impostor'
+  $('before').textContent=textured?'原远景模型':'原件'
+  $('after').textContent=textured?'多角度贴图':selected()
+  $('ab').textContent=textured?'远景对照':'原件对照'
+  curtain.setAttribute('aria-label',$('before').textContent+'与'+$('after').textContent+'的分隔线')
   curtain.hidden=!split
   $('labels').hidden=!labels||zoom||split||level!=='auto'
   for(const button of modes)button.setAttribute('aria-pressed',button.dataset.level===level)
@@ -64,7 +70,9 @@ export function startComparison(createRenderer,onReady){
   $('tag').setAttribute('aria-pressed',!$('labels').hidden)
   $('zoom').setAttribute('aria-pressed',zoom)
   $('zoom').textContent=zoom?'返回全景':'放大坡顶'
-  const expl=split?'拖动白线。左侧是原件，右侧是'+selected()+'。':level==='auto'?'三棵橙叶白桦距镜头 11.8、29.2 和 77.6 米，种子相同。':'已将全部树木和灌丛切换为'+selected()+'。'
+  const {trees,shrubs}=cache.get(level).meta
+  const expl=textured?(split?'拖动白线，左侧是原远景，右侧是贴图。':'')+'仅替换远处的 '+trees+' 棵树和 '+shrubs+' 丛灌木，近景和中景保持不变。':
+   split?'拖动白线。左侧是原件，右侧是'+selected()+'。':level==='auto'?'三棵橙叶白桦距镜头 11.8、29.2 和 77.6 米，种子相同。':'已将全部树木和灌丛切换为'+selected()+'。'
   $('note').textContent=expl+(zoom?' 坡顶放大 4 倍，机位保持不变。':'')
   output.dataset.mode=level
   output.dataset.light=String(hour)
@@ -73,11 +81,11 @@ export function startComparison(createRenderer,onReady){
   showLoading(false)
  }
  async function update(){
-  const wait=!cache.has(level)||split&&!cache.has('near')
+  const wait=!cache.has(level)||split&&!cache.has(reference())
   if(wait){showLoading(true);await tick()}
   try{
    await get(level)
-   if(split)await get('near')
+   if(split)await get(reference())
    refresh()
    onReady?.()
    onReady=null
@@ -87,7 +95,9 @@ export function startComparison(createRenderer,onReady){
   }
  }
  for(const button of modes)button.addEventListener('click',()=>{
+  if(level==='impostor')split=false
   level=button.dataset.level
+  if(level==='impostor'){split=true;ratio=zoom ? .5 : .405}
   if(level==='near')split=false
   update()
  })

@@ -1,7 +1,7 @@
 import {bindRecorder} from '../../src/ui/record-button.js'
 import {visit,viewed,captions} from '../views.js'
 import {loadingScreen} from './loading.js'
-import {assets,byId,categories,fields,recipe} from '../catalog.js'
+import {assets,byId,categories,fields,recipe,hasImpostor} from '../catalog.js'
 import {scenes,sceneById} from '../scenes.js'
 import {icon as I} from './icons.js'
 import {songURL,scenePlayer} from '../music.js'
@@ -245,6 +245,7 @@ function details(a){
    <button data-level="near" aria-pressed="true" title="近景 · 原素材">近景</button>
    <button data-level="middle" aria-pressed="false" title="中景缩略">中景</button>
    <button data-level="far" aria-pressed="false" title="远景缩略">远景</button>
+   ${hasImpostor(a)?'<button data-level="impostor" aria-pressed="false" title="多角度远景贴图，随视角和光照变化">贴图</button>':''}
   </div>
   <div class="loading">载入模型中…</div>
  </div>
@@ -275,7 +276,7 @@ function details(a){
  let solar,level='near'
  function showPoster(){
   const poster=box.querySelector('img')
-  poster.src=images[level+'/'+a.id]||images[a.id]||images.placeholder
+  poster.src=images[(level==='impostor'?'far':level)+'/'+a.id]||images[a.id]||images.placeholder
   poster.hidden=false
  }
  inspect.showModal()

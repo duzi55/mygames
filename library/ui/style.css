@@ -241,6 +241,12 @@ dialog::backdrop{background:#162e25a1;backdrop-filter:blur(5px)}
 .levels button{font-size:13px;line-height:30px;padding:0 13px;border-radius:20px;color:#536754}
 .levels button:hover{background:#e7ecdf}
 .levels button[aria-pressed=true]{color:white;background:var(--green)}
+@container (max-width:645px){
+ .preview:has([data-level="impostor"]) .controls span{display:none}
+}
+@container (max-width:445px){
+ .levels:has([data-level="impostor"]){bottom:auto;top:8px;right:54px}
+}
 @container (max-width:575px){
  .controls{left:12px;bottom:10px}
  .controls span{display:none}

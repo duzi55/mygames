@@ -7,17 +7,19 @@ import {isDeepStrictEqual} from 'node:util'
 import assert from 'node:assert/strict'
 import {options} from './options.mjs'
 import {levelPlugin,prepareLevels} from './prepare-levels.mjs'
+import {impostorPlugin,prepareImpostors} from './prepare-impostors.mjs'
 
 const source=`
  import * as T from 'three'
  import {createAsset,createThumbnail} from './library/create.js'
- import {assets,byId} from './library/catalog.js'
+ import {assets,byId,hasImpostor} from './library/catalog.js'
  import {light,setHour,setSunDirection,paletteRow} from './src/lighting/light.js'
  import {palette} from './src/materials/batches.js'
  import {compileLevels} from './library/levels/compile.js'
+ import {bakeImpostor} from './library/levels/impostors/bake.js'
  import {restoreLevel} from './library/levels/restore.js'
  import {prepared} from './library/levels/prepared.js'
- import {treeShadows} from './src/lighting/shadows.js'
+ import {treeShadows,paperShadow} from './src/lighting/shadows.js'
  import {localLights} from './src/lighting/local-lights.js'
  import {clock,wind} from './src/environment/wind.js'
  const canvas=document.createElement('canvas')
@@ -73,7 +75,9 @@ const source=`
   const result=[]
   const a=byId[id],params='wind' in a.defaults?{wind:0}:{}
   let reference,fromAbove,bounds
-  for(const level of ['near','middle','far']){
+  const levels=['near','middle','far']
+  if(hasImpostor(a))levels.push('impostor')
+  for(const level of levels){
    const model=await createThumbnail(id,level,params)
    if(model.level!==level||model.recipe.id!==id)throw Error('Incorrect level or asset')
    const {root}=model
@@ -135,7 +139,7 @@ const source=`
    }
    // In open country a surface must be sunlit until real occluding
    // geometry is introduced. The screen camera never sees the blocker.
-   if((a.category==='tree'||a.kind==='hedgerow'||a.category==='house')&&level==='far'){
+   if((hasImpostor(a)||a.category==='house')&&(level==='far'||level==='impostor')){
     // The side lit by the left sun can be entirely behind a facade.
     // Keep the side test and also shade the visible face of solid models.
     function block(x,z){
@@ -156,6 +160,28 @@ const source=`
     }
     sample.sideBlocked=block(-1,0)
     sample.blocked=a.category==='house'?block(0,1):sample.sideBlocked
+    if(level==='impostor'){
+     // Hide the visible panels and measure only the shadow they cast.
+     // The depth pass must pick its own view when the sun crosses the sky.
+     const paper=paperShadow(span*2)
+     scene.add(paper);root.visible=false
+     const top=new T.OrthographicCamera(-span*1.8,span*1.8,span*1.8,-span*1.8,.001,span*4)
+     top.position.set(0,span*2,.001)
+     top.lookAt(0,0,0)
+     function center(x){
+      const pixels=shoot([x,.85,0],top)
+      let sum=0,total=0
+      for(let i=3;i<pixels.length;i+=4){
+       total+=pixels[i]
+       sum+=pixels[i]*((i>>2)%side)
+      }
+      if(total<200)throw Error('Missing projected shadow '+id)
+      return sum/total
+     }
+     sample.shadowTravel=center(-1)-center(1)
+     root.visible=true
+     paper.removeFromParent();paper.material.dispose();paper.geometry.dispose()
+    }
     shadows.attach(null)
    }
    if(shape(root)!==meshes)throw Error('Light rebuilt '+id)
@@ -170,6 +196,29 @@ const source=`
   byId[id]={...byId['tree.silver-birch'],id,name:'缩略验证树'}
   const opts={width:.7,tall:1.2,seed:4414,wind:0}
   const source=await createAsset(id,opts)
+  // A newly registered tree has no prepared record. Changing the wind
+  // or the sun must not create a second atlas or alter its raw pigment.
+  setHour(9)
+  const [left,right]=await Promise.all([0,1].map(wind=>createThumbnail(id,'impostor',{...opts,wind})))
+  const l=left.content,r=right.content
+  const maps=l.material.uniforms
+  if(!left.bounds.equals(source.bounds)||left.recipe.params.seed!==opts.seed||
+     l.geometry!==r.geometry||maps.pigment.value!==r.material.uniforms.pigment.value||
+     maps.windPower.value!==0||r.material.uniforms.windPower.value!==1)throw Error('Custom impostor lost placement or sharing')
+  setHour(17.5);setSunDirection(new T.Vector3(1,.35,-.15))
+  const pixels=bakeImpostor(source).pixels
+  let n=0,disposed=0
+  for(const key of ['pigment','relief','ramps']){
+   const map=maps[key].value
+   for(const value of map.image.data)if(value!==pixels[n++])throw Error('Lighting leaked into the atlas')
+   map.addEventListener('dispose',()=>disposed++)
+  }
+  if(n!==pixels.length)throw Error('Incomplete atlas')
+  left.dispose();left.dispose()
+  if(disposed)throw Error('A live instance lost its atlas')
+  right.dispose()
+  if(disposed!==3)throw Error('Atlas leaked')
+  setSunDirection(null);setHour(9)
   const [one,two,other]=await Promise.all(['middle','middle','far'].map(l=>createThumbnail(id,l,opts)))
   const a=one.content.children[0],b=two.content.children[0]
   const independent=one.root!==two.root&&a.material!==b.material&&a.material.uniforms.windPower!==b.material.uniforms.windPower
@@ -195,7 +244,7 @@ const source=`
   custom.dispose()
   for(const m of [source,two,other])m.dispose()
   delete byId[id]
-  const bad=await Promise.allSettled([createThumbnail('unknown','middle'),createThumbnail('tree.pine','bad'),
+  const bad=await Promise.allSettled([createThumbnail('unknown','middle'),createThumbnail('tree.pine','bad'),createThumbnail('plant.sorrel','impostor'),
     createThumbnail('music.steps','far'),createThumbnail('tree.pine','middle',{missing:1})])
   return {independent,shared,matching,retained,released,rejected:bad.every(r=>r.status==='rejected')}
  }
@@ -228,7 +277,15 @@ const source=`
   return first
  }`
 
-const bundle=await build({...options,plugins:[await levelPlugin()],stdin:{resolveDir:process.cwd(),contents:source}})
+const bank=await prepareImpostors()
+const requested=process.argv.slice(2)
+if(requested[0]==='--impostors'){
+ requested.shift()
+ if(!requested.length)requested.push(...bank.ids)
+ assert(requested.every(id=>bank.ids.includes(id)),'Expected a tree or hedgerow')
+}
+const only=requested.length?requested:undefined
+const bundle=await build({...options,plugins:[await levelPlugin({only}),await impostorPlugin({only})],stdin:{resolveDir:process.cwd(),contents:source}})
 const executablePath=process.env.CHROME_BIN||['/usr/bin/chromium','/usr/bin/google-chrome'].find(existsSync)
 const browser=await chromium.launch({executablePath,args:['--disable-accelerated-2d-canvas','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-gl=angle']})
 try{
@@ -239,7 +296,6 @@ try{
  await page.setContent('<!doctype html>')
  await page.addScriptTag({content:bundle.outputFiles[0].text})
  const ids=await page.evaluate(()=>window.ids)
- const requested=process.argv.slice(2)
  const {file}=await prepareLevels()
  const reports={}
  for(const id of requested.length?requested:ids){
@@ -252,13 +308,18 @@ try{
   }
   console.log(id,data.map(d=>d.triangles).join('/'),'mask',data.slice(1).map(d=>d.overlap.toFixed(2)).join('/'),
    'sun',data.map(d=>d.sun.toFixed(2)).join('/'),'night',data[2].night.toFixed(2),
-   'occluded',data[2].blocked?.toFixed(2)??'-')
+   'occluded',data[2].blocked?.toFixed(2)??'-','shadow travel',data[3]?.shadowTravel?.toFixed(1)??'-')
   if(errors.length)throw Error(errors[0])
  }
  if(process.env.LEVEL_REPORT)writeFileSync(process.env.LEVEL_REPORT,JSON.stringify(reports,null,2))
- for(const [id,[near,middle,far]] of Object.entries(reports)){
+ for(const [id,[near,middle,far,card]] of Object.entries(reports)){
   assert.ok(near.triangles>=middle.triangles&&middle.triangles>=far.triangles,id+' increased geometry')
-  for(const result of [middle,far]){
+  if(bank.metadata[id]){
+   assert.equal(card.triangles,2*bank.metadata[id].variants)
+   assert.equal(card.calls,1)
+   assert.ok(card.shadowTravel>.5,id+' static shadow')
+  }
+  for(const result of [middle,far,card].filter(Boolean)){
    const label=id+' / '+result.level
    assert.ok(result.overlap>.74,label+' incomplete silhouette')
    assert.ok(result.high>.72,label+' incomplete overhead silhouette')

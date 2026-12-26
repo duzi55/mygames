@@ -106,6 +106,8 @@ for(const [key,name,en,scenes,description] of [
  {source:'library/music/'+key+'.mp3',author:'Sound',seconds:36,scenes,description})
 export const assets=all
 export const byId=Object.fromEntries(all.map(a=>[a.id,a]))
+// New tree presets and hedge recipes opt in through their existing builder.
+export const hasImpostor=asset=>asset?.category==='tree'||asset?.kind==='hedgerow'
 export function recipe(id,overrides={}){
  const a=byId[id]
  if(!a || !a.defaults)throw Error('未知素材 '+id)
