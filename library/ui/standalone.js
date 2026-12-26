@@ -21,6 +21,10 @@ function initialCamera(plan){
  const options=plan.view||{}
  if(options.immersive){
   const eye=new PerspectiveCamera(44,1,.055,options.far??65)
+  if(plan.frame){
+   plan.frame(eye)
+   return {eye,pivot:null}
+  }
   const z=options.startZ??8.87,x=plan.trail?.(z)??0
   eye.position.set(x,plan.floorY(x,z)+1.59/(plan.metresPerUnit||1),z)
   eye.setViewOffset(1,1,0,-.15,1,1)
@@ -50,7 +54,7 @@ function scenePlayer(data,canvas){
  lamps.attach(scene);shadows.attach(scene,built.shadowSpan??options.shadowSpan??16)
  return {
   capture:()=>groveSceneCapture({
-   renderer,camera:eye,pivot,lamps,shadows,flow:built.flow,animate:built.animate,
+   renderer,camera:eye,pivot,lamps,shadows,flow:built.flow,animate:built.animate,seasonPaint:built.seasonPaint,
    elapsed:view?.elapsed??0,paused:view?.paused??false,lightEnabled:options.daylight!==false,
    draw(eye){if(close)optics.portrait(scene,eye);else optics.render(scene,eye,depth)}
   }),
@@ -74,13 +78,24 @@ async function show(data){
     ...scenes.map(({id,name})=>({kind:'scene',id,name,version:1,season:'autumn'})),
     ...assets.filter(a=>a.kind!=='audio').map(({id,name,version})=>({id,name,version,params:{}}))
    ],
-   standalone:!exit,replace:show,onClose(replacing){player.dispose();if(!replacing)exit?.()}
+   enterScene:isScene&&window.frameElement?.groveLive,
+   standalone:!exit,replace:load,onClose(replacing){player.dispose();if(!replacing)exit?.()}
   })
  }catch(error){player.dispose();throw error}
 }
 
+async function load(data){
+ try{await show(data)}catch(error){
+  document.body.textContent='无法载入录制素材 · '+error.message
+  document.body.style.color='white'
+  const exit=window.frameElement?.groveClose
+  if(exit){
+   const back=document.createElement('button')
+   back.textContent='返回选择'
+   back.onclick=exit
+   document.body.append(back)
+  }
+ }
+}
 rememberTemplate()
-show(readTake(document.getElementById('groveTake').outerHTML)).catch(error=>{
- document.body.textContent='无法载入录制素材 · '+error.message
- document.body.style.color='white'
-})
+load(readTake(document.getElementById('groveTake').outerHTML))

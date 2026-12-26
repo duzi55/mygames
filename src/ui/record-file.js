@@ -1,3 +1,4 @@
+import {validShot,validTrack} from '../camera/record-rig.js'
 import {recipe,byId,hasImpostor} from '../../library/catalog.js'
 import {sceneById} from '../../library/scenes.js'
 
@@ -13,8 +14,10 @@ function validCamera(v){
 }
 export function readTake(text){
  const data=text.match(marker)?.[1]
- if(!data||data.length>8192)throw Error('未识别录制接口，仅支持含 groveTake 的林间集 HTML')
+ if(!data||data.length>1500000)throw Error('未识别录制接口，仅支持含 groveTake 的林间集 HTML')
  const {kind,id,params,view,settings,version,season,depth,close}=JSON.parse(data)
+ if(settings?.shot!==undefined&&!validShot(settings.shot))throw Error('机位数据无效')
+ if(settings?.track!==undefined&&!validTrack(settings.track))throw Error('镜头轨迹无效')
  if(typeof id!=='string')throw Error('缺少素材编号')
  if(view?.lighting&&(!vector(view.lighting.beam,3)||!vector(view.lighting.sky,3)))throw Error('光照参数不完整')
  if(kind==='scene'){
@@ -26,6 +29,36 @@ export function readTake(text){
  if(view?.level!==undefined&&!['near','middle','far'].includes(view.level)&&
   !(view.level==='impostor'&&hasImpostor(byId[id])))throw Error('未知素材缩略层级')
  return {...recipe(id,params),view,settings}
+}
+
+// Some old previews contain a canvas and a title, but no data contract.
+// Offer a separate catalogue copy only after an explicit click. Never assume
+// it represents custom geometry, camera code or parameters in the old file.
+export function legacyMatch(source,filename){
+ if(/<script\b[^>]*\bid\s*=\s*['"]?groveTake\b/i.test(source))return
+ if(!/<canvas\b|createElement\(\s*['"]canvas['"]/i.test(source))return
+ const title=source.match(/<title(?:\s[^>]*)?>([^<>]{1,150})<\/title>/i)?.[1]
+ const names=title?.split(/[·｜|]/).map(t=>t.trim())||[]
+ const base=filename.replace(/\.html?$/i,'').trim()
+ const matches=[...Object.values(byId),...Object.values(sceneById)].filter(a=>
+  a.kind!=='audio'&&(names.includes(a.name)||a.name===base&&source.includes(a.name)))
+ if(matches.length!==1)return
+ const {id,name,defaults}=matches[0]
+ const data=Object.hasOwn(sceneById,id)?
+  {kind:'scene',id,version:1,season:'autumn',settings:{motion:'still'}}:recipe(id,defaults)
+ return {name,data}
+}
+
+export async function readTakeFile(file,status,open){
+ const source=await file.text()
+ if(marker.test(source))return readTake(source)
+ const match=legacyMatch(source,file.name)
+ if(!match)return readTake(source)
+ const button=document.createElement('button')
+ button.type='button'
+ button.textContent='使用库中「'+match.name+'」'
+ button.onclick=()=>open(match.data)
+ status.replaceChildren('旧文件没有录制接口。同名默认版不含自定义修改。',button)
 }
 
 let template
@@ -61,15 +94,20 @@ export async function exportTake(data){
 
 // Imported takes run in an isolated instance of the trusted player. This
 // keeps the live gallery's shader uniforms, camera, clock and music intact.
-export async function previewTake(data){
+export async function previewTake(data,signal,enterScene){
  const source=await compile(data)
+ if(signal?.aborted)return
  const modal=document.createElement('dialog'),frame=document.createElement('iframe')
+ modal.setAttribute('aria-label','录制预览')
  modal.style.cssText='border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#203b30'
  frame.style.cssText='border:0;display:block;width:100%;height:100%'
  frame.title='录制预览'
  modal.append(frame);document.body.append(modal)
- modal.onclose=()=>modal.remove()
+ const close=()=>modal.close()
+ signal?.addEventListener('abort',close,{once:true})
+ modal.onclose=()=>{signal?.removeEventListener('abort',close);modal.remove()}
  modal.showModal()
- frame.groveClose=()=>modal.close()
+ frame.groveClose=close
+ frame.groveLive=enterScene
  frame.srcdoc=source
 }

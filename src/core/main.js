@@ -1,3 +1,4 @@
+import {viewCursor} from '../ui/view-cursor.js'
 import {sceneOptions} from '../ui/scene-options.js'
 import {measureScene,frameOverview} from '../camera/framing.js'
 import {panel,rangeFill,describeScene,inspectTree} from '../ui/controls.js'
@@ -9,7 +10,7 @@ import {soundtrack} from '../ui/soundtrack.js'
 import {sceneById} from '../../library/scenes.js'
 import {clearScene} from './resources.js'
 import {bindRecorder} from '../ui/record-button.js'
-import {groveSceneCapture} from './scene-recording.js'
+import {groveSceneCapture,takeCamera} from './scene-recording.js'
 import {light} from '../lighting/light.js'
 import {treeShadows,paperShadow} from '../lighting/shadows.js'
 import {sundial} from '../lighting/day.js'
@@ -22,6 +23,7 @@ import {clock,wind} from '../environment/wind.js'
 
 const $=id=>document.getElementById(id)
 const canvas=$('view')
+viewCursor(canvas)
 document.body.classList.toggle('standalone',window.top===window)
 const paper=!document.body.hasAttribute('data-transparent')
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
@@ -37,14 +39,14 @@ let walk={active:false},animal={active:false},identify
 const day=sundial(request)
 const flight=freeCamera(request)
 let shown=null,terrain
-function setFlight(on){
- if(on&&(!shown||cloud.held))return
+function setFlight(on,from=shown){
+ if(on&&(!from||cloud.held))return
  day.close();panel(false)
  cancelGesture()
  $('species').hidden=true
  if(on){
   animal.stop?.()
-  flight.enter(shown,view,terrain)
+  flight.enter(from,view,terrain)
  }else flight.exit()
  document.body.classList.toggle('flying',on)
  $('freeCamera').setAttribute('aria-pressed',String(on))
@@ -65,7 +67,9 @@ function photo(on){
 }
 $('hideUI').onclick=()=>photo(true)
 let seasonPaint
-if(document.body.dataset.season==='summer')seasons.querySelector('[value=summer]').checked=true
+let startTake=window.frameElement?.groveStart
+const startSeason=startTake?.season||document.body.dataset.season
+for(const choice of seasons.querySelectorAll('input'))if(choice.value===startSeason)choice.checked=true
 seasons.onchange=e=>{
  seasonPaint?.apply(e.target.value,!matchMedia('(prefers-reduced-motion: reduce)').matches)
  request()
@@ -106,6 +110,7 @@ export function loadScene(value,plan=plans[value]){
  const {brush}=built
  animateScene=built.animate
  seasonPaint=built.seasonPaint
+ document.body.classList.toggle('has-seasons',!!seasonPaint)
  flow=built.flow
  measureScene(scene,surfaces,bounds,view)
  cloud.attach(atGate||view.immersive?null:value,brush)
@@ -131,7 +136,7 @@ const touch=matchMedia('(pointer:coarse)').matches
 if(touch)$('zoomHint').textContent='双指缩放'
 let home=.475
 const clamp=T.MathUtils.clamp
-let capturing=false,spin=false,frame=0,last=0
+let capturing=false,spin=false,frame=0,last=0,liveFrame,liveActive=false
 function resize(){
  if(capturing)return
  const a=innerWidth/innerHeight
@@ -147,6 +152,17 @@ function request(){if(!frame)frame=requestAnimationFrame(render)}
 function render(now){
  frame=0
  if(capturing)return
+ drawScene(now)
+ if(startTake&&shown){
+  // The web loader imports the runtime before the requested scene is ready.
+  // Transfer a free shot only after that scene has its own primary camera.
+  const take=startTake
+  startTake=null
+  beginLive(take)
+ }
+ if(liveFrame){liveFrame();request()}
+}
+function drawScene(now){
  const delta=max(0,(now-last)/1000),dt=min(.15,delta);last=now
  if(!paused)elapsed+=min(.22,delta)
  clock.value=elapsed
@@ -356,8 +372,37 @@ if(plans){
  open(document.body.dataset.preset||'forest')
 }
 
+function liveScene(audio,muted){
+ const wasDisabled=$('mode').disabled
+ return {
+  source:canvas,
+  listen(fn){liveFrame=fn;request();return ()=>{if(liveFrame===fn)liveFrame=null}},
+  setActive(active,snapshot,season){
+   liveActive=active;audio.muted=active||muted
+   document.body.classList.toggle('live-take',active)
+   $('mode').disabled=active||wasDisabled
+   if(active&&snapshot)setFlight(true,takeCamera(snapshot))
+   if(active&&season&&seasonPaint){
+    for(const choice of seasons.querySelectorAll('input'))if(choice.value===season)choice.checked=true
+    seasonPaint.apply(season)
+   }
+   canvas.focus({preventScroll:true});request()
+  }
+ }
+}
+async function beginLive(take){
+ const audio=window.frameElement?.grovePlayer?.audio||$('score')
+ try{
+  const {liveToolbar}=await import('../ui/scene-live.js')
+  liveToolbar({live:liveScene(audio,take.muted),config:take.config,title:sceneById[mode].name,view:take.view})
+ }catch(error){
+  audio.muted=take.muted
+  console.error(error)
+  alert('实录工具加载失败，请从场景的「录制」按钮重试')
+ }
+}
 bindRecorder($('captureScene'),()=>{
- if(!shown||capturing)return
+ if(!shown||capturing||liveActive)return
  flight.stop()
  const eye=flight.active?flight.update(0).eye:shown
  const pivot=eye===camera||eye===closeCamera?
@@ -367,7 +412,7 @@ bindRecorder($('captureScene'),()=>{
  const audio=window.frameElement?.grovePlayer?.audio||$('score')
  const playing=!audio.paused,muted=audio.muted
  const adapter=groveSceneCapture({
-  renderer,camera:eye,pivot,flow,animate:animateScene,lamps,shadows,
+  renderer,camera:eye,pivot,flow,animate:animateScene,lamps,shadows,seasonPaint,
   draw(cam){if(close)optics.portrait(scene,cam);else optics.render(scene,cam,depth)},
   elapsed,paused,lightEnabled:view.daylight!==false,
   restore(){
@@ -378,6 +423,7 @@ bindRecorder($('captureScene'),()=>{
  audio.muted=true;capturing=true
  return {
   adapter,title:sceneById[mode].name,
+  live:liveScene(audio,muted),
   asset:{kind:'scene',id:mode,version:1,depth,close,season:seasons.querySelector(':checked').value},
   settings:{motion:'still',start:adapter.angle,end:adapter.angle+30,
    song:playing?audio.dataset.track:'',volume:Math.round(audio.volume*100)}

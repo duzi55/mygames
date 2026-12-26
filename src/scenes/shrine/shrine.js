@@ -109,7 +109,7 @@ function thickets(brush){
 export function shrine(){
  resetSeed(82162)
  const brush=paint()
- const {register,apply,tick}=seasonalPaint()
+ const {register,...seasonPaint}=seasonalPaint()
  meadow(brush)
  register(scene,'meadow')
  register(thickets(brush),'shrubs')
@@ -132,5 +132,5 @@ export function shrine(){
   register(root,id)
   scene.add(root)
  }
- return {apply,tick}
+ return seasonPaint
 }

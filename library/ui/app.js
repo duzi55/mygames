@@ -1,4 +1,5 @@
 import {bindRecorder} from '../../src/ui/record-button.js'
+import {recorderLibrary} from './recorder-library.js'
 import {visit,viewed,captions} from '../views.js'
 import {loadingScreen} from './loading.js'
 import {assets,byId,categories,fields,recipe,hasImpostor} from '../catalog.js'
@@ -10,7 +11,7 @@ const $=s=>document.querySelector(s)
 const query=$('#query'),entries=$('#entries'),inspect=$('#inspect'),world=$('#world')
 const canvas=document.createElement('canvas')
 canvas.setAttribute('aria-label','拖动旋转，滚轮缩放')
-let previewStage
+let previewStage,recentTake
 const storage={
  get(key,otherwise){try{return JSON.parse(localStorage.getItem('grove.v1.'+key))??otherwise}catch{return otherwise}},
  set(key,val){try{localStorage.setItem('grove.v1.'+key,JSON.stringify(val));return true}catch{return false}}
@@ -48,7 +49,7 @@ const tabLinks=()=>Object.entries(tabs).map(([id,[title,ic]])=>
  `<a href="#${id}${id==='assets'?'/tree':''}" class="${id===mode?'sel':''}" ${id===mode?'aria-current="page"':''}>${I(ic,19)}${title}</a>`).join('')
 const sceneList=[sceneById.shrine,...scenes.filter(s=>s.id!=='shrine')]
 function header(){
- $('#tabs').innerHTML=tabLinks()
+ $('#tabs').innerHTML=tabLinks()+'<a href="#recorder" class="record-link" aria-haspopup="dialog">'+I('camera',20)+'通用录制器</a>'
  const n=mode==='scenes',f=mode==='saved'
  $('h1').textContent=f?'我的收藏':n?'微缩场景集':'自然素材库'
  $('#eyebrow').textContent=f?'FAVORITES':n?'SCENE COLLECTION':'ASSET LIBRARY'
@@ -105,16 +106,16 @@ function closeDialogs(){
  world.classList.remove('photo')
  document.body.append($('#toast'))
  const stop=cleanup;cleanup=null
+ stop?.() // Capture the current scene and season before detaching its iframe.
  for(const d of [world,inspect])if(d.open){d.close();d.replaceChildren()}
  document.body.classList.remove('modal')
- stop?.()
 }
 // about:blank / srcdoc can inherit a different base URL. Neither pushState
 // nor a fragment navigation is safe there. Keep the dialog stack in memory.
 let localNavigation=window.self!==window.top||!['https:','http:','file:'].includes(location.protocol)
 const trail=[]
 let current=location.hash||'#scenes'
-function navigate(to,inside=false){
+function navigate(to,inside=false,live){
  if(!localNavigation&&current!==to){
   try{history.pushState({inside},'',to)}
   catch(e){
@@ -126,9 +127,9 @@ function navigate(to,inside=false){
   if(inside)trail.push(current)
   else trail.length=0
  }
- route(to)
+ route(to,live)
 }
-function open(to){navigate(to,true)}
+function open(to,live){navigate(to,true,live)}
 function dismiss(){
  if(localNavigation){route(trail.pop()||lastRoute);return}
  if(history.state?.inside){
@@ -136,12 +137,25 @@ function dismiss(){
   history.back()
  }else navigate(lastRoute)
 }
-function route(path){
+function route(path,live){
  current=path||'#scenes'
  const [page,keyId]=current.slice(1).split('/')
  const summerLink=keyId==='shrine-green'
  const slug=summerLink?'shrine':keyId
  closeDialogs()
+ if(page==='recorder'){
+  if(!lastRoute){lastRoute='#scenes';header();render()}
+  document.body.classList.add('modal')
+  cleanup=recorderLibrary(inspect,{
+   images,query:query.value,category:mode==='assets'&&cat!=='music'?cat:'all',
+   initialId:keyId,recent:recentTake,remember:data=>{recentTake=data},
+   enterScene({id,season,config,view}){
+    if(!Object.hasOwn(sceneById,id))return
+    open('#scene/'+id,{season,config,view})
+   }
+  })
+  return
+ }
  if((page==='asset'&&Object.hasOwn(byId,slug))||(['scene','refs'].includes(page)&&Object.hasOwn(sceneById,slug))){
   if(!lastRoute){
    mode=page==='asset'?'assets':'scenes'
@@ -152,7 +166,7 @@ function route(path){
   document.body.classList.add('modal')
   if(page==='asset')details(byId[slug])
   else if(page==='refs')related(sceneById[slug])
-  else launch(sceneById[slug],summerLink)
+  else launch(sceneById[slug],summerLink,live)
   return
  }
  const next=Object.hasOwn(tabs,page)?page:'scenes'
@@ -172,7 +186,7 @@ function related(s){
  <div class="links">${s.refs.map(k=>`<a href="${assetUrl(k)}"><img src="${images[k]||images.placeholder}" alt=""><span>${byId[k].name}<small>${k}</small></span>${I('right',15)}</a>`).join('')}</div><a class="primary" href="${sceneUrl(s.id)}">进入场景 ${I('arrow',18)}</a>`
  inspect.showModal()
 }
-function launch(s,summerLink=false){
+function launch(s,summerLink=false,live){
  world.innerHTML=`<div class="worldbar"><button data-cmd="close">${I('left',18)} 返回目录</button><b>${s.name}</b><button id="used">${I('all',17)} 场景素材</button></div><iframe title="${s.name}"></iframe>`
  const frame=world.querySelector('iframe')
  const screen=loadingScreen(world,id=>images[id])
@@ -183,20 +197,31 @@ function launch(s,summerLink=false){
  screen.start(s)
  const player=scenePlayer(new Audio())
  frame.grovePlayer=player
+ if(live){
+  frame.groveStart={...live,muted:player.audio.muted}
+  player.audio.muted=true
+ }
  player.enter(s.id,s.silent)
- cleanup=()=>player.dispose()
+ cleanup=()=>{
+  const doc=frame.contentDocument
+  const id=doc?.getElementById('mode')?.value||s.id
+  const season=doc?.querySelector('#seasons :checked')?.value||(summerLink?'summer':'autumn')
+  recentTake={kind:'scene',id,version:1,season,settings:{motion:'still'}}
+  player.dispose()
+ }
  if(demo)frame.srcdoc=demo.replace('<body>',`<body data-preset="${s.id}"${summerLink?' data-season="summer"':''}>`)
  else frame.src='./scene.html?preset='+encodeURIComponent(s.id)+(summerLink?'&season=summer':'')
  frame.onload=()=>{
   const doc=frame.contentDocument
   if(!doc?.getElementById('mode')){
-   screen.fail(()=>route(current))
+   screen.fail(()=>route(current,live))
    return
   }
   frame.contentWindow.addEventListener('grove-ui',()=>world.classList.toggle('photo',doc.body.classList.contains('clean')))
   const update=()=>$('.worldbar b').textContent=sceneById[doc.getElementById('mode').value].name
   doc.getElementById('mode')?.addEventListener('change',update)
   frame.contentWindow.addEventListener('keydown',e=>{
+   if(doc.body.classList.contains('live-take')||e.composedPath().some(el=>el.matches?.('dialog[open]')))return
    if(e.key==='Escape'&&!doc.body.matches('.walking:not(.giants),.following,.clean,.flying')&&doc.getElementById('weatherPanel')?.hidden&&doc.getElementById('finishLight')?.hidden&&doc.getElementById('tracks')?.hidden&&doc.getElementById('panel').hidden){e.preventDefault();dismiss()}
   },true)
   frame.focus()
@@ -369,11 +394,12 @@ function details(a){
   cancelAnimationFrame(frame);frame=0
   recording=true
   return {
-   title:a.name,asset:read(),adapter:stage.capture(),
+   title:a.name,asset:read(),adapter:stage.capture(),settings:{motion:'still'},
    onClose(){recording=false;start=0;if(!disposed){resize();schedule()}}
   }
  })
  cleanup=()=>{
+  recentTake=read()
   unbind()
   disposed=true;generation++
   clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect()
@@ -447,7 +473,7 @@ document.addEventListener('click',e=>{
  const href=a?.getAttribute('href')
  if(href?.startsWith('#')&&(localNavigation||(!e.ctrlKey&&!e.metaKey&&!e.shiftKey))){
   e.preventDefault()
-  if(/^#(asset|scene|refs)\//.test(href)){open(href);return}
+  if(href==='#recorder'||/^#(asset|scene|refs)\//.test(href)){open(href);return}
   if(a.closest('nav,.brand'))source=''
   group='';query.value=''
   navigate(href)
